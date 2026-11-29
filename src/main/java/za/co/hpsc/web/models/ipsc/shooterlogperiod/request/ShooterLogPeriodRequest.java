@@ -42,7 +42,7 @@ public class ShooterLogPeriodRequest {
     private List<Long> matchIds = new ArrayList<>();
     /**
      * The number of a competitor's best matches in the shooter log period that count towards their overall percentage; may
-     * be null or zero, in which case it is stored as null and {@link IpscConstants#SHOOTER_LOG_BEST_MATCHES} applies. A
+     * be null or zero, in which case it is stored as null and the number of matches in the shooter log period applies. A
      * replacement request's value replaces the log's.
      */
     private Integer bestMatchesCount;

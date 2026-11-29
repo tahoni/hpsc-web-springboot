@@ -56,11 +56,11 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 ##### Services
 
 - **`IpscShooterLogOverallServiceImpl`:** Averages as many of a competitor's best matches as the shooter log's
-  `bestMatchesCount`, or `IpscConstants.SHOOTER_LOG_BEST_MATCHES` (6) when the log has none. A change to the count
+  `bestMatchesCount`, or as many as there are matches in the log when it has none. A change to the count
   changes which matches are recorded for an overall, so the next calculation recalculates it.
 - **`IpscShooterLogPeriodServiceImpl`:** A shooter log period's `bestMatchesCount` is stored as null when a create or
-  replace request leaves it out or gives zero, so `IpscConstants.SHOOTER_LOG_BEST_MATCHES` applies. A negative count is
-  still refused. A partial update that leaves it out, or gives zero, leaves it unchanged.
+  replace request leaves it out or gives zero, so every match in the log counts. A negative count is still
+  refused. A partial update that leaves it out, or gives zero, leaves it unchanged.
 - **`IpscCompetitorLogServiceImpl`:** Calculates one competitor log per competitor and division in a shooter log
   period, instead of one per competitor in the division of their most recent match. Each is the average of the
   competitor's best matches in that division alone, ranked against the others in the division. A competitor who no
@@ -112,6 +112,11 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
   for their callers.
 
 #### 🗑️ Removed
+
+##### Constants
+
+- **`IpscConstants.SHOOTER_LOG_BEST_MATCHES`:** Removed, as nothing falls back on it any more: a shooter log period
+  with no best matches count averages all of its matches.
 
 ##### Database
 

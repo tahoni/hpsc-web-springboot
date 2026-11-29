@@ -267,8 +267,8 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
     /**
      * Picks the results that count towards a competitor's overall: their
      * highest percentages across the matches of a shooter log period, or all of them if they have fewer. How many count is
-     * the log's best matches count, or {@link IpscConstants#SHOOTER_LOG_BEST_MATCHES} if it has none. Equal percentages are taken from the most recent match first, so the same results
-     * are picked every time.
+     * the log's best matches count, or the number of matches in the log if it has none. Equal percentages are taken
+     * from the most recent match first, so the same results are picked every time.
      *
      * <p>
      * A result without a percentage is ignored. {@link MatchCompetitor#getPercentage()} is nullable, and a row inserted by hand or imported without one may
@@ -280,7 +280,7 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
      * @return the best results, highest percentage first.
      */
     private List<MatchCompetitor> bestResults(List<MatchCompetitor> results, ShooterLogPeriod shooterLogPeriod) {
-        int limit = (shooterLogPeriod.getBestMatchesCount() == null) ? IpscConstants.SHOOTER_LOG_BEST_MATCHES
+        int limit = (shooterLogPeriod.getBestMatchesCount() == null) ? matchesOf(shooterLogPeriod).size()
                 : shooterLogPeriod.getBestMatchesCount();
         return results.stream()
                 .filter(result -> result.getPercentage() != null)

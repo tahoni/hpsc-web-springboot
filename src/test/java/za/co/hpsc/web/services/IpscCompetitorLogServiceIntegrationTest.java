@@ -51,6 +51,8 @@ import static org.junit.jupiter.api.Assertions.*;
 @SpringBootTest
 @Transactional
 class IpscCompetitorLogServiceIntegrationTest {
+    /** The best matches count the test periods are given. */
+    private static final int BEST_MATCHES = 6;
 
     @Autowired
     private IpscCompetitorLogService ipscCompetitorLogService;
@@ -205,7 +207,7 @@ class IpscCompetitorLogServiceIntegrationTest {
         // Arrange
         ShooterLogPeriod shooterLogPeriod = createLogWithOneMoreMatchThanCountedAndTwoCompetitors();
         List<IpscMatch> matches = shooterLogPeriod.getMatches();
-        int best = IpscConstants.SHOOTER_LOG_BEST_MATCHES;
+        int best = BEST_MATCHES;
         Competitor shooter = competitorRepository.findAll().stream()
                 .filter(competitor -> "HPSC-SLO-101".equals(competitor.getClubNumber())).findFirst().orElseThrow();
         Competitor rival = competitorRepository.findAll().stream()
@@ -238,8 +240,8 @@ class IpscCompetitorLogServiceIntegrationTest {
         // Assert
         assertEquals(2, holder.getCompetitorLogResults().size());
         holder.getCompetitorLogResults().forEach(overall ->
-                assertEquals(IpscConstants.SHOOTER_LOG_BEST_MATCHES, overall.getMatchIds().size()));
-        assertEquals(2L * IpscConstants.SHOOTER_LOG_BEST_MATCHES, countOverallMatchRows(shooterLogPeriod));
+                assertEquals(BEST_MATCHES, overall.getMatchIds().size()));
+        assertEquals(2L * BEST_MATCHES, countOverallMatchRows(shooterLogPeriod));
         // Fetching the matches joins one row per match, so each overall must still be returned once
         assertEquals(2, competitorLogRepository.findAllByShooterLogPeriodIdWithDetails(shooterLogPeriod.getId()).size());
         assertEquals(2, competitorLogRepository.findAllWithDetails().stream()
@@ -252,7 +254,7 @@ class IpscCompetitorLogServiceIntegrationTest {
         // Arrange
         ShooterLogPeriod shooterLogPeriod = createLogWithOneMoreMatchThanCountedAndTwoCompetitors();
         ipscCompetitorLogService.calculateCompetitorLog(shooterLogPeriod.getId());
-        assertEquals(2L * IpscConstants.SHOOTER_LOG_BEST_MATCHES, countOverallMatchRows(shooterLogPeriod));
+        assertEquals(2L * BEST_MATCHES, countOverallMatchRows(shooterLogPeriod));
 
         // Act
         competitorLogRepository.deleteAll(competitorLogRepository.findAllByShooterLogPeriodId(shooterLogPeriod.getId()));
@@ -280,7 +282,7 @@ class IpscCompetitorLogServiceIntegrationTest {
             club.setName("Overall Test Club");
             club.setIdentifier(IpscConstants.HOME_CLUB_IDENTIFIER);
             club = clubRepository.save(club);
-            for (int index = 0; index <= IpscConstants.SHOOTER_LOG_BEST_MATCHES; index++) {
+            for (int index = 0; index <= BEST_MATCHES; index++) {
                 IpscMatch match = new IpscMatch();
                 match.setName("Match " + (index + 1));
                 match.setScheduledDate(LocalDate.of(2026, 9, 1).plusDays(index).atStartOfDay());
@@ -308,7 +310,7 @@ class IpscCompetitorLogServiceIntegrationTest {
             for (CompetitorLogResponseHolder holder : List.of(calculated, recalculated, read)) {
                 assertEquals(2, holder.getCompetitorLogResults().size());
                 holder.getCompetitorLogResults()
-                        .forEach(overall -> assertEquals(IpscConstants.SHOOTER_LOG_BEST_MATCHES,
+                        .forEach(overall -> assertEquals(BEST_MATCHES,
                                 overall.getMatchIds().size()));
             }
             assertTrue(all.stream().anyMatch(holder -> shooterLogPeriodId.equals(holder.getShooterLogPeriod().getShooterLogPeriodId())
@@ -386,7 +388,7 @@ class IpscCompetitorLogServiceIntegrationTest {
         // Assert
         assertEquals(2, holder.getCompetitorLogResults().size());
         holder.getCompetitorLogResults().forEach(overall ->
-                assertEquals(IpscConstants.SHOOTER_LOG_BEST_MATCHES, overall.getMatchIds().size()));
+                assertEquals(BEST_MATCHES, overall.getMatchIds().size()));
     }
 
     @Test
@@ -426,7 +428,7 @@ class IpscCompetitorLogServiceIntegrationTest {
      */
     private ShooterLogPeriod createLogWithOneMoreMatchThanCountedAndTwoCompetitors() {
         List<IpscMatch> matches = new ArrayList<>();
-        for (int index = 0; index <= IpscConstants.SHOOTER_LOG_BEST_MATCHES; index++) {
+        for (int index = 0; index <= BEST_MATCHES; index++) {
             matches.add(createMatch("Match " + (index + 1), LocalDate.of(2026, 9, 1).plusDays(index)));
         }
         ShooterLogPeriod shooterLogPeriod = createShooterLogPeriod(matches.toArray(new IpscMatch[0]));
@@ -492,6 +494,7 @@ class IpscCompetitorLogServiceIntegrationTest {
         shooterLogPeriod.setStartDate(LocalDate.of(2026, 9, 1));
         shooterLogPeriod.setEndDate(LocalDate.of(2026, 9, 30));
         shooterLogPeriod.setMatches(new ArrayList<>(List.of(matches)));
+        shooterLogPeriod.setBestMatchesCount(BEST_MATCHES);
         return shooterLogPeriodRepository.saveAndFlush(shooterLogPeriod);
     }
 

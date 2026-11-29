@@ -15,7 +15,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
-import za.co.hpsc.web.constants.IpscConstants;
 import za.co.hpsc.web.exceptions.NonFatalException;
 import za.co.hpsc.web.models.ControllerResponse;
 import za.co.hpsc.web.models.ipsc.competitorlog.response.CompetitorLogResponseHolder;
@@ -59,7 +58,7 @@ public class IpscCompetitorLogController {
             description = "Calculate every competitor's "
             + "overall standing in each division of a shooter log period, one row per competitor and division: the average of their best "
             + "match percentages across the log's matches, as many as the log's best matches count, or "
-            + IpscConstants.SHOOTER_LOG_BEST_MATCHES + " if it has none, ranked within their division, regardless of competitor category, whether or not they are "
+            + "as there are matches in the log if it has none, ranked within their division, regardless of competitor category, whether or not they are "
             + "verified. Every match must be scheduled within the log's "
             + "dates, which is checked again as a match can be rescheduled after it was added. Calculating again "
             + "updates the existing overall results and removes those of competitors who no longer qualify.")

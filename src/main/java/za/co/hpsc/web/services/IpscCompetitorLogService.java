@@ -25,8 +25,8 @@ public interface IpscCompetitorLogService {
      * longer has a match in the log is removed. Every match must be scheduled within the log's start and end dates,
      * both inclusive. That is checked again here, since a match can be rescheduled after it was added to the log, and
      * nothing is calculated or changed if one is outside them. A competitor's overall percentage in a division is
-     * the average of their best {@code IpscConstants.SHOOTER_LOG_BEST_MATCHES} match percentages across the matches
-     * they have one in, in that division (all of them if they have fewer), to
+     * the average of their best match percentages, as many as the log's best matches count or, if it has none, as there
+     * are matches in the log, across the matches they have one in, in that division (all of them if they have fewer), to
      * {@code IpscConstants.PERCENTAGE_SCALE} decimal places. Their category is that of their most recent match in the
      * division. Competitors are ranked by overall percentage, highest
      * first, within their division regardless of competitor category, with competitors on an equal percentage sharing

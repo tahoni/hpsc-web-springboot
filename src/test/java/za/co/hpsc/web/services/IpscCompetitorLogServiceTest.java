@@ -42,6 +42,8 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class IpscCompetitorLogServiceTest {
+    /** The best matches count the test periods are given, unless a test says otherwise. */
+    private static final int BEST_MATCHES = 6;
 
     @Mock
     private ShooterLogPeriodRepository shooterLogPeriodRepository;
@@ -170,7 +172,7 @@ class IpscCompetitorLogServiceTest {
             throws NonFatalException {
         // Arrange: one more match than counts, with the second match the worst, on 10, and the others on 100 less
         // their position
-        int best = IpscConstants.SHOOTER_LOG_BEST_MATCHES;
+        int best = BEST_MATCHES;
         int droppedIndex = 1;
         List<IpscMatch> matches = new ArrayList<>();
         List<MatchCompetitor> results = new ArrayList<>();
@@ -205,7 +207,7 @@ class IpscCompetitorLogServiceTest {
     void testCalculateCompetitorLog_whenPercentagesAreEqual_thenRecordsTheMostRecentMatchesFirst()
             throws NonFatalException {
         // Arrange: one more match than counts, all on the same percentage
-        int best = IpscConstants.SHOOTER_LOG_BEST_MATCHES;
+        int best = BEST_MATCHES;
         List<IpscMatch> matches = new ArrayList<>();
         List<MatchCompetitor> results = new ArrayList<>();
         Competitor competitor = competitor(5L);
@@ -231,7 +233,7 @@ class IpscCompetitorLogServiceTest {
     void testCalculateCompetitorLog_whenCompetitorHasExactlyTheCountOfMatches_thenAveragesAllOfThem()
             throws NonFatalException {
         // Arrange
-        int best = IpscConstants.SHOOTER_LOG_BEST_MATCHES;
+        int best = BEST_MATCHES;
         List<IpscMatch> matches = new ArrayList<>();
         List<MatchCompetitor> results = new ArrayList<>();
         Competitor competitor = competitor(5L);
@@ -281,11 +283,36 @@ class IpscCompetitorLogServiceTest {
     }
 
     @Test
+    void testCalculateCompetitorLog_whenLogHasNoBestMatchesCount_thenAveragesAllOfTheLogsMatches()
+            throws NonFatalException {
+        // Arrange: eight matches, more than the usual six, on 10 and 90, with no count set on the log
+        List<IpscMatch> matches = new ArrayList<>();
+        List<MatchCompetitor> results = new ArrayList<>();
+        Competitor competitor = competitor(5L);
+        for (int index = 0; index < 8; index++) {
+            IpscMatch match = match(10L + index, index + 1);
+            matches.add(match);
+            results.add(competitorResult(100L + index, match, competitor, (index < 2) ? "10" : "90", Division.OPEN));
+        }
+        ShooterLogPeriod shooterLogPeriod = shooterLogPeriod(1L, matches.toArray(new IpscMatch[0]));
+        shooterLogPeriod.setBestMatchesCount(null);
+        stubLog(shooterLogPeriod, results, List.of());
+
+        // Act
+        ipscCompetitorLogService.calculateCompetitorLog(1L);
+
+        // Assert: nothing is dropped, so the 10s count as well
+        CompetitorLog saved = savedOverallResults().getFirst();
+        assertEquals(new BigDecimal("70.00"), saved.getPercentageInLog());
+        assertEquals(8, saved.getMatches().size());
+    }
+
+    @Test
     void testCalculateCompetitorLog_whenCompetitorHasSeveralMoreMatchesThanCount_thenDropsEveryWorstOne()
             throws NonFatalException {
         // Arrange: three more matches than count, the worst three scattered through the log, on 10, 20 and 30, and the
         // others on 90
-        int best = IpscConstants.SHOOTER_LOG_BEST_MATCHES;
+        int best = BEST_MATCHES;
         List<Integer> droppedIndexes = List.of(0, 2, 4);
         List<IpscMatch> matches = new ArrayList<>();
         List<MatchCompetitor> results = new ArrayList<>();
@@ -320,7 +347,7 @@ class IpscCompetitorLogServiceTest {
             throws NonFatalException {
         // Arrange: two more matches than count; the first competitor is worst in the first two matches, on 10 and 20,
         // and otherwise on 90, and the second is worst in the last two, on 10 and 20, and otherwise on 80
-        int best = IpscConstants.SHOOTER_LOG_BEST_MATCHES;
+        int best = BEST_MATCHES;
         int count = best + 2;
         List<IpscMatch> matches = new ArrayList<>();
         List<MatchCompetitor> results = new ArrayList<>();
@@ -360,7 +387,7 @@ class IpscCompetitorLogServiceTest {
     void testCalculateCompetitorLog_whenPercentagesAreEqualAcrossTheCutOff_thenKeepsTheMostRecentOfThem()
             throws NonFatalException {
         // Arrange: all but one of the counted places go to matches on 100, and three matches share the last place on 50
-        int best = IpscConstants.SHOOTER_LOG_BEST_MATCHES;
+        int best = BEST_MATCHES;
         int count = best + 2;
         List<IpscMatch> matches = new ArrayList<>();
         List<MatchCompetitor> results = new ArrayList<>();
@@ -390,7 +417,7 @@ class IpscCompetitorLogServiceTest {
     void testCalculateCompetitorLog_whenMatchesWithoutAPercentageExceedTheCount_thenTheyTakeNoPlace()
             throws NonFatalException {
         // Arrange: as many matches on 80 as count, and two more with no percentage
-        int best = IpscConstants.SHOOTER_LOG_BEST_MATCHES;
+        int best = BEST_MATCHES;
         List<IpscMatch> matches = new ArrayList<>();
         List<MatchCompetitor> results = new ArrayList<>();
         Competitor competitor = competitor(5L);
@@ -1146,6 +1173,7 @@ class IpscCompetitorLogServiceTest {
         shooterLogPeriod.setStartDate(LocalDate.of(2026, 9, 1));
         shooterLogPeriod.setEndDate(LocalDate.of(2026, 9, 30));
         shooterLogPeriod.setMatches(List.of(matches));
+        shooterLogPeriod.setBestMatchesCount(BEST_MATCHES);
         return shooterLogPeriod;
     }
 
