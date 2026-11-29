@@ -1070,7 +1070,7 @@ public class IpscMatchCompetitorServiceTest {
 
     // createMatchCompetitors(): rows whose competitor is not verified
     @Test
-    void testCreateMatchCompetitors_whenCompetitorIsNotVerified_thenImportsItWithAWarningMessage() throws Exception {
+    void testCreateMatchCompetitors_whenCompetitorIsNotVerified_thenImportsItWithoutAMessage() throws Exception {
         // Arrange
         Competitor unverified = competitor(1L);
         unverified.setIsVerified(false);
@@ -1089,27 +1089,7 @@ public class IpscMatchCompetitorServiceTest {
         // Assert
         assertTrue(result.isSuccess());
         assertNotNull(result.getMatchCompetitor());
-        assertTrue(result.getMessage().contains("is not verified"));
-    }
-
-    @Test
-    void testCreateMatchCompetitors_whenCompetitorVerificationIsNotRecorded_thenImportsItWithAWarningMessage()
-            throws Exception {
-        // Arrange
-        Competitor unrecorded = competitor(1L);
-        unrecorded.setIsVerified(null);
-        when(competitorRepository.findById(1L)).thenReturn(Optional.of(unrecorded));
-        when(ipscMatchRepository.findById(2L)).thenReturn(Optional.of(match(2L)));
-        when(matchCompetitorRepository.save(any(MatchCompetitor.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
-
-        // Act
-        MatchCompetitorBulkResponse result = ipscMatchCompetitorService.createMatchCompetitors(VALID_CSV)
-                .getMatchCompetitorResults().getFirst();
-
-        // Assert
-        assertTrue(result.isSuccess());
-        assertTrue(result.getMessage().contains("is not verified"));
+        assertNoMessage(result);
     }
 
     @Test

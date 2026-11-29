@@ -234,3 +234,54 @@ Phases 51 to 60 (versions 14.0.0 to 16.4.1) are archived, unchanged, in
 - The suite stands at 1,558 tests, three skipped unless `FLYWAY_MYSQL_URL` is set, with line coverage at 98.6% and
   branch coverage at 99.9%; the category tests now expect one ranking, a new overall test does the same, and the runner,
   its status, its two queries and the `409` have tests
+
+
+---
+
+### Phase 65: Calculating From Match Competitors, For Everyone Who Scored (v18.3.0)
+
+**Services**
+
+- `IpscShooterLogOverallServiceImpl` calculates a competitor's overall from their `MatchCompetitor` rows in the log's
+  matches, averaging `percentage`, instead of from `ShooterResult`, so it no longer depends on `IpscShooterResultService`
+  or `ShooterResultRepository`; `MatchCompetitorRepository.findAllByMatchIdInWithCompetitorAndMatch` loads the rows with
+  their competitor and match
+- It recalculates when a match competitor, a match or the log was updated at least five minutes after the oldest overall
+  was calculated, the `RECALCULATION_THRESHOLD` rule `IpscShooterResultServiceImpl` and `IpscMatchResultServiceImpl` use
+- `IpscShooterResultServiceImpl`, `IpscMatchResultServiceImpl` and `IpscShooterLogOverallServiceImpl` no longer filter
+  on a competitor being verified, so a result is stale only once its competitor has no points, and
+  `IpscMatchCompetitorServiceImpl.createMatchCompetitors` no longer adds a message for an unverified competitor
+- `StartupRecalculationRunner` also recalculates match results, using `MatchResultRepository`'s new
+  `findMatchIdsWithoutDateCalculated`, and `IpscMatchResultServiceImpl` refuses a calculation with a `409` while it runs
+
+**Database**
+
+- `V11_16_0__mark_results_for_recalculation.sql` clears `date_calculated` on `shooter_result`, `match_result` and
+  `shooter_log_overall`, which the services treat as out of date, so each match and shooter log is calculated again,
+  including unverified competitors, the next time it is calculated
+
+**Configuration**
+
+- `h2.version` and the pinned `mysql-connector-j` version are removed from `pom.xml`, as Spring Boot 4.2.0 manages the
+  same `2.5.252` and `26.10.0`
+
+**Documentation**
+
+- The Javadoc and OpenAPI text of the services and controllers, `README.md` and `ARCHITECTURE.md` describe the new
+  behaviour, closing Gap #58
+
+**Build & Metadata**
+
+- Improvement plan: Gap #58 is added and closed, leaving all 58 gaps closed and none open
+- Project version bumped to 18.3.0 in `pom.xml` and the `@OpenAPIDefinition` annotation in `HpscWebApplication.java`
+
+**Technical Focus:**
+
+- Making an overall depend only on match competitors, and ranking everyone who scored, and scoping the release as a
+  MINOR because the match result calculation gains a `409` response, though no request or response field changes
+
+**Test Coverage:**
+
+- The suite stands at 1,559 tests, three skipped unless `FLYWAY_MYSQL_URL` is set, with line coverage at 98.6% and
+  branch coverage at 99.5%; the overall tests now read match competitors and the threshold, the result tests expect
+  unverified competitors to be ranked, and message assertions check IDs and dates rather than wording

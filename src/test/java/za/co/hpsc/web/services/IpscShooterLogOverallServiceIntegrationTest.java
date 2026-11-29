@@ -137,7 +137,7 @@ class IpscShooterLogOverallServiceIntegrationTest {
         Competitor rival = createCompetitor("HPSC-SLO-006");
         createMatchCompetitor(shooter, first, "50");
         createMatchCompetitor(rival, first, "100");
-        createMatchCompetitor(shooter, second, "80");
+        createMatchCompetitor(shooter, second, "80", "100");
         // shooter: (50 / 100 * 100 + 100) / 2 = 75.00, as the only competitor in the second match
         assertEquals("75.00", overallOf(ipscShooterLogOverallService.calculateShooterLogOverall(shooterLog.getId()),
                 shooter).getPercentageInLog());
@@ -147,7 +147,8 @@ class IpscShooterLogOverallServiceIntegrationTest {
         // Act & Assert
         ValidationException exception = assertThrows(ValidationException.class,
                 () -> ipscShooterLogOverallService.calculateShooterLogOverall(shooterLog.getId()));
-        assertTrue(exception.getMessage().contains("Match with ID " + second.getId() + " is scheduled for 2026-10-05"));
+        assertTrue(exception.getMessage().contains(String.valueOf(second.getId())));
+        assertTrue(exception.getMessage().contains("2026-10-05"));
         assertEquals("75.00", overallOf(ipscShooterLogOverallService.getShooterLogOverallResults(shooterLog.getId()),
                 shooter).getPercentageInLog());
     }
@@ -162,7 +163,7 @@ class IpscShooterLogOverallServiceIntegrationTest {
         Competitor shooter = createCompetitor("HPSC-SLO-007");
         createMatchCompetitor(shooter, first, "50");
         createMatchCompetitor(createCompetitor("HPSC-SLO-008"), first, "100");
-        createMatchCompetitor(shooter, second, "80");
+        createMatchCompetitor(shooter, second, "80", "100");
         ipscShooterLogOverallService.calculateShooterLogOverall(shooterLog.getId());
         second.setScheduledDate(LocalDate.of(2026, 9, 25).atStartOfDay());
         ipscMatchRepository.saveAndFlush(second);
@@ -460,6 +461,12 @@ class IpscShooterLogOverallServiceIntegrationTest {
     }
 
     private MatchCompetitor createMatchCompetitor(Competitor competitor, IpscMatch match, String points) {
+        // The rival in each match scores 100, so each competitor's match percentage equals their points
+        return createMatchCompetitor(competitor, match, points, points);
+    }
+
+    private MatchCompetitor createMatchCompetitor(Competitor competitor, IpscMatch match, String points,
+                                                  String percentage) {
         MatchCompetitor matchCompetitor = new MatchCompetitor();
         matchCompetitor.setCompetitor(competitor);
         matchCompetitor.setMatch(match);
@@ -468,6 +475,7 @@ class IpscShooterLogOverallServiceIntegrationTest {
         matchCompetitor.setDivision(Division.OPEN);
         matchCompetitor.setPowerFactor(PowerFactor.MAJOR);
         matchCompetitor.setPoints(new BigDecimal(points));
+        matchCompetitor.setPercentage(new BigDecimal(percentage));
         return matchCompetitorRepository.saveAndFlush(matchCompetitor);
     }
 

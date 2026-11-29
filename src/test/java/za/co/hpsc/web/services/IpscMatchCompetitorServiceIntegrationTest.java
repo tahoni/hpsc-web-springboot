@@ -513,7 +513,7 @@ class IpscMatchCompetitorServiceIntegrationTest {
     }
 
     @Test
-    void testCreateMatchCompetitors_whenCompetitorIsNotVerified_thenImportsTheRowWithAWarningMessage()
+    void testCreateMatchCompetitors_whenCompetitorIsNotVerified_thenImportsTheRowWithoutAMessage()
             throws Exception {
         // Arrange
         Competitor verified = createCompetitor("HPSC-MC-VER");
@@ -536,8 +536,7 @@ class IpscMatchCompetitorServiceIntegrationTest {
         assertTrue((verifiedResult.getMessage() == null) || verifiedResult.getMessage().isBlank());
         assertTrue(unverifiedResult.isSuccess());
         assertNotNull(unverifiedResult.getMatchCompetitor());
-        assertTrue(unverifiedResult.getMessage().contains("competitor with ID " + unverified.getId()
-                + " is not verified"));
+        assertTrue((unverifiedResult.getMessage() == null) || unverifiedResult.getMessage().isBlank());
     }
 
     // Helpers

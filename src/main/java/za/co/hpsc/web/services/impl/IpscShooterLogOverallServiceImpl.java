@@ -7,51 +7,51 @@ import za.co.hpsc.web.constants.IpscConstants;
 import za.co.hpsc.web.domain.IpscMatch;
 import za.co.hpsc.web.domain.ShooterLog;
 import za.co.hpsc.web.domain.ShooterLogOverall;
-import za.co.hpsc.web.domain.ShooterResult;
+import za.co.hpsc.web.domain.MatchCompetitor;
 import za.co.hpsc.web.enums.Division;
 import za.co.hpsc.web.exceptions.NonFatalException;
 import za.co.hpsc.web.helpers.ShooterLogHelpers;
 import za.co.hpsc.web.models.ipsc.shooterlogoverall.response.ShooterLogOverallResponse;
 import za.co.hpsc.web.models.ipsc.shooterlog.response.ShooterLogResponse;
 import za.co.hpsc.web.models.ipsc.shooterlogoverall.response.ShooterLogOverallResponseHolder;
+import za.co.hpsc.web.repositories.MatchCompetitorRepository;
 import za.co.hpsc.web.repositories.ShooterLogOverallRepository;
 import za.co.hpsc.web.repositories.ShooterLogRepository;
-import za.co.hpsc.web.repositories.ShooterResultRepository;
 import za.co.hpsc.web.services.IpscShooterLogOverallService;
-import za.co.hpsc.web.services.IpscShooterResultService;
 import za.co.hpsc.web.services.TransactionService;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
 /**
  * Default {@link IpscShooterLogOverallService}, calculating shooter log overall results from the persisted
- * {@link ShooterResult}s of a log's matches and reading them back from the persisted {@link ShooterLogOverall}s.
+ * {@link MatchCompetitor}s of a log's matches and reading them back from the persisted {@link ShooterLogOverall}s.
  *
  * @since 16.1.0
  */
 @Service
 public class IpscShooterLogOverallServiceImpl implements IpscShooterLogOverallService {
+    /** How long after an overall was calculated an update to its source data must be to force a recalculation. */
+    private static final Duration RECALCULATION_THRESHOLD = Duration.ofMinutes(5);
+
     private final ShooterLogRepository shooterLogRepository;
     private final ShooterLogOverallRepository shooterLogOverallRepository;
-    private final ShooterResultRepository shooterResultRepository;
-    private final IpscShooterResultService ipscShooterResultService;
+    private final MatchCompetitorRepository matchCompetitorRepository;
     private final TransactionService transactionService;
     private final StartupRecalculationStatus startupRecalculationStatus;
 
     public IpscShooterLogOverallServiceImpl(ShooterLogRepository shooterLogRepository,
                                             ShooterLogOverallRepository shooterLogOverallRepository,
-                                            ShooterResultRepository shooterResultRepository,
-                                            IpscShooterResultService ipscShooterResultService,
+                                            MatchCompetitorRepository matchCompetitorRepository,
                                             TransactionService transactionService,
                                             StartupRecalculationStatus startupRecalculationStatus) {
         this.shooterLogRepository = shooterLogRepository;
         this.shooterLogOverallRepository = shooterLogOverallRepository;
-        this.shooterResultRepository = shooterResultRepository;
-        this.ipscShooterResultService = ipscShooterResultService;
+        this.matchCompetitorRepository = matchCompetitorRepository;
         this.transactionService = transactionService;
         this.startupRecalculationStatus = startupRecalculationStatus;
     }
@@ -64,21 +64,18 @@ public class IpscShooterLogOverallServiceImpl implements IpscShooterLogOverallSe
         ShooterLogHelpers.validateMatchesWithinDates(shooterLog);
         List<Long> matchIds = matchesOf(shooterLog).stream().map(IpscMatch::getId).toList();
 
-        // Brings each match's results up to date, which is a no-op for a match whose results already are
-        for (Long matchId : matchIds) {
-            ipscShooterResultService.calculateMatchShooterResult(matchId);
-        }
-
-        Map<Long, List<ShooterResult>> resultsByCompetitorId = new LinkedHashMap<>();
+        Map<Long, List<MatchCompetitor>> resultsByCompetitorId = new LinkedHashMap<>();
         if (!matchIds.isEmpty()) {
-            for (ShooterResult shooterResult : shooterResultRepository.findAllByMatchIdInWithDetails(matchIds)) {
-                // Only verified competitors are included, so an unverified competitor's overall is removed below
-                if (!Boolean.TRUE.equals(shooterResult.getCompetitor().getIsVerified())) {
+            List<MatchCompetitor> matchCompetitors =
+                    matchCompetitorRepository.findAllByMatchIdInWithCompetitorAndMatch(matchIds);
+            for (MatchCompetitor matchCompetitor : matchCompetitors) {
+                // Competitors who scored are included, whether or not they are verified
+                if (!hasPoints(matchCompetitor)) {
                     continue;
                 }
                 resultsByCompetitorId
-                        .computeIfAbsent(shooterResult.getCompetitor().getId(), id -> new ArrayList<>())
-                        .add(shooterResult);
+                        .computeIfAbsent(matchCompetitor.getCompetitor().getId(), id -> new ArrayList<>())
+                        .add(matchCompetitor);
             }
         }
 
@@ -97,11 +94,11 @@ public class IpscShooterLogOverallServiceImpl implements IpscShooterLogOverallSe
         // both columns are NOT NULL
         Map<Division, List<ShooterLogOverall>> groups = new LinkedHashMap<>();
         LocalDateTime dateCalculated = LocalDateTime.now();
-        for (Map.Entry<Long, List<ShooterResult>> entry : resultsByCompetitorId.entrySet()) {
-            List<ShooterResult> results = entry.getValue();
-            ShooterResult latest = results.stream()
-                    .max(Comparator.comparing((ShooterResult result) -> result.getMatch().getScheduledDate())
-                            .thenComparing(ShooterResult::getId))
+        for (Map.Entry<Long, List<MatchCompetitor>> entry : resultsByCompetitorId.entrySet()) {
+            List<MatchCompetitor> results = entry.getValue();
+            MatchCompetitor latest = results.stream()
+                    .max(Comparator.comparing((MatchCompetitor result) -> result.getMatch().getScheduledDate())
+                            .thenComparing(MatchCompetitor::getId))
                     .orElseThrow();
 
             ShooterLogOverall overall = existingByCompetitorId.getOrDefault(entry.getKey(), new ShooterLogOverall());
@@ -109,7 +106,7 @@ public class IpscShooterLogOverallServiceImpl implements IpscShooterLogOverallSe
             overall.setCompetitor(latest.getCompetitor());
             overall.setCompetitorCategory(latest.getCompetitorCategory());
             overall.setDivision(latest.getDivision());
-            List<ShooterResult> bestResults = bestResults(results);
+            List<MatchCompetitor> bestResults = bestResults(results);
             overall.setPercentageInLog(averagePercentage(bestResults));
             overall.setMatches(matchesOfResults(bestResults));
             overall.setDateCalculated(dateCalculated);
@@ -180,18 +177,19 @@ public class IpscShooterLogOverallServiceImpl implements IpscShooterLogOverallSe
     }
 
     /**
-     * Whether a shooter log's overall results are up to date: exactly the competitors with a shooter result in the
-     * log have one, each has been calculated, no shooter result was calculated after the oldest overall was, and
-     * neither the shooter log nor any of its matches was updated after it either. A match updated within the log's
-     * dates, such as one rescheduled to another day, can change which of a competitor's matches is the most recent.
+     * Whether a shooter log's overall results are up to date: exactly the competitors with a match competitor in the
+     * log have one, each has been calculated, and none of the match competitors, the shooter log or its matches was
+     * updated at least {@link #RECALCULATION_THRESHOLD} after the oldest overall was calculated. A match updated
+     * within the log's dates, such as one rescheduled to another day, can change which of a competitor's matches is
+     * the most recent.
      *
      * @param shooterLog            the shooter log the overall results are for.
-     * @param resultsByCompetitorId the log's shooter results, by competitor ID.
+     * @param resultsByCompetitorId the log's match competitors, by competitor ID.
      * @param existingByCompetitorId the log's existing overall results, by competitor ID.
      * @return {@code true} if the overall results can be returned as they are; {@code false} if they must be
      * recalculated.
      */
-    private boolean isUpToDate(ShooterLog shooterLog, Map<Long, List<ShooterResult>> resultsByCompetitorId,
+    private boolean isUpToDate(ShooterLog shooterLog, Map<Long, List<MatchCompetitor>> resultsByCompetitorId,
                                Map<Long, ShooterLogOverall> existingByCompetitorId) {
         if (!resultsByCompetitorId.keySet().equals(existingByCompetitorId.keySet())) {
             return false;
@@ -221,19 +219,34 @@ public class IpscShooterLogOverallServiceImpl implements IpscShooterLogOverallSe
             }
         }
 
-        for (List<ShooterResult> results : resultsByCompetitorId.values()) {
-            for (ShooterResult result : results) {
-                if ((result.getDateCalculated() == null) || result.getDateCalculated().isAfter(oldestCalculated)) {
+        for (List<MatchCompetitor> results : resultsByCompetitorId.values()) {
+            for (MatchCompetitor result : results) {
+                if (isUpdatedSignificantlyAfter(result.getDateUpdated(), oldestCalculated)) {
                     return false;
                 }
             }
         }
         for (IpscMatch match : matchesOf(shooterLog)) {
-            if ((match.getDateUpdated() != null) && match.getDateUpdated().isAfter(oldestCalculated)) {
+            if (isUpdatedSignificantlyAfter(match.getDateUpdated(), oldestCalculated)) {
                 return false;
             }
         }
-        return (shooterLog.getDateUpdated() == null) || !shooterLog.getDateUpdated().isAfter(oldestCalculated);
+        return !isUpdatedSignificantlyAfter(shooterLog.getDateUpdated(), oldestCalculated);
+    }
+
+    private boolean isUpdatedSignificantlyAfter(@Nullable LocalDateTime dateUpdated, LocalDateTime dateCalculated) {
+        return (dateUpdated != null)
+                && (Duration.between(dateCalculated, dateUpdated).compareTo(RECALCULATION_THRESHOLD) >= 0);
+    }
+
+    /**
+     * Whether a match competitor scored: their points are present and above zero.
+     *
+     * @param matchCompetitor the match competitor.
+     * @return {@code true} if the match competitor has points above zero.
+     */
+    private boolean hasPoints(MatchCompetitor matchCompetitor) {
+        return (matchCompetitor.getPoints() != null) && (matchCompetitor.getPoints().signum() > 0);
     }
 
     /**
@@ -243,26 +256,25 @@ public class IpscShooterLogOverallServiceImpl implements IpscShooterLogOverallSe
      * are picked every time.
      *
      * <p>
-     * A result without a percentage is ignored. {@link ShooterResult#getPercentageInLog()} is nullable, and although
-     * {@code IpscShooterResultServiceImpl} always sets it, a row inserted by hand or by an earlier version may lack
-     * one. Tolerating that, rather than failing, keeps one bad row from blocking the whole log's calculation.
+     * A result without a percentage is ignored. {@link MatchCompetitor#getPercentage()} is nullable, and a row inserted by hand or imported without one may
+     * lack one. Tolerating that, rather than failing, keeps one bad row from blocking the whole log's calculation.
      * </p>
      *
-     * @param results the competitor's shooter results in the log.
+     * @param results the competitor's match competitors in the log.
      * @return the best results, highest percentage first.
      */
-    private List<ShooterResult> bestResults(List<ShooterResult> results) {
+    private List<MatchCompetitor> bestResults(List<MatchCompetitor> results) {
         return results.stream()
-                .filter(result -> result.getPercentageInLog() != null)
-                .sorted(Comparator.comparing(ShooterResult::getPercentageInLog, Comparator.reverseOrder())
+                .filter(result -> result.getPercentage() != null)
+                .sorted(Comparator.comparing(MatchCompetitor::getPercentage, Comparator.reverseOrder())
                         .thenComparing(result -> result.getMatch().getScheduledDate(), Comparator.reverseOrder())
-                        .thenComparing(ShooterResult::getId))
+                        .thenComparing(MatchCompetitor::getId))
                 .limit(IpscConstants.SHOOTER_LOG_BEST_MATCHES)
                 .toList();
     }
 
     /**
-     * The matches the given shooter results are from, each once.
+     * The matches the given match competitors are from, each once.
      *
      * <p>
      * Matches are told apart by identifier rather than by {@code equals}: {@link IpscMatch}'s generated {@code equals}
@@ -270,12 +282,12 @@ public class IpscShooterLogOverallServiceImpl implements IpscShooterLogOverallSe
      * persistence session has closed.
      * </p>
      *
-     * @param results the shooter results.
+     * @param results the match competitors.
      * @return the results' matches, as a new modifiable list, in the order of the results.
      */
-    private List<IpscMatch> matchesOfResults(List<ShooterResult> results) {
+    private List<IpscMatch> matchesOfResults(List<MatchCompetitor> results) {
         Map<Long, IpscMatch> matchesById = new LinkedHashMap<>();
-        for (ShooterResult result : results) {
+        for (MatchCompetitor result : results) {
             matchesById.putIfAbsent(result.getMatch().getId(), result.getMatch());
         }
         return new ArrayList<>(matchesById.values());
@@ -288,11 +300,11 @@ public class IpscShooterLogOverallServiceImpl implements IpscShooterLogOverallSe
      * @return the average of the results' percentages, to {@link IpscConstants#PERCENTAGE_SCALE} decimal places, or
      * {@code null} if there are no results.
      */
-    @Nullable private BigDecimal averagePercentage(List<ShooterResult> bestResults) {
+    @Nullable private BigDecimal averagePercentage(List<MatchCompetitor> bestResults) {
         if (bestResults.isEmpty()) {
             return null;
         }
-        BigDecimal sum = bestResults.stream().map(ShooterResult::getPercentageInLog)
+        BigDecimal sum = bestResults.stream().map(MatchCompetitor::getPercentage)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         return sum.divide(BigDecimal.valueOf(bestResults.size()), IpscConstants.PERCENTAGE_SCALE,
                 RoundingMode.HALF_UP);
@@ -302,7 +314,7 @@ public class IpscShooterLogOverallServiceImpl implements IpscShooterLogOverallSe
      * Ranks a group of overall results by overall percentage, highest first, setting each one's rank. Competitors on an
      * equal percentage share a rank and the next rank is skipped, so percentages of 90, 90 and 80 rank 1, 1 and 3. An
      * overall without a percentage is not ranked, for the same reason {@link #averagePercentage} tolerates a missing
-     * percentage: it can only come from a row that {@code IpscShooterResultServiceImpl} did not write.
+     * percentage: it can only come from a row whose match competitors have no percentage.
      *
      * @param group the overall results to rank, which are in the same division, whatever their competitor category.
      */

@@ -6,6 +6,7 @@ import org.springframework.data.repository.query.Param;
 import za.co.hpsc.web.domain.MatchCompetitor;
 import za.co.hpsc.web.enums.FirearmType;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -31,6 +32,11 @@ public interface MatchCompetitorRepository extends JpaRepository<MatchCompetitor
     @Query("select mc from MatchCompetitor mc join fetch mc.competitor join fetch mc.match "
             + "where mc.match.id = :matchId")
     List<MatchCompetitor> findAllByMatchIdWithCompetitorAndMatch(@Param("matchId") Long matchId);
+
+    // Fetch-joins the competitor and match for the match competitors of several matches, such as a shooter log's.
+    @Query("select mc from MatchCompetitor mc join fetch mc.competitor join fetch mc.match "
+            + "where mc.match.id in :matchIds order by mc.id")
+    List<MatchCompetitor> findAllByMatchIdInWithCompetitorAndMatch(@Param("matchIds") Collection<Long> matchIds);
 
     boolean existsByCompetitorId(Long competitorId);
 
