@@ -11,6 +11,8 @@ import za.co.hpsc.web.domain.Competitor;
 import za.co.hpsc.web.domain.IpscMatch;
 import za.co.hpsc.web.domain.ShooterLogPeriod;
 import za.co.hpsc.web.domain.CompetitorLog;
+import za.co.hpsc.web.domain.CompetitorResult;
+import za.co.hpsc.web.domain.MatchCompetitor;
 import za.co.hpsc.web.enums.CompetitorCategory;
 import za.co.hpsc.web.enums.Division;
 
@@ -230,7 +232,18 @@ class CompetitorLogRepositoryIntegrationTest {
     }
 
     private void persistScoring(IpscMatch match, Competitor competitor, BigDecimal points) {
-        ScoringFixtures.matchCompetitor(entityManager, competitor, match).setPoints(points);
+        MatchCompetitor matchCompetitor = ScoringFixtures.matchCompetitor(entityManager, competitor, match);
+        matchCompetitor.setPoints(points);
+        // A competitor result, which has a percentage only when the competitor scored
+        CompetitorResult competitorResult = new CompetitorResult();
+        competitorResult.setMatch(match);
+        competitorResult.setCompetitor(competitor);
+        competitorResult.setMatchCompetitor(matchCompetitor);
+        competitorResult.setCompetitorCategory(matchCompetitor.getCompetitorCategory());
+        competitorResult.setDivision(matchCompetitor.getDivision());
+        competitorResult.setPercentageInLog(points);
+        competitorResult.setDateCalculated(LocalDateTime.now());
+        entityManager.persist(competitorResult);
     }
 
     private void persistOverallIn(ShooterLogPeriod shooterLogPeriod, Competitor competitor) {

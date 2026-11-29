@@ -14,7 +14,7 @@ import za.co.hpsc.web.domain.Competitor;
 import za.co.hpsc.web.domain.IpscMatch;
 import za.co.hpsc.web.domain.ShooterLogPeriod;
 import za.co.hpsc.web.domain.CompetitorLog;
-import za.co.hpsc.web.domain.MatchCompetitor;
+import za.co.hpsc.web.domain.CompetitorResult;
 import za.co.hpsc.web.enums.CompetitorCategory;
 import za.co.hpsc.web.enums.Division;
 import za.co.hpsc.web.exceptions.NonFatalException;
@@ -22,7 +22,7 @@ import za.co.hpsc.web.exceptions.RecalculationInProgressException;
 import za.co.hpsc.web.exceptions.ValidationException;
 import za.co.hpsc.web.models.ipsc.competitorlog.response.CompetitorLogResponse;
 import za.co.hpsc.web.models.ipsc.competitorlog.response.CompetitorLogResponseHolder;
-import za.co.hpsc.web.repositories.MatchCompetitorRepository;
+import za.co.hpsc.web.repositories.CompetitorResultRepository;
 import za.co.hpsc.web.repositories.CompetitorLogRepository;
 import za.co.hpsc.web.repositories.ShooterLogPeriodRepository;
 import za.co.hpsc.web.services.impl.IpscCompetitorLogServiceImpl;
@@ -52,7 +52,10 @@ class IpscCompetitorLogServiceTest {
     private CompetitorLogRepository competitorLogRepository;
 
     @Mock
-    private MatchCompetitorRepository matchCompetitorRepository;
+    private CompetitorResultRepository competitorResultRepository;
+
+    @Mock
+    private IpscCompetitorResultService ipscCompetitorResultService;
 
     @Mock
     private TransactionService transactionService;
@@ -72,7 +75,7 @@ class IpscCompetitorLogServiceTest {
         // Act & Assert
         assertThrows(RecalculationInProgressException.class,
                 () -> ipscCompetitorLogService.calculateCompetitorLog(1L));
-        verifyNoInteractions(shooterLogPeriodRepository, competitorLogRepository, matchCompetitorRepository, transactionService);
+        verifyNoInteractions(shooterLogPeriodRepository, competitorLogRepository, competitorResultRepository, transactionService);
     }
 
     // calculateCompetitorLog()
@@ -132,7 +135,7 @@ class IpscCompetitorLogServiceTest {
 
         // Assert
         assertTrue(holder.getCompetitorLogResults().isEmpty());
-        verifyNoInteractions(matchCompetitorRepository);
+        verifyNoInteractions(competitorResultRepository);
         verify(transactionService, never()).replaceCompetitorLogResults(any(), any());
     }
 
@@ -175,7 +178,7 @@ class IpscCompetitorLogServiceTest {
         int best = BEST_MATCHES;
         int droppedIndex = 1;
         List<IpscMatch> matches = new ArrayList<>();
-        List<MatchCompetitor> results = new ArrayList<>();
+        List<CompetitorResult> results = new ArrayList<>();
         Competitor competitor = competitor(5L);
         BigDecimal sumOfBest = BigDecimal.ZERO;
         for (int index = 0; index <= best; index++) {
@@ -209,7 +212,7 @@ class IpscCompetitorLogServiceTest {
         // Arrange: one more match than counts, all on the same percentage
         int best = BEST_MATCHES;
         List<IpscMatch> matches = new ArrayList<>();
-        List<MatchCompetitor> results = new ArrayList<>();
+        List<CompetitorResult> results = new ArrayList<>();
         Competitor competitor = competitor(5L);
         for (int index = 0; index <= best; index++) {
             IpscMatch match = match(10L + index, index + 1);
@@ -235,7 +238,7 @@ class IpscCompetitorLogServiceTest {
         // Arrange
         int best = BEST_MATCHES;
         List<IpscMatch> matches = new ArrayList<>();
-        List<MatchCompetitor> results = new ArrayList<>();
+        List<CompetitorResult> results = new ArrayList<>();
         Competitor competitor = competitor(5L);
         for (int index = 0; index < best; index++) {
             IpscMatch match = match(10L + index, index + 1);
@@ -261,7 +264,7 @@ class IpscCompetitorLogServiceTest {
             throws NonFatalException {
         // Arrange: three matches on 90, 80 and 10, with the log counting its best two
         List<IpscMatch> matches = new ArrayList<>();
-        List<MatchCompetitor> results = new ArrayList<>();
+        List<CompetitorResult> results = new ArrayList<>();
         Competitor competitor = competitor(5L);
         String[] percentages = {"90", "80", "10"};
         for (int index = 0; index < percentages.length; index++) {
@@ -287,7 +290,7 @@ class IpscCompetitorLogServiceTest {
             throws NonFatalException {
         // Arrange: eight matches, more than the usual six, on 10 and 90, with no count set on the log
         List<IpscMatch> matches = new ArrayList<>();
-        List<MatchCompetitor> results = new ArrayList<>();
+        List<CompetitorResult> results = new ArrayList<>();
         Competitor competitor = competitor(5L);
         for (int index = 0; index < 8; index++) {
             IpscMatch match = match(10L + index, index + 1);
@@ -316,10 +319,10 @@ class IpscCompetitorLogServiceTest {
         Competitor scorer = competitor(5L);
         Competitor zero = competitor(6L);
         Competitor none = competitor(7L);
-        MatchCompetitor zeroResult = competitorResult(101L, match, zero, "0", Division.OPEN);
-        zeroResult.setPoints(BigDecimal.ZERO);
-        MatchCompetitor noneResult = competitorResult(102L, match, none, null, Division.OPEN);
-        noneResult.setPoints(null);
+        CompetitorResult zeroResult = competitorResult(101L, match, zero, "0", Division.OPEN);
+        zeroResult.setPercentageInLog(null);
+        CompetitorResult noneResult = competitorResult(102L, match, none, null, Division.OPEN);
+        noneResult.setPercentageInLog(null);
         stubLog(shooterLogPeriod, List.of(competitorResult(100L, match, scorer, "80", Division.OPEN), zeroResult,
                 noneResult), List.of());
 
@@ -342,8 +345,8 @@ class IpscCompetitorLogServiceTest {
         ShooterLogPeriod shooterLogPeriod = shooterLogPeriod(1L, first, second);
         shooterLogPeriod.setBestMatchesCount(null);
         Competitor competitor = competitor(5L);
-        MatchCompetitor missed = competitorResult(101L, second, competitor, null, Division.OPEN);
-        missed.setPoints(null);
+        CompetitorResult missed = competitorResult(101L, second, competitor, null, Division.OPEN);
+        missed.setPercentageInLog(null);
         stubLog(shooterLogPeriod, List.of(competitorResult(100L, first, competitor, "80", Division.OPEN), missed),
                 List.of());
 
@@ -365,8 +368,8 @@ class IpscCompetitorLogServiceTest {
         IpscMatch second = match(11L, 2);
         ShooterLogPeriod shooterLogPeriod = shooterLogPeriod(1L, first, second);
         Competitor competitor = competitor(5L);
-        MatchCompetitor unscored = competitorResult(101L, second, competitor, null, Division.PRODUCTION);
-        unscored.setPoints(null);
+        CompetitorResult unscored = competitorResult(101L, second, competitor, null, Division.PRODUCTION);
+        unscored.setPercentageInLog(null);
         stubLog(shooterLogPeriod, List.of(competitorResult(100L, first, competitor, "80", Division.OPEN), unscored),
                 List.of());
 
@@ -387,7 +390,7 @@ class IpscCompetitorLogServiceTest {
         int best = BEST_MATCHES;
         List<Integer> droppedIndexes = List.of(0, 2, 4);
         List<IpscMatch> matches = new ArrayList<>();
-        List<MatchCompetitor> results = new ArrayList<>();
+        List<CompetitorResult> results = new ArrayList<>();
         Competitor competitor = competitor(5L);
         for (int index = 0; index < best + droppedIndexes.size(); index++) {
             IpscMatch match = match(10L + index, index + 1);
@@ -422,7 +425,7 @@ class IpscCompetitorLogServiceTest {
         int best = BEST_MATCHES;
         int count = best + 2;
         List<IpscMatch> matches = new ArrayList<>();
-        List<MatchCompetitor> results = new ArrayList<>();
+        List<CompetitorResult> results = new ArrayList<>();
         Competitor early = competitor(5L);
         Competitor late = competitor(6L);
         for (int index = 0; index < count; index++) {
@@ -462,7 +465,7 @@ class IpscCompetitorLogServiceTest {
         int best = BEST_MATCHES;
         int count = best + 2;
         List<IpscMatch> matches = new ArrayList<>();
-        List<MatchCompetitor> results = new ArrayList<>();
+        List<CompetitorResult> results = new ArrayList<>();
         Competitor competitor = competitor(5L);
         for (int index = 0; index < count; index++) {
             IpscMatch match = match(10L + index, index + 1);
@@ -491,7 +494,7 @@ class IpscCompetitorLogServiceTest {
         // Arrange: as many matches on 80 as count, and two more with no percentage
         int best = BEST_MATCHES;
         List<IpscMatch> matches = new ArrayList<>();
-        List<MatchCompetitor> results = new ArrayList<>();
+        List<CompetitorResult> results = new ArrayList<>();
         Competitor competitor = competitor(5L);
         for (int index = 0; index < best + 2; index++) {
             IpscMatch match = match(10L + index, index + 1);
@@ -532,7 +535,7 @@ class IpscCompetitorLogServiceTest {
     }
 
     @Test
-    void testCalculateCompetitorLog_whenAResultHasNoPercentage_thenItsMatchIsNotRecorded()
+    void testCalculateCompetitorLog_whenAResultHasNoPercentage_thenItCountsAsZero()
             throws NonFatalException {
         // Arrange
         IpscMatch first = match(10L, 1);
@@ -548,12 +551,12 @@ class IpscCompetitorLogServiceTest {
 
         // Assert
         CompetitorLog saved = savedOverallResults().getFirst();
-        assertEquals(List.of(first), saved.getMatches());
-        assertEquals(new BigDecimal("90.00"), saved.getPercentageInLog());
+        assertEquals(List.of(first, second), saved.getMatches());
+        assertEquals(new BigDecimal("45.00"), saved.getPercentageInLog());
     }
 
     @Test
-    void testCalculateCompetitorLog_whenNoResultHasAPercentage_thenNoMatchesAreRecorded()
+    void testCalculateCompetitorLog_whenNoResultHasAPercentage_thenSavesNoRow()
             throws NonFatalException {
         // Arrange
         IpscMatch match = match(10L, 1);
@@ -564,10 +567,8 @@ class IpscCompetitorLogServiceTest {
         // Act
         ipscCompetitorLogService.calculateCompetitorLog(1L);
 
-        // Assert
-        CompetitorLog saved = savedOverallResults().getFirst();
-        assertTrue(saved.getMatches().isEmpty());
-        assertNull(saved.getPercentageInLog());
+        // Assert: there is nothing to save, and nothing to delete
+        verify(transactionService, never()).replaceCompetitorLogResults(any(), any());
     }
 
     @Test
@@ -619,7 +620,7 @@ class IpscCompetitorLogServiceTest {
         IpscMatch match = match(10L, 1);
         ShooterLogPeriod shooterLogPeriod = shooterLogPeriod(1L, match);
         Competitor competitor = competitor(5L);
-        MatchCompetitor result = competitorResult(100L, match, competitor, "80", Division.OPEN);
+        CompetitorResult result = competitorResult(100L, match, competitor, "80", Division.OPEN);
         result.setDateUpdated(LocalDateTime.of(2026, 10, 1, 10, 0));
         CompetitorLog existing = overall(50L, shooterLogPeriod, competitor, LocalDateTime.of(2026, 10, 1, 9, 0));
         existing.setMatches(new ArrayList<>(List.of(match(99L, 2))));
@@ -641,7 +642,7 @@ class IpscCompetitorLogServiceTest {
         IpscMatch match = match(10L, 1);
         ShooterLogPeriod shooterLogPeriod = shooterLogPeriod(1L, match);
         Competitor competitor = competitor(5L);
-        MatchCompetitor result = competitorResult(100L, match, competitor, "80", Division.OPEN);
+        CompetitorResult result = competitorResult(100L, match, competitor, "80", Division.OPEN);
         CompetitorLog existing = overall(50L, shooterLogPeriod, competitor, LocalDateTime.of(2026, 10, 1, 9, 0));
         existing.setMatches(null);
         stubLog(shooterLogPeriod, List.of(result), List.of(existing));
@@ -660,7 +661,7 @@ class IpscCompetitorLogServiceTest {
         IpscMatch match = match(10L, 1);
         ShooterLogPeriod shooterLogPeriod = shooterLogPeriod(1L, match);
         Competitor competitor = competitor(5L);
-        MatchCompetitor result = competitorResult(100L, match, competitor, "80", Division.OPEN);
+        CompetitorResult result = competitorResult(100L, match, competitor, "80", Division.OPEN);
         CompetitorLog existing = overall(50L, shooterLogPeriod, competitor, LocalDateTime.of(2026, 10, 1, 9, 0));
         existing.setMatches(new ArrayList<>(List.of(match(99L, 2))));
         stubLog(shooterLogPeriod, List.of(result), List.of(existing));
@@ -750,9 +751,9 @@ class IpscCompetitorLogServiceTest {
         ShooterLogPeriod shooterLogPeriod = shooterLogPeriod(1L, match);
         Competitor junior = competitor(5L);
         Competitor none = competitor(6L);
-        MatchCompetitor juniorResult = competitorResult(100L, match, junior, "60", Division.OPEN);
+        CompetitorResult juniorResult = competitorResult(100L, match, junior, "60", Division.OPEN);
         juniorResult.setCompetitorCategory(CompetitorCategory.JUNIOR);
-        MatchCompetitor noneResult = competitorResult(101L, match, none, "100", Division.OPEN);
+        CompetitorResult noneResult = competitorResult(101L, match, none, "100", Division.OPEN);
         stubLog(shooterLogPeriod, List.of(juniorResult, noneResult), List.of());
 
         // Act
@@ -818,21 +819,21 @@ class IpscCompetitorLogServiceTest {
     }
 
     @Test
-    void testCalculateCompetitorLog_whenCompetitorHasNoPercentage_thenLeavesRankAndPercentageNull()
+    void testCalculateCompetitorLog_whenCompetitorsResultsAreCalculated_thenCalculatesEachMatchsResultsFirst()
             throws NonFatalException {
         // Arrange
-        IpscMatch match = match(10L, 1);
-        ShooterLogPeriod shooterLogPeriod = shooterLogPeriod(1L, match);
-        stubLog(shooterLogPeriod, List.of(competitorResult(100L, match, competitor(5L), null, Division.OPEN)), List.of());
+        IpscMatch first = match(10L, 1);
+        IpscMatch second = match(11L, 2);
+        ShooterLogPeriod shooterLogPeriod = shooterLogPeriod(1L, first, second);
+        stubLog(shooterLogPeriod, List.of(competitorResult(100L, first, competitor(5L), "80", Division.OPEN)),
+                List.of());
 
         // Act
         ipscCompetitorLogService.calculateCompetitorLog(1L);
 
         // Assert
-        CompetitorLog saved = savedOverallResults().getFirst();
-        assertNull(saved.getRankInLog());
-        assertNull(saved.getPercentageInLog());
-        assertNotNull(saved.getDateCalculated());
+        verify(ipscCompetitorResultService).calculateMatchCompetitorResult(10L);
+        verify(ipscCompetitorResultService).calculateMatchCompetitorResult(11L);
     }
 
     @Test
@@ -866,7 +867,7 @@ class IpscCompetitorLogServiceTest {
         IpscMatch match = match(10L, 1);
         ShooterLogPeriod shooterLogPeriod = shooterLogPeriod(1L, match);
         Competitor competitor = competitor(5L);
-        MatchCompetitor result = competitorResult(100L, match, competitor, "80", Division.OPEN);
+        CompetitorResult result = competitorResult(100L, match, competitor, "80", Division.OPEN);
         result.setDateCalculated(LocalDateTime.of(2026, 10, 1, 8, 0));
         CompetitorLog existing = overall(50L, shooterLogPeriod, competitor, LocalDateTime.of(2026, 10, 1, 9, 0));
         stubLog(shooterLogPeriod, List.of(result), List.of(existing));
@@ -885,7 +886,7 @@ class IpscCompetitorLogServiceTest {
         IpscMatch match = match(10L, 1);
         ShooterLogPeriod shooterLogPeriod = shooterLogPeriod(1L, match);
         Competitor competitor = competitor(5L);
-        MatchCompetitor result = competitorResult(100L, match, competitor, "80", Division.OPEN);
+        CompetitorResult result = competitorResult(100L, match, competitor, "80", Division.OPEN);
         result.setDateUpdated(LocalDateTime.of(2026, 10, 1, 10, 0));
         CompetitorLog existing = overall(50L, shooterLogPeriod, competitor, LocalDateTime.of(2026, 10, 1, 9, 0));
         stubLog(shooterLogPeriod, List.of(result), List.of(existing));
@@ -904,7 +905,7 @@ class IpscCompetitorLogServiceTest {
         IpscMatch match = match(10L, 1);
         ShooterLogPeriod shooterLogPeriod = shooterLogPeriod(1L, match);
         Competitor competitor = competitor(5L);
-        MatchCompetitor result = competitorResult(100L, match, competitor, "80", Division.OPEN);
+        CompetitorResult result = competitorResult(100L, match, competitor, "80", Division.OPEN);
         CompetitorLog existing = overall(50L, shooterLogPeriod, competitor, null);
         stubLog(shooterLogPeriod, List.of(result), List.of(existing));
 
@@ -922,7 +923,7 @@ class IpscCompetitorLogServiceTest {
         IpscMatch match = match(10L, 1);
         ShooterLogPeriod shooterLogPeriod = shooterLogPeriod(1L, match);
         Competitor competitor = competitor(5L);
-        MatchCompetitor result = competitorResult(100L, match, competitor, "80", Division.OPEN);
+        CompetitorResult result = competitorResult(100L, match, competitor, "80", Division.OPEN);
         result.setDateUpdated(LocalDateTime.of(2026, 10, 1, 9, 2));
         CompetitorLog existing = overall(50L, shooterLogPeriod, competitor, LocalDateTime.of(2026, 10, 1, 9, 0));
         stubLog(shooterLogPeriod, List.of(result), List.of(existing));
@@ -943,7 +944,7 @@ class IpscCompetitorLogServiceTest {
         Competitor first = competitor(5L);
         Competitor second = competitor(6L);
         Competitor third = competitor(7L);
-        List<MatchCompetitor> results = List.of(
+        List<CompetitorResult> results = List.of(
                 competitorResult(100L, match, first, "80", Division.OPEN),
                 competitorResult(101L, match, second, "70", Division.OPEN),
                 competitorResult(102L, match, third, "60", Division.OPEN));
@@ -968,7 +969,7 @@ class IpscCompetitorLogServiceTest {
         ShooterLogPeriod shooterLogPeriod = shooterLogPeriod(1L, match);
         shooterLogPeriod.setDateUpdated(LocalDateTime.of(2026, 10, 1, 9, 30));
         Competitor competitor = competitor(5L);
-        MatchCompetitor result = competitorResult(100L, match, competitor, "80", Division.OPEN);
+        CompetitorResult result = competitorResult(100L, match, competitor, "80", Division.OPEN);
         CompetitorLog existing = overall(50L, shooterLogPeriod, competitor, LocalDateTime.of(2026, 10, 1, 9, 0));
         stubLog(shooterLogPeriod, List.of(result), List.of(existing));
 
@@ -987,7 +988,7 @@ class IpscCompetitorLogServiceTest {
         ShooterLogPeriod shooterLogPeriod = shooterLogPeriod(1L, match);
         shooterLogPeriod.setDateUpdated(LocalDateTime.of(2026, 10, 1, 8, 30));
         Competitor competitor = competitor(5L);
-        MatchCompetitor result = competitorResult(100L, match, competitor, "80", Division.OPEN);
+        CompetitorResult result = competitorResult(100L, match, competitor, "80", Division.OPEN);
         CompetitorLog existing = overall(50L, shooterLogPeriod, competitor, LocalDateTime.of(2026, 10, 1, 9, 0));
         stubLog(shooterLogPeriod, List.of(result), List.of(existing));
 
@@ -1010,7 +1011,7 @@ class IpscCompetitorLogServiceTest {
         // Act & Assert
         assertThrows(ValidationException.class,
                 () -> ipscCompetitorLogService.calculateCompetitorLog(1L));
-        verifyNoInteractions(matchCompetitorRepository, competitorLogRepository,
+        verifyNoInteractions(competitorResultRepository, competitorLogRepository,
                 transactionService);
     }
 
@@ -1027,7 +1028,7 @@ class IpscCompetitorLogServiceTest {
         ipscCompetitorLogService.calculateCompetitorLog(1L);
 
         // Assert
-        verify(matchCompetitorRepository).findAllByMatchIdInWithCompetitorAndMatch(List.of(10L, 11L));
+        verify(competitorResultRepository).findAllByMatchIdInWithDetails(List.of(10L, 11L));
     }
 
     @Test
@@ -1041,7 +1042,7 @@ class IpscCompetitorLogServiceTest {
         // Act & Assert
         assertThrows(ValidationException.class,
                 () -> ipscCompetitorLogService.calculateCompetitorLog(1L));
-        verifyNoInteractions(matchCompetitorRepository, transactionService);
+        verifyNoInteractions(competitorResultRepository, transactionService);
     }
 
     @Test
@@ -1082,7 +1083,7 @@ class IpscCompetitorLogServiceTest {
         match.setDateUpdated(LocalDateTime.of(2026, 10, 1, 10, 0));
         ShooterLogPeriod shooterLogPeriod = shooterLogPeriod(1L, match);
         Competitor competitor = competitor(5L);
-        MatchCompetitor result = competitorResult(100L, match, competitor, "80", Division.OPEN);
+        CompetitorResult result = competitorResult(100L, match, competitor, "80", Division.OPEN);
         result.setDateCalculated(LocalDateTime.of(2026, 10, 1, 8, 0));
         CompetitorLog existing = overall(50L, shooterLogPeriod, competitor, LocalDateTime.of(2026, 10, 1, 9, 0));
         stubLog(shooterLogPeriod, List.of(result), List.of(existing));
@@ -1102,7 +1103,7 @@ class IpscCompetitorLogServiceTest {
         match.setDateUpdated(LocalDateTime.of(2026, 10, 1, 8, 30));
         ShooterLogPeriod shooterLogPeriod = shooterLogPeriod(1L, match);
         Competitor competitor = competitor(5L);
-        MatchCompetitor result = competitorResult(100L, match, competitor, "80", Division.OPEN);
+        CompetitorResult result = competitorResult(100L, match, competitor, "80", Division.OPEN);
         result.setDateCalculated(LocalDateTime.of(2026, 10, 1, 8, 0));
         CompetitorLog existing = overall(50L, shooterLogPeriod, competitor, LocalDateTime.of(2026, 10, 1, 9, 0));
         stubLog(shooterLogPeriod, List.of(result), List.of(existing));
@@ -1127,7 +1128,7 @@ class IpscCompetitorLogServiceTest {
 
         // Assert
         assertTrue(holder.getCompetitorLogResults().isEmpty());
-        verifyNoInteractions(matchCompetitorRepository, transactionService);
+        verifyNoInteractions(competitorResultRepository, transactionService);
     }
 
     @Test
@@ -1138,7 +1139,7 @@ class IpscCompetitorLogServiceTest {
         // Act & Assert
         assertThrows(NonFatalException.class,
                 () -> ipscCompetitorLogService.calculateCompetitorLog(99L));
-        verifyNoInteractions(matchCompetitorRepository, transactionService);
+        verifyNoInteractions(competitorResultRepository, transactionService);
     }
 
     // getAllCompetitorLogResults()
@@ -1214,10 +1215,10 @@ class IpscCompetitorLogServiceTest {
     }
 
     // Helpers
-    private void stubLog(ShooterLogPeriod shooterLogPeriod, List<MatchCompetitor> results, List<CompetitorLog> existing)
+    private void stubLog(ShooterLogPeriod shooterLogPeriod, List<CompetitorResult> results, List<CompetitorLog> existing)
             throws NonFatalException {
         when(shooterLogPeriodRepository.findByIdWithMatches(shooterLogPeriod.getId())).thenReturn(Optional.of(shooterLogPeriod));
-        when(matchCompetitorRepository.findAllByMatchIdInWithCompetitorAndMatch(any())).thenReturn(results);
+        when(competitorResultRepository.findAllByMatchIdInWithDetails(any())).thenReturn(results);
         when(competitorLogRepository.findAllByShooterLogPeriodIdWithDetails(shooterLogPeriod.getId())).thenReturn(existing);
     }
 
@@ -1282,18 +1283,17 @@ class IpscCompetitorLogServiceTest {
         return competitor;
     }
 
-    private MatchCompetitor competitorResult(Long id, IpscMatch match, Competitor competitor, String percentage,
+    private CompetitorResult competitorResult(Long id, IpscMatch match, Competitor competitor, String percentage,
                                           Division division) {
-        MatchCompetitor matchCompetitor = new MatchCompetitor();
-        matchCompetitor.setId(id);
-        matchCompetitor.setMatch(match);
-        matchCompetitor.setCompetitor(competitor);
-        matchCompetitor.setCompetitorCategory(CompetitorCategory.NONE);
-        matchCompetitor.setDivision(division);
-        matchCompetitor.setPoints(new BigDecimal("100"));
-        matchCompetitor.setPercentage(percentage == null ? null : new BigDecimal(percentage));
-        matchCompetitor.setDateCalculated(LocalDateTime.of(2026, 10, 1, 8, 0));
-        return matchCompetitor;
+        CompetitorResult competitorResult = new CompetitorResult();
+        competitorResult.setId(id);
+        competitorResult.setMatch(match);
+        competitorResult.setCompetitor(competitor);
+        competitorResult.setCompetitorCategory(CompetitorCategory.NONE);
+        competitorResult.setDivision(division);
+        competitorResult.setPercentageInLog(percentage == null ? null : new BigDecimal(percentage));
+        competitorResult.setDateCalculated(LocalDateTime.of(2026, 10, 1, 8, 0));
+        return competitorResult;
     }
 
     private CompetitorLog overall(Long id, ShooterLogPeriod shooterLogPeriod, Competitor competitor,

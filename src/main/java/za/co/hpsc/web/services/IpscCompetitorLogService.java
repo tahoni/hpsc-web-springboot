@@ -7,8 +7,8 @@ import java.util.List;
 
 /**
  * The {@code IpscCompetitorLogService} interface provides access to competitor log results: each
- * competitor's overall standing across the matches of a shooter log period, calculated from their match competitors' match
- * percentages and read back by shooter log period.
+ * competitor's overall standing across the matches of a shooter log period, calculated from the percentages in the log of their
+ * competitor results and read back by shooter log period.
  *
  * @since 16.1.0
  */
@@ -19,15 +19,15 @@ public interface IpscCompetitorLogService {
      * log's matches.
      *
      * <p>
-     * The overall is calculated from the {@link za.co.hpsc.web.domain.MatchCompetitor}s of the log's matches, not from
-     * their competitor results, so no match's competitor results are calculated or need to be up to date. Competitors
-     * are included whether or not they are verified. A match in which a competitor's points are none, or zero, has no
-     * percentage of its own but counts as zero towards their average in the division, and one who scored in none of
-     * their matches in a division did not take part in it, so gets no overall for it. The overall of one who no
+     * The overall is calculated from the {@link za.co.hpsc.web.domain.CompetitorResult}s of the log's matches, which
+     * are calculated first, so they are up to date. Competitors are included whether or not they are verified. A match
+     * in which a competitor has no percentage, as their points are none or zero, counts as zero towards their average
+     * in the division, and one who has none in any of their matches in a division did not take part in it, so gets no
+     * overall for it. The overall of one who no
      * longer has a match in the log is removed. Every match must be scheduled within the log's start and end dates,
      * both inclusive. That is checked again here, since a match can be rescheduled after it was added to the log, and
      * nothing is calculated or changed if one is outside them. A competitor's overall percentage in a division is
-     * the average of their best match percentages, as many as the log's best matches count or, if it has none, as there
+     * the average of their best percentages in the log, as many as the log's best matches count or, if it has none, as there
      * are matches in the log, across the matches they have one in, in that division (all of them if they have fewer), to
      * {@code IpscConstants.PERCENTAGE_SCALE} decimal places. Their category is that of their most recent match in the
      * division. Competitors are ranked by overall percentage, highest
@@ -36,17 +36,16 @@ public interface IpscCompetitorLogService {
      * </p>
      *
      * <p>
-     * A match competitor without a percentage is ignored, and a competitor with none in any match gets neither a rank
-     * nor a percentage. {@link za.co.hpsc.web.domain.MatchCompetitor} stores the percentage in a nullable column, so
-     * this tolerates a row imported or inserted without one, rather than failing the calculation of the whole log over
-     * one bad row.
+     * A {@link za.co.hpsc.web.domain.CompetitorResult} stores its percentage in a nullable column, as a competitor
+     * who did not score has none. Such a result counts as zero, and a competitor with none in any match in a division
+     * gets no overall for it.
      * </p>
      *
      * <p>
      * Calculating again updates the existing overall results rather than adding duplicates, and removes those of
      * competitors who no longer have a match in a division in the log, but only when they are out of date: that is, when a
      * competitor has no overall yet or one calculated from other matches, or the shooter log period, one of its matches or
-     * one of its match competitors was updated at least five minutes after the oldest overall was calculated.
+     * one of its competitor results was updated at least five minutes after the oldest overall was calculated.
      * Otherwise, nothing is recalculated and the current overall results are returned as they are.
      * </p>
      *

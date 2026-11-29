@@ -485,7 +485,8 @@ class IpscCompetitorLogServiceIntegrationTest {
         matchCompetitor.setDivision(Division.OPEN);
         matchCompetitor.setPowerFactor(PowerFactor.MAJOR);
         matchCompetitor.setPoints(new BigDecimal(points));
-        matchCompetitor.setPercentage(new BigDecimal(percentage));
+        // The percentage is a fraction, which the competitor result multiplies by 100
+        matchCompetitor.setPercentage(new BigDecimal(percentage).movePointLeft(2));
         return matchCompetitorRepository.saveAndFlush(matchCompetitor);
     }
 

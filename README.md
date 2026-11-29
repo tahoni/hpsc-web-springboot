@@ -41,7 +41,7 @@ Practical Shooting Club platform. It currently provides RESTful APIs for:
 - **IPSC Shooter Log Periods**: CRUD for a shooter log period: a date range, the matches it covers, set by match ID, and an optional number of best matches that count towards an overall, plus bulk
   CSV import, replace and update that report each failed row and still save the rest
 - **IPSC Competitor Log Results**: Calculation of each competitor's overall rank and percentage within each
-  division they shot in, one row per competitor and division, whatever their competitor category, across the matches of a shooter log period, and reading the results. A match without
+  division they shot in, one row per competitor and division, whatever their competitor category, across the matches of a shooter log period, and reading the results. It is calculated from the competitor results of those matches, in which a match without
   points counts as zero for a competitor, and a division they did not score in gets no row, and a calculation is refused if a match falls outside the log's dates
 
 A competitor is verified when `isVerified` is `true`; it is left unset when a competitor is created without it. Only

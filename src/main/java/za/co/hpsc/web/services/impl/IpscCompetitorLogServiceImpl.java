@@ -7,17 +7,18 @@ import za.co.hpsc.web.constants.IpscConstants;
 import za.co.hpsc.web.domain.IpscMatch;
 import za.co.hpsc.web.domain.ShooterLogPeriod;
 import za.co.hpsc.web.domain.CompetitorLog;
-import za.co.hpsc.web.domain.MatchCompetitor;
+import za.co.hpsc.web.domain.CompetitorResult;
 import za.co.hpsc.web.enums.Division;
 import za.co.hpsc.web.exceptions.NonFatalException;
 import za.co.hpsc.web.helpers.ShooterLogPeriodHelpers;
 import za.co.hpsc.web.models.ipsc.competitorlog.response.CompetitorLogResponse;
 import za.co.hpsc.web.models.ipsc.shooterlogperiod.response.ShooterLogPeriodResponse;
 import za.co.hpsc.web.models.ipsc.competitorlog.response.CompetitorLogResponseHolder;
-import za.co.hpsc.web.repositories.MatchCompetitorRepository;
+import za.co.hpsc.web.repositories.CompetitorResultRepository;
 import za.co.hpsc.web.repositories.CompetitorLogRepository;
 import za.co.hpsc.web.repositories.ShooterLogPeriodRepository;
 import za.co.hpsc.web.services.IpscCompetitorLogService;
+import za.co.hpsc.web.services.IpscCompetitorResultService;
 import za.co.hpsc.web.services.TransactionService;
 
 import java.math.BigDecimal;
@@ -29,7 +30,7 @@ import java.util.stream.Collectors;
 
 /**
  * Default {@link IpscCompetitorLogService}, calculating competitor log results from the persisted
- * {@link MatchCompetitor}s of a log's matches and reading them back from the persisted {@link CompetitorLog}s.
+ * {@link CompetitorResult}s of a log's matches and reading them back from the persisted {@link CompetitorLog}s.
  *
  * @since 16.1.0
  */
@@ -50,18 +51,21 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
 
     private final ShooterLogPeriodRepository shooterLogPeriodRepository;
     private final CompetitorLogRepository competitorLogRepository;
-    private final MatchCompetitorRepository matchCompetitorRepository;
+    private final CompetitorResultRepository competitorResultRepository;
+    private final IpscCompetitorResultService ipscCompetitorResultService;
     private final TransactionService transactionService;
     private final StartupRecalculationStatus startupRecalculationStatus;
 
     public IpscCompetitorLogServiceImpl(ShooterLogPeriodRepository shooterLogPeriodRepository,
                                             CompetitorLogRepository competitorLogRepository,
-                                            MatchCompetitorRepository matchCompetitorRepository,
+                                            CompetitorResultRepository competitorResultRepository,
+                                            IpscCompetitorResultService ipscCompetitorResultService,
                                             TransactionService transactionService,
                                             StartupRecalculationStatus startupRecalculationStatus) {
         this.shooterLogPeriodRepository = shooterLogPeriodRepository;
         this.competitorLogRepository = competitorLogRepository;
-        this.matchCompetitorRepository = matchCompetitorRepository;
+        this.competitorResultRepository = competitorResultRepository;
+        this.ipscCompetitorResultService = ipscCompetitorResultService;
         this.transactionService = transactionService;
         this.startupRecalculationStatus = startupRecalculationStatus;
     }
@@ -74,21 +78,25 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
         ShooterLogPeriodHelpers.validateMatchesWithinDates(shooterLogPeriod);
         List<Long> matchIds = matchesOf(shooterLogPeriod).stream().map(IpscMatch::getId).toList();
 
-        Map<CompetitorDivision, List<MatchCompetitor>> resultsByCompetitorDivision = new LinkedHashMap<>();
+        Map<CompetitorDivision, List<CompetitorResult>> resultsByCompetitorDivision = new LinkedHashMap<>();
         if (!matchIds.isEmpty()) {
-            List<MatchCompetitor> matchCompetitors =
-                    matchCompetitorRepository.findAllByMatchIdInWithCompetitorAndMatch(matchIds);
-            for (MatchCompetitor matchCompetitor : matchCompetitors) {
-                // Competitors are included whether or not they are verified. A match without points is kept with
-                // the competitor's others in the division, where it counts as a percentage of zero
+            // The competitor results of each match are calculated first, so they are up to date: calculating returns
+            // them as they are when they already are
+            for (Long matchId : matchIds) {
+                ipscCompetitorResultService.calculateMatchCompetitorResult(matchId);
+            }
+            for (CompetitorResult competitorResult : competitorResultRepository.findAllByMatchIdInWithDetails(matchIds)) {
+                // Competitors are included whether or not they are verified. A result without a percentage, as the
+                // competitor did not score, is kept with the competitor's others in the division, where it counts as
+                // a percentage of zero
                 resultsByCompetitorDivision
-                        .computeIfAbsent(new CompetitorDivision(matchCompetitor.getCompetitor().getId(),
-                                matchCompetitor.getDivision()), key -> new ArrayList<>())
-                        .add(matchCompetitor);
+                        .computeIfAbsent(new CompetitorDivision(competitorResult.getCompetitor().getId(),
+                                competitorResult.getDivision()), key -> new ArrayList<>())
+                        .add(competitorResult);
             }
             // A competitor who scored in none of their matches in a division did not take part in it, so has no
             // competitor log for it
-            resultsByCompetitorDivision.values().removeIf(results -> results.stream().noneMatch(this::hasPoints));
+            resultsByCompetitorDivision.values().removeIf(results -> results.stream().noneMatch(this::hasPercentage));
         }
 
         // Competitor logs already calculated, found by their competitor and division, so calculating again updates
@@ -109,11 +117,11 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
         // null: both columns are NOT NULL
         Map<Division, List<CompetitorLog>> groups = new LinkedHashMap<>();
         LocalDateTime dateCalculated = LocalDateTime.now();
-        for (Map.Entry<CompetitorDivision, List<MatchCompetitor>> entry : resultsByCompetitorDivision.entrySet()) {
-            List<MatchCompetitor> results = entry.getValue();
-            MatchCompetitor latest = results.stream()
-                    .max(Comparator.comparing((MatchCompetitor result) -> result.getMatch().getScheduledDate())
-                            .thenComparing(MatchCompetitor::getId))
+        for (Map.Entry<CompetitorDivision, List<CompetitorResult>> entry : resultsByCompetitorDivision.entrySet()) {
+            List<CompetitorResult> results = entry.getValue();
+            CompetitorResult latest = results.stream()
+                    .max(Comparator.comparing((CompetitorResult result) -> result.getMatch().getScheduledDate())
+                            .thenComparing(CompetitorResult::getId))
                     .orElseThrow();
 
             CompetitorLog overall = existingByCompetitorDivision.getOrDefault(entry.getKey(), new CompetitorLog());
@@ -121,7 +129,7 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
             overall.setCompetitor(latest.getCompetitor());
             overall.setCompetitorCategory(latest.getCompetitorCategory());
             overall.setDivision(entry.getKey().division());
-            List<MatchCompetitor> bestResults = bestResults(results, shooterLogPeriod);
+            List<CompetitorResult> bestResults = bestResults(results, shooterLogPeriod);
             overall.setPercentageInLog(averagePercentage(bestResults));
             overall.setMatches(matchesOfResults(bestResults));
             overall.setDateCalculated(dateCalculated);
@@ -205,7 +213,7 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
      * recalculated.
      */
     private boolean isUpToDate(ShooterLogPeriod shooterLogPeriod,
-                               Map<CompetitorDivision, List<MatchCompetitor>> resultsByCompetitorDivision,
+                               Map<CompetitorDivision, List<CompetitorResult>> resultsByCompetitorDivision,
                                Map<CompetitorDivision, CompetitorLog> existingByCompetitorDivision) {
         if (!resultsByCompetitorDivision.keySet().equals(existingByCompetitorDivision.keySet())) {
             return false;
@@ -235,8 +243,8 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
             }
         }
 
-        for (List<MatchCompetitor> results : resultsByCompetitorDivision.values()) {
-            for (MatchCompetitor result : results) {
+        for (List<CompetitorResult> results : resultsByCompetitorDivision.values()) {
+            for (CompetitorResult result : results) {
                 if (isUpdatedSignificantlyAfter(result.getDateUpdated(), oldestCalculated)) {
                     return false;
                 }
@@ -256,25 +264,25 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
     }
 
     /**
-     * Whether a match competitor scored: their points are present and above zero.
+     * Whether a competitor result has a percentage: the competitor scored in the match, and had a percentage.
      *
-     * @param matchCompetitor the match competitor.
-     * @return {@code true} if the match competitor has points above zero.
+     * @param competitorResult the competitor result.
+     * @return {@code true} if the competitor result has a percentage in the log.
      */
-    private boolean hasPoints(MatchCompetitor matchCompetitor) {
-        return (matchCompetitor.getPoints() != null) && (matchCompetitor.getPoints().signum() > 0);
+    private boolean hasPercentage(CompetitorResult competitorResult) {
+        return competitorResult.getPercentageInLog() != null;
     }
 
     /**
-     * The percentage a match competitor counts for: their own, or zero if they did not score, as their points are none
-     * or zero. The zero only counts towards the average of a competitor who scored in another match of the division: it
-     * is never stored, as a match without points has no percentage of its own.
+     * The percentage a competitor result counts for: its percentage in the log, or zero if it has none, as the
+     * competitor did not score in the match. The zero only counts towards the average of a competitor who scored in
+     * another match of the division: it is never stored, as a result without a percentage has none of its own.
      *
-     * @param matchCompetitor the match competitor.
-     * @return the percentage; {@code null} if they scored but have no percentage recorded.
+     * @param competitorResult the competitor result.
+     * @return the percentage, never {@code null}.
      */
-    @Nullable private BigDecimal percentageOf(MatchCompetitor matchCompetitor) {
-        return hasPoints(matchCompetitor) ? matchCompetitor.getPercentage()
+    private BigDecimal percentageOf(CompetitorResult competitorResult) {
+        return hasPercentage(competitorResult) ? competitorResult.getPercentageInLog()
                 : BigDecimal.ZERO.setScale(IpscConstants.PERCENTAGE_SCALE);
     }
 
@@ -285,22 +293,21 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
      * from the most recent match first, so the same results are picked every time.
      *
      * <p>
-     * A result without a percentage is ignored. {@link MatchCompetitor#getPercentage()} is nullable, and a row inserted by hand or imported without one may
-     * lack one. Tolerating that, rather than failing, keeps one bad row from blocking the whole log's calculation.
+     * A result without a percentage counts as a percentage of zero, so it is only picked when there are fewer results
+     * with a percentage than results that count.
      * </p>
      *
-     * @param results    the competitor's match competitors in the log.
+     * @param results    the competitor's competitor results in the log.
      * @param shooterLogPeriod the shooter log period, whose best matches count says how many results count.
      * @return the best results, highest percentage first.
      */
-    private List<MatchCompetitor> bestResults(List<MatchCompetitor> results, ShooterLogPeriod shooterLogPeriod) {
+    private List<CompetitorResult> bestResults(List<CompetitorResult> results, ShooterLogPeriod shooterLogPeriod) {
         int limit = (shooterLogPeriod.getBestMatchesCount() == null) ? matchesOf(shooterLogPeriod).size()
                 : shooterLogPeriod.getBestMatchesCount();
         return results.stream()
-                .filter(result -> percentageOf(result) != null)
                 .sorted(Comparator.comparing(this::percentageOf, Comparator.reverseOrder())
                         .thenComparing(result -> result.getMatch().getScheduledDate(), Comparator.reverseOrder())
-                        .thenComparing(MatchCompetitor::getId))
+                        .thenComparing(CompetitorResult::getId))
                 .limit(limit)
                 .toList();
     }
@@ -317,9 +324,9 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
      * @param results the match competitors.
      * @return the results' matches, as a new modifiable list, in the order of the results.
      */
-    private List<IpscMatch> matchesOfResults(List<MatchCompetitor> results) {
+    private List<IpscMatch> matchesOfResults(List<CompetitorResult> results) {
         Map<Long, IpscMatch> matchesById = new LinkedHashMap<>();
-        for (MatchCompetitor result : results) {
+        for (CompetitorResult result : results) {
             matchesById.putIfAbsent(result.getMatch().getId(), result.getMatch());
         }
         return new ArrayList<>(matchesById.values());
@@ -332,7 +339,7 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
      * @return the average of the results' percentages, cut off at {@link IpscConstants#PERCENTAGE_SCALE} decimal
      * places rather than rounded, so it is never rounded up, or {@code null} if there are no results.
      */
-    @Nullable private BigDecimal averagePercentage(List<MatchCompetitor> bestResults) {
+    @Nullable private BigDecimal averagePercentage(List<CompetitorResult> bestResults) {
         if (bestResults.isEmpty()) {
             return null;
         }
