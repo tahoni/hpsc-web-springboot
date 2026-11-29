@@ -7,12 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
-import za.co.hpsc.web.domain.Competitor;
-import za.co.hpsc.web.domain.IpscMatch;
-import za.co.hpsc.web.domain.ShooterLogPeriod;
-import za.co.hpsc.web.domain.CompetitorLog;
-import za.co.hpsc.web.domain.CompetitorResult;
-import za.co.hpsc.web.domain.MatchCompetitor;
+import za.co.hpsc.web.domain.*;
 import za.co.hpsc.web.enums.CompetitorCategory;
 import za.co.hpsc.web.enums.Division;
 
@@ -23,9 +18,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Spring-context integration test for {@link CompetitorLogRepository}'s {@code existsByCompetitorId} query — the
