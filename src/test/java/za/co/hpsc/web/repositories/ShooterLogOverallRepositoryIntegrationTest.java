@@ -14,6 +14,7 @@ import za.co.hpsc.web.domain.ShooterLogOverall;
 import za.co.hpsc.web.enums.CompetitorCategory;
 import za.co.hpsc.web.enums.Division;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -186,6 +187,59 @@ class ShooterLogOverallRepositoryIntegrationTest {
 
     private void persistOverall(Competitor competitor) {
         persistOverall(ScoringFixtures.shooterLog(entityManager), competitor);
+    }
+
+    // findShooterLogIdsWithoutOverallForScoringCompetitor()
+    @Test
+    void testFindShooterLogIdsWithoutOverallForScoringCompetitor_whenSomeLackAnOverall_thenReturnsThoseLogsOnce() {
+        // Arrange
+        IpscMatch matchA = ScoringFixtures.match(entityManager, "Match A");
+        IpscMatch matchB = ScoringFixtures.match(entityManager, "Match B");
+        ShooterLog missing = persistLog(matchA, matchB);
+        ShooterLog covered = persistLog(matchA);
+        ShooterLog unscored = persistLog(ScoringFixtures.match(entityManager, "Match C"));
+        Competitor jane = ScoringFixtures.competitor(entityManager, "Jane");
+        Competitor john = ScoringFixtures.competitor(entityManager, "John");
+        persistScoring(matchA, jane, new BigDecimal("80"));
+        persistScoring(matchB, jane, new BigDecimal("70"));
+        persistScoring(matchA, john, new BigDecimal("90"));
+        persistOverallIn(covered, jane);
+        persistOverallIn(covered, john);
+        persistOverallIn(missing, jane);
+        persistScoring(unscored.getMatches().getFirst(), jane, null);
+        entityManager.flush();
+        entityManager.clear();
+
+        // Act
+        List<Long> found = shooterLogOverallRepository.findShooterLogIdsWithoutOverallForScoringCompetitor();
+
+        // Assert
+        // John scored in the missing log's first match but has no overall in it, and the other logs lack nobody
+        assertTrue(found.contains(missing.getId()));
+        assertFalse(found.contains(covered.getId()));
+        assertFalse(found.contains(unscored.getId()));
+        assertEquals(1, found.stream().filter(missing.getId()::equals).count());
+    }
+
+    private ShooterLog persistLog(IpscMatch... matches) {
+        ShooterLog shooterLog = ScoringFixtures.shooterLog(entityManager);
+        shooterLog.setMatches(new ArrayList<>(List.of(matches)));
+        entityManager.persist(shooterLog);
+        return shooterLog;
+    }
+
+    private void persistScoring(IpscMatch match, Competitor competitor, BigDecimal points) {
+        ScoringFixtures.matchCompetitor(entityManager, competitor, match).setPoints(points);
+    }
+
+    private void persistOverallIn(ShooterLog shooterLog, Competitor competitor) {
+        ShooterLogOverall overall = new ShooterLogOverall();
+        overall.setShooterLog(shooterLog);
+        overall.setCompetitor(competitor);
+        overall.setCompetitorCategory(CompetitorCategory.NONE);
+        overall.setDivision(Division.OPEN);
+        overall.setDateCalculated(LocalDateTime.now());
+        entityManager.persist(overall);
     }
 
     private ShooterLogOverall persistOverall(ShooterLog shooterLog, Competitor competitor, IpscMatch... matches) {

@@ -1,4 +1,4 @@
-# Release Notes – Version 18.3.0
+# Release Notes – Version 18.3.1
 
 **Release Date:** November 29, 2026 **Status:** ✨ Stable
 
@@ -6,62 +6,54 @@
 
 ## 🎯 Theme
 
-**Calculating From Match Competitors, For Everyone Who Scored**
+**Cutting Percentages Off, and Counting the Best Six**
 
-Version 18.3.0 is a minor release. A shooter log's overall results were built from each match's shooter results, which
-meant every match's shooter results had to be calculated first, and shooter results, match results and overall results
-left out any competitor who was not verified. An overall is now calculated straight from the log's matches' match
-competitors, using their match percentage, and is recalculated by the same five-minute update rule the other results
-use. Shooter results, match results and overall results now include every competitor who scored, whether or not they
-are verified, so the bulk match competitor import no longer warns that an unverified competitor's entry is left out.
-A new migration marks every stored result as not yet calculated, so existing data is calculated again the next time it
-is requested. The release also drops two `pom.xml` version pins that Spring Boot 4.2.0 now manages at the same version.
-No request field or response field changes, but the match result calculation endpoint can now answer `409 Conflict`
-while the startup recalculation runs, an externally visible addition, so it is a minor release.
+Version 18.3.1 is a patch release. A percentage was rounded half up, so a competitor on `2` of `3` points showed
+`66.67` and one a hair short of the winner could show `100.00`, and a shooter log's overall averaged a competitor's best
+four match percentages, rounded half up. Percentages, including an overall's average, are now cut off at their scale and
+never rounded up, and an overall averages the best six match percentages in the log. A new migration marks every stored
+result as not yet calculated, so existing data is calculated again by the new rules the next time it is requested, and
+the startup recalculation also picks up a match or shooter log with a competitor who scored but has no result at all.
+No endpoint, request field or response field is added, removed or changed, so it is a patch release, though the values
+clients read can differ.
 
 ---
 
 ## ⭐ Key Highlights
 
-### 🧮 Overalls From Match Competitors
+### ✂️ Percentages Cut Off, Not Rounded
 
-- `IpscShooterLogOverallServiceImpl` reads the `match_competitor` rows of a log's matches, through the new
-  `MatchCompetitorRepository.findAllByMatchIdInWithCompetitorAndMatch`, instead of the `shooter_result` rows
-- A competitor's best matches, average and rank use `MatchCompetitor.percentage`, and the service no longer calculates
-  each match's shooter results first, so it no longer depends on `IpscShooterResultService` or
-  `ShooterResultRepository`
+- `NumberUtil.calculatePercentage` divides and scales with `RoundingMode.DOWN` instead of `HALF_UP`, so `2` of `3` is
+  `66.66` at a scale of two rather than `66.67`
+- It takes the whole before the part, `(whole, part, scale)` instead of `(part, whole, scale)`, so
+  `IpscShooterResultServiceImpl` and `IpscMatchResultServiceImpl` pass the winner's points first
+- `NumberUtil.formatBigDecimal` rounds down too, so a formatted percentage or points value is cut off towards zero, such
+  as `99.995` as `99.99` rather than `100.00`
 
-### 🔄 Recalculated by the Five-Minute Rule
+### 6️⃣ The Best Six Matches Count
 
-- An overall is recalculated when a match competitor, a match or the shooter log was updated at least five minutes
-  after the oldest overall was calculated, the rule `IpscShooterResultServiceImpl` and `IpscMatchResultServiceImpl`
-  already use
-- A missing overall, a competitor with none, or an overall calculated from other matches still forces a recalculation
-
-### 👥 Everyone Who Scored Is Included
-
-- Shooter results, match results and overall results no longer filter on a competitor being verified; a competitor with
-  points above zero is ranked whether or not they are verified, and a result is stale only once its competitor has no
-  points
-- `IpscMatchCompetitorServiceImpl.createMatchCompetitors` returns an empty message for an unverified competitor's row,
-  as its entry is no longer left out of results
+- `IpscShooterLogOverallServiceImpl` cuts an overall's average off with `RoundingMode.DOWN` too, so `99.9966` is
+  `99.99` rather than `100.00`
+- `IpscConstants.SHOOTER_LOG_BEST_MATCHES` is raised from four to six, so a competitor's overall in a shooter log
+  averages their best six match percentages, or all of them if they have fewer
+- The OpenAPI description of `POST /ipsc/shooter-log-overall-results/logs/{shooterLogId}` reads the number from the
+  constant instead of saying "four", so it stays true when the constant changes
 
 ### 🔄 Existing Results Marked for Recalculation
 
-- `V11_16_0__mark_results_for_recalculation.sql` clears `date_calculated` on `shooter_result`, `match_result` and
-  `shooter_log_overall`, which the services treat as out of date, so the next calculation of a match or shooter log
-  includes unverified competitors and, for an overall, reads match competitors
-- No row is deleted, so the old results are still returned until each is recalculated, and
-  `StartupRecalculationRunner` recalculates every match's shooter results and match results, and every shooter log's
-  overall results, in the background when the application starts
-- `POST /ipsc/match-results/matches/{matchId}` answers `409 Conflict` while it runs, as the other two calculation
-  endpoints already did, so a request never writes the same results as the runner
+- `V11_17_0__mark_results_for_recalculation_by_new_rules.sql` clears `date_calculated` on `shooter_result`,
+  `match_result` and `shooter_log_overall`, which the services treat as out of date, so the next calculation of a match
+  or shooter log uses the new rounding and best-match rules
+- No row is deleted, so the old results are still returned until each is recalculated
 
-### 📚 Documentation That Keeps Up
+### 🏁 Startup Recalculation Finds More
 
-- The Javadoc and OpenAPI text of the services and controllers, `README.md` and `ARCHITECTURE.md` describe the new
-  behaviour, and tests stop asserting the exact wording of generated messages
-- Improvement plan Gap #58 is added and closed, leaving all 58 gaps closed
+- `StartupRecalculationRunner` also recalculates a match, and a shooter log, that has a competitor who scored but no
+  shooter result, match result or overall result at all, as there is no row to mark; a match or log found both ways is
+  calculated once
+- Three new repository queries find them: `ShooterResultRepository.findMatchIdsWithoutResultForScoringCompetitor`,
+  `MatchResultRepository.findMatchIdsWithoutResultForScoringCompetitor` and
+  `ShooterLogOverallRepository.findShooterLogIdsWithoutOverallForScoringCompetitor`
 
 ---
 
@@ -69,32 +61,29 @@ while the startup recalculation runs, an externally visible addition, so it is a
 
 ### Added
 
-- **`IpscMatchResultServiceImpl.calculateMatchResults`:** Refuses a calculation while the startup recalculation runs, so
-  `POST /ipsc/match-results/matches/{matchId}` answers `409 Conflict`, as the shooter result and shooter log overall
-  calculations do. The `409` is in the endpoint's OpenAPI description.
-- **`V11_16_0__mark_results_for_recalculation.sql`:** Clears `date_calculated` on `shooter_result`, `match_result`
-  and `shooter_log_overall`, so each match and shooter log is calculated again the next time it is calculated.
+- **`V11_17_0__mark_results_for_recalculation_by_new_rules.sql`:** Clears `date_calculated` on `shooter_result`,
+  `match_result` and `shooter_log_overall`, so each match and shooter log is calculated again by the new rounding and
+  best-match rules the next time it is calculated.
 
 ### Changed
 
-- **`IpscShooterLogOverallServiceImpl`:** Calculates a competitor's overall from their `match_competitor` rows,
-  averaging `MatchCompetitor.percentage`, instead of from `shooter_result`, and recalculates it when a match competitor,
-  a match or the log was updated at least five minutes after the oldest overall was calculated.
-- **`IpscShooterResultServiceImpl`, `IpscMatchResultServiceImpl` and `IpscShooterLogOverallServiceImpl`:** Calculate
-  results for every competitor who scored, whether or not the competitor is verified. An unverified competitor's
-  existing result or overall is no longer removed.
-- **`IpscMatchCompetitorServiceImpl.createMatchCompetitors`:** No longer adds a message to the row of an unverified
-  competitor.
-- **`StartupRecalculationRunner`:** Also recalculates the match results of every match with a `match_result` row
-  whose `date_calculated` is `null`, using the new `MatchResultRepository.findMatchIdsWithoutDateCalculated`.
-- **`MatchCompetitorRepository.findAllByMatchIdInWithCompetitorAndMatch`:** New query fetch-joining the competitor and
-  match of the match competitors of several matches.
-- **`pom.xml`:** Drops the `h2.version` override and the pinned `mysql-connector-j` version, as Spring Boot 4.2.0
-  manages the same `2.5.252` and `26.10.0`.
-- **Javadoc, OpenAPI text, `README.md` and `ARCHITECTURE.md`:** Describe the new behaviour. Closes improvement plan
-  Gap #58.
-- **Tests:** Request validation, helper and service tests check that a message is present, or the IDs and dates it
-  names, instead of its exact wording, and unused imports and `@Slf4j` are removed from six test classes.
+- **`NumberUtil.calculatePercentage`:** Cuts the percentage off at its scale with `RoundingMode.DOWN` instead of
+  rounding it half up, and takes the whole before the part.
+- **`NumberUtil.formatBigDecimal`:** Rounds down with `RoundingMode.DOWN` instead of half up.
+- **`IpscConstants.SHOOTER_LOG_BEST_MATCHES`:** Raised from 4 to 6.
+- **`IpscShooterLogOverallServiceImpl`:** Cuts a competitor's overall percentage off at its scale instead of rounding
+  the average half up.
+- **`IpscShooterResultServiceImpl` and `IpscMatchResultServiceImpl`:** Pass the winner's points before the competitor's
+  to `calculatePercentage`.
+- **`StartupRecalculationRunner`:** Also recalculates a match, and a shooter log, that has a competitor who scored but
+  no result at all.
+- **`ShooterResultRepository`, `MatchResultRepository` and `ShooterLogOverallRepository`:** New queries for the matches
+  and shooter logs with a competitor with points above zero who has no result of that kind.
+- **`IpscShooterLogOverallController`:** The OpenAPI description of the calculation endpoint states the number of best
+  match percentages from `IpscConstants.SHOOTER_LOG_BEST_MATCHES`.
+- **`flyway-migration-versioning.md`:** Adds `V11_17_0` to the Current State table.
+- **Tests:** `StartupRecalculationRunnerTest`, the three repository integration tests, `NumberUtilTest`,
+  `IpscShooterLogOverallServiceTest` and `IpscShooterLogOverallServiceIntegrationTest` cover the new behaviour.
 
 ### Fixed
 
@@ -109,64 +98,61 @@ Nothing is removed.
 ## 🚀 Migration Guide
 
 No endpoint, request field or response field changes, and nothing is removed. Deployments and clients can adopt the
-release without changes, apart from retrying a refused calculation:
+release without changes:
 
-1. **Let Flyway apply `V11_16_0`, then let the service start.** The migration runs at startup and clears
+1. **Let Flyway apply `V11_17_0`, then let the service start.** The migration runs at startup and clears
    `date_calculated` on every `shooter_result`, `match_result` and `shooter_log_overall` row, and
    `StartupRecalculationRunner` then calculates every match's shooter results and match results, and every shooter log's
    overall results, in a background thread. Startup is not delayed, but a read returns the old results until each has
-   been recalculated. A calculation requested while the runner works, with
-   `POST /ipsc/shooter-results/matches/{matchId}`, `POST /ipsc/match-results/matches/{matchId}` or
-   `POST /ipsc/shooter-log-overall-results/logs/{shooterLogId}`, is refused with `409 Conflict`, so a client should try
-   again shortly. Unverified competitors then appear in each match's shooter results and match results and each log's
-   overall results.
-2. **Expect overall percentages from match percentages.** An overall is now the average of a competitor's best match
-   percentages from `match_competitor`, so a value can differ from before once it is next calculated.
-3. **Expect no warning for an unverified competitor.** A client that read the bulk match competitor import's `message`
-   for "is not verified" will no longer see it.
+   been recalculated. A calculation requested while the runner works is refused with `409 Conflict`, so a client should
+   try again shortly.
+2. **Expect percentages to be cut off.** A percentage that was rounded up, such as `66.67`, is now `66.66`, so a stored
+   or displayed value can be lower by up to one unit of its last digit once it is next calculated.
+3. **Expect overalls from the best six matches, cut off.** A competitor with more than four matches in a log can have
+   a different overall percentage and rank.
 
 ---
 
 ## 📊 Statistics
 
-- **Files Changed:** 44 against `main` before this release's history and release notes; 369 insertions and 369
+- **Files Changed:** 19 against `main` before this release's history and release notes; 694 insertions and 124
   deletions
-- **New Source Files:** 1 (`V11_16_0__mark_results_for_recalculation.sql`)
-- **New Test Files:** 1 (`MatchResultRepositoryIntegrationTest`)
+- **New Source Files:** 1 (`V11_17_0__mark_results_for_recalculation_by_new_rules.sql`)
+- **New Test Files:** 0
 - **Deleted Test Files:** 0
 - **New Dependencies:** 0
-- **Improvement Plan:** Gap #58 added and closed, leaving all 58 closed
+- **Improvement Plan:** No gap added, leaving all 58 closed
 
 ---
 
 ## 🧭 Design Notes
 
-- **Read the source, not a derived table.** An overall averages match percentages, which `match_competitor` already
-  holds, so reading it removes the need for every match's shooter results to be calculated first and one more thing
-  that can be out of date.
-- **One staleness rule.** The overall now uses the five-minute update threshold the shooter and match results use,
-  rather than comparing calculation dates, so all three decide in the same way when to recalculate.
-- **Mark, don't rewrite.** The migration only clears `date_calculated`, as `V11_15_0` did, so no ranking logic is
-  duplicated in SQL and the services recalculate each match and log with the current code.
-- **Verification does not decide who is ranked.** A competitor who scored is ranked; `isVerified` stays on the
-  competitor, set through the competitor endpoints, but no longer changes a result.
-- **A MINOR.** No request or response field is added, removed or changed, but the match result calculation endpoint
-  gains a `409 Conflict` response while the startup recalculation runs, which `AGENTS.md`'s Semantic Versioning rules
-  classify as an externally visible addition, and so a minor; the results clients see also differ in including
-  unverified competitors.
+- **Cut off, never rounded up.** A competitor's percentage must not read higher than their points earn, and a value near
+  100 must not reach `100.00` unless it is, so calculating, averaging and formatting all round down.
+- **Mark, don't rewrite.** The migration only clears `date_calculated`, as `V11_15_0` and `V11_16_0` did, so no ranking
+  logic is duplicated in SQL and the services recalculate each match and log with the current code.
+- **A competitor with no row has nothing to mark.** A migration cannot flag a result that does not exist, so the startup
+  runner also looks for a competitor who scored and has no result, and calculates that match or log as well.
+- **The count is a constant.** The OpenAPI text reads `IpscConstants.SHOOTER_LOG_BEST_MATCHES`, so the next change
+  to the number does not leave the documentation behind.
+- **A PATCH.** No endpoint, request field or response field is added, removed or changed, and the only `Added` entry
+  is a migration, so `AGENTS.md`'s Semantic Versioning rules classify it as a patch even though the calculated values
+  differ.
 
 ---
 
 ## 🧪 Testing
 
-- `./mvnw test` passes: 1,559 tests with no failures or errors, 3 of them skipped because `FlywayMysqlMigrationTest`
-  runs only where `FLYWAY_MYSQL_URL` is set; `./mvnw clean verify -Pcoverage` meets the 97% line and branch minimums, at
-  98.6% line and 99.5% branch coverage.
-- The overall tests read match competitors and cover the five-minute threshold, and the shooter result, match result
-  and overall tests expect unverified competitors to be included and ranked.
-- Message assertions in the request validation, helper and service tests no longer pin generated wording.
-- New tests cover the startup runner recalculating match results, the match result calculation's refusal while it runs,
-  and the query that finds the matches to recalculate.
+- `./mvnw clean verify -Pcoverage` passes: 1,580 tests with no failures or errors, 3 of them skipped
+  because `FlywayMysqlMigrationTest` runs only where `FLYWAY_MYSQL_URL` is set, and it meets the 97% line and branch
+  minimums, at 98.6% line and 99.5% branch coverage.
+- `NumberUtilTest` expects percentages and formatted values to be cut off, with tests for dropped digits, a negative
+  part, a part equal to the whole, and a value that needs no rounding.
+- A new overall test expects an average of `99.9966` to be `99.99` rather than `100.00`.
+- The overall tests build one more match than `IpscConstants.SHOOTER_LOG_BEST_MATCHES` counts and derive the expected
+  averages, matches and rows from it, instead of assuming four.
+- New tests cover the startup runner recalculating a match and a shooter log with a scoring competitor who has no
+  result, calculating one found both ways once, and the three queries that find them.
 
 ---
 
@@ -200,7 +186,7 @@ release without changes, apart from retrying a refused calculation:
 
 ## 📝 Notes
 
-Version 18.3.0 calculates a shooter log's overall results from match competitors, recalculates them by the
-five-minute update rule, includes every competitor who scored whether or not they are verified, marks stored results for
-recalculation, and drops two version pins Spring Boot now manages. It leaves the improvement plan with all 58 gaps
-closed and none open.
+Version 18.3.1 cuts calculated and formatted percentages off instead of rounding them, averages a competitor's best six
+matches in a shooter log instead of the best four, marks stored results for recalculation by the new rules, and has the
+startup recalculation also pick up a match or log with a scoring competitor who has no result. It leaves the improvement
+plan with all 58 gaps closed and none open.

@@ -8,6 +8,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import za.co.hpsc.web.configs.StartupRecalculationStatus;
+import za.co.hpsc.web.constants.IpscConstants;
 import za.co.hpsc.web.domain.Club;
 import za.co.hpsc.web.domain.Competitor;
 import za.co.hpsc.web.domain.IpscMatch;
@@ -27,9 +28,11 @@ import za.co.hpsc.web.repositories.ShooterLogRepository;
 import za.co.hpsc.web.services.impl.IpscShooterLogOverallServiceImpl;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
@@ -94,6 +97,25 @@ class IpscShooterLogOverallServiceTest {
     }
 
     @Test
+    void testCalculateShooterLogOverall_whenTheAverageNeedsRounding_thenCutsItOffInsteadOfRoundingUp()
+            throws NonFatalException {
+        // Arrange
+        ShooterLog shooterLog = shooterLog(1L, match(10L, 1), match(11L, 2), match(12L, 3));
+        Competitor competitor = competitor(5L);
+        stubLog(shooterLog, List.of(
+                shooterResult(100L, shooterLog.getMatches().get(0), competitor, "100", Division.OPEN),
+                shooterResult(101L, shooterLog.getMatches().get(1), competitor, "100", Division.OPEN),
+                shooterResult(102L, shooterLog.getMatches().get(2), competitor, "99.99", Division.OPEN)), List.of());
+
+        // Act
+        ipscShooterLogOverallService.calculateShooterLogOverall(1L);
+
+        // Assert
+        // 299.99 / 3 is 99.9966..., which rounds half up to 100.00 but is cut off at 99.99
+        assertEquals(new BigDecimal("99.99"), savedOverallResults().getFirst().getPercentageInLog());
+    }
+
+    @Test
     void testCalculateShooterLogOverall_whenTheLogsMatchesWereNotLoaded_thenCalculatesNothing()
             throws NonFatalException {
         // Arrange
@@ -146,55 +168,223 @@ class IpscShooterLogOverallServiceTest {
     @Test
     void testCalculateShooterLogOverall_whenCompetitorHasMoreMatchesThanCount_thenAveragesOnlyTheBestOnes()
             throws NonFatalException {
-        // Arrange
-        IpscMatch first = match(10L, 1);
-        IpscMatch second = match(11L, 2);
-        IpscMatch third = match(12L, 3);
-        IpscMatch fourth = match(13L, 4);
-        IpscMatch fifth = match(14L, 5);
-        ShooterLog shooterLog = shooterLog(1L, first, second, third, fourth, fifth);
+        // Arrange: one more match than counts, with the second match the worst, on 10, and the others on 100 less
+        // their position
+        int best = IpscConstants.SHOOTER_LOG_BEST_MATCHES;
+        int droppedIndex = 1;
+        List<IpscMatch> matches = new ArrayList<>();
+        List<MatchCompetitor> results = new ArrayList<>();
         Competitor competitor = competitor(5L);
-        stubLog(shooterLog, List.of(
-                shooterResult(100L, first, competitor, "100", Division.OPEN),
-                shooterResult(101L, second, competitor, "90", Division.OPEN),
-                shooterResult(102L, third, competitor, "10", Division.OPEN),
-                shooterResult(103L, fourth, competitor, "80", Division.OPEN),
-                shooterResult(104L, fifth, competitor, "70", Division.OPEN)), List.of());
+        BigDecimal sumOfBest = BigDecimal.ZERO;
+        for (int index = 0; index <= best; index++) {
+            IpscMatch match = match(10L + index, index + 1);
+            matches.add(match);
+            String percentage = (index == droppedIndex) ? "10" : String.valueOf(100 - index);
+            if (index != droppedIndex) {
+                sumOfBest = sumOfBest.add(new BigDecimal(percentage));
+            }
+            results.add(shooterResult(100L + index, match, competitor, percentage, Division.OPEN));
+        }
+        ShooterLog shooterLog = shooterLog(1L, matches.toArray(new IpscMatch[0]));
+        stubLog(shooterLog, results, List.of());
 
         // Act
         ipscShooterLogOverallService.calculateShooterLogOverall(1L);
 
         // Assert
-        // The best four are 100, 90, 80 and 70; the 10 is dropped
-        assertEquals(new BigDecimal("85.00"), savedOverallResults().getFirst().getPercentageInLog());
+        // The worst percentage is dropped and the rest averaged
+        assertEquals(sumOfBest.divide(BigDecimal.valueOf(best), IpscConstants.PERCENTAGE_SCALE, RoundingMode.DOWN),
+                savedOverallResults().getFirst().getPercentageInLog());
         // The overall records the matches it was calculated from, best first, without the dropped one
-        assertEquals(List.of(first, second, fourth, fifth), savedOverallResults().getFirst().getMatches());
+        List<IpscMatch> expectedMatches = new ArrayList<>(matches);
+        expectedMatches.remove(droppedIndex);
+        assertEquals(expectedMatches, savedOverallResults().getFirst().getMatches());
     }
 
     @Test
     void testCalculateShooterLogOverall_whenPercentagesAreEqual_thenRecordsTheMostRecentMatchesFirst()
             throws NonFatalException {
-        // Arrange
-        IpscMatch first = match(10L, 1);
-        IpscMatch second = match(11L, 2);
-        IpscMatch third = match(12L, 3);
-        IpscMatch fourth = match(13L, 4);
-        IpscMatch fifth = match(14L, 5);
-        ShooterLog shooterLog = shooterLog(1L, first, second, third, fourth, fifth);
+        // Arrange: one more match than counts, all on the same percentage
+        int best = IpscConstants.SHOOTER_LOG_BEST_MATCHES;
+        List<IpscMatch> matches = new ArrayList<>();
+        List<MatchCompetitor> results = new ArrayList<>();
         Competitor competitor = competitor(5L);
-        stubLog(shooterLog, List.of(
-                shooterResult(100L, first, competitor, "80", Division.OPEN),
-                shooterResult(101L, second, competitor, "80", Division.OPEN),
-                shooterResult(102L, third, competitor, "80", Division.OPEN),
-                shooterResult(103L, fourth, competitor, "80", Division.OPEN),
-                shooterResult(104L, fifth, competitor, "80", Division.OPEN)), List.of());
+        for (int index = 0; index <= best; index++) {
+            IpscMatch match = match(10L + index, index + 1);
+            matches.add(match);
+            results.add(shooterResult(100L + index, match, competitor, "80", Division.OPEN));
+        }
+        ShooterLog shooterLog = shooterLog(1L, matches.toArray(new IpscMatch[0]));
+        stubLog(shooterLog, results, List.of());
 
         // Act
         ipscShooterLogOverallService.calculateShooterLogOverall(1L);
 
         // Assert
-        // The oldest match is the one dropped
-        assertEquals(List.of(fifth, fourth, third, second), savedOverallResults().getFirst().getMatches());
+        // The oldest match is the one dropped, and the rest are recorded most recent first
+        List<IpscMatch> expectedMatches = new ArrayList<>(matches.subList(1, matches.size()));
+        java.util.Collections.reverse(expectedMatches);
+        assertEquals(expectedMatches, savedOverallResults().getFirst().getMatches());
+    }
+
+    @Test
+    void testCalculateShooterLogOverall_whenCompetitorHasExactlyTheCountOfMatches_thenAveragesAllOfThem()
+            throws NonFatalException {
+        // Arrange
+        int best = IpscConstants.SHOOTER_LOG_BEST_MATCHES;
+        List<IpscMatch> matches = new ArrayList<>();
+        List<MatchCompetitor> results = new ArrayList<>();
+        Competitor competitor = competitor(5L);
+        for (int index = 0; index < best; index++) {
+            IpscMatch match = match(10L + index, index + 1);
+            matches.add(match);
+            results.add(shooterResult(100L + index, match, competitor, "70", Division.OPEN));
+        }
+        stubLog(shooterLog(1L, matches.toArray(new IpscMatch[0])), results, List.of());
+
+        // Act
+        ipscShooterLogOverallService.calculateShooterLogOverall(1L);
+
+        // Assert
+        // Nothing is dropped, so every match is recorded, the most recent first as the percentages are equal
+        ShooterLogOverall saved = savedOverallResults().getFirst();
+        assertEquals(new BigDecimal("70.00"), saved.getPercentageInLog());
+        List<IpscMatch> expectedMatches = new ArrayList<>(matches);
+        Collections.reverse(expectedMatches);
+        assertEquals(expectedMatches, saved.getMatches());
+    }
+
+    @Test
+    void testCalculateShooterLogOverall_whenCompetitorHasSeveralMoreMatchesThanCount_thenDropsEveryWorstOne()
+            throws NonFatalException {
+        // Arrange: three more matches than count, the worst three scattered through the log, on 10, 20 and 30, and the
+        // others on 90
+        int best = IpscConstants.SHOOTER_LOG_BEST_MATCHES;
+        List<Integer> droppedIndexes = List.of(0, 2, 4);
+        List<IpscMatch> matches = new ArrayList<>();
+        List<MatchCompetitor> results = new ArrayList<>();
+        Competitor competitor = competitor(5L);
+        for (int index = 0; index < best + droppedIndexes.size(); index++) {
+            IpscMatch match = match(10L + index, index + 1);
+            matches.add(match);
+            int droppedPosition = droppedIndexes.indexOf(index);
+            String percentage = (droppedPosition >= 0) ? String.valueOf(10 * (droppedPosition + 1)) : "90";
+            results.add(shooterResult(100L + index, match, competitor, percentage, Division.OPEN));
+        }
+        stubLog(shooterLog(1L, matches.toArray(new IpscMatch[0])), results, List.of());
+
+        // Act
+        ipscShooterLogOverallService.calculateShooterLogOverall(1L);
+
+        // Assert
+        ShooterLogOverall saved = savedOverallResults().getFirst();
+        assertEquals(new BigDecimal("90.00"), saved.getPercentageInLog());
+        assertEquals(best, saved.getMatches().size());
+        List<IpscMatch> expectedMatches = new ArrayList<>();
+        for (int index = matches.size() - 1; index >= 0; index--) {
+            if (!droppedIndexes.contains(index)) {
+                expectedMatches.add(matches.get(index));
+            }
+        }
+        assertEquals(expectedMatches, saved.getMatches());
+    }
+
+    @Test
+    void testCalculateShooterLogOverall_whenSeveralCompetitorsHaveMoreMatchesThanCount_thenEachDropsItsOwnWorstOnes()
+            throws NonFatalException {
+        // Arrange: two more matches than count; the first competitor is worst in the first two matches, on 10 and 20,
+        // and otherwise on 90, and the second is worst in the last two, on 10 and 20, and otherwise on 80
+        int best = IpscConstants.SHOOTER_LOG_BEST_MATCHES;
+        int count = best + 2;
+        List<IpscMatch> matches = new ArrayList<>();
+        List<MatchCompetitor> results = new ArrayList<>();
+        Competitor early = competitor(5L);
+        Competitor late = competitor(6L);
+        for (int index = 0; index < count; index++) {
+            IpscMatch match = match(10L + index, index + 1);
+            matches.add(match);
+            String earlyPercentage = (index < 2) ? String.valueOf(10 * (index + 1)) : "90";
+            String latePercentage = (index >= count - 2) ? String.valueOf(10 * (count - index)) : "80";
+            results.add(shooterResult(100L + index, match, early, earlyPercentage, Division.OPEN));
+            results.add(shooterResult(200L + index, match, late, latePercentage, Division.OPEN));
+        }
+        stubLog(shooterLog(1L, matches.toArray(new IpscMatch[0])), results, List.of());
+
+        // Act
+        ipscShooterLogOverallService.calculateShooterLogOverall(1L);
+
+        // Assert
+        List<ShooterLogOverall> saved = savedOverallResults();
+        ShooterLogOverall earlyOverall = overallOf(saved, early);
+        ShooterLogOverall lateOverall = overallOf(saved, late);
+        assertEquals(new BigDecimal("90.00"), earlyOverall.getPercentageInLog());
+        assertEquals(new BigDecimal("80.00"), lateOverall.getPercentageInLog());
+        assertEquals(1, earlyOverall.getRankInLog());
+        assertEquals(2, lateOverall.getRankInLog());
+        // Each records the matches it kept, the most recent first as its kept percentages are equal
+        List<IpscMatch> earlyExpected = new ArrayList<>(matches.subList(2, count));
+        Collections.reverse(earlyExpected);
+        assertEquals(earlyExpected, earlyOverall.getMatches());
+        List<IpscMatch> lateExpected = new ArrayList<>(matches.subList(0, count - 2));
+        Collections.reverse(lateExpected);
+        assertEquals(lateExpected, lateOverall.getMatches());
+    }
+
+    @Test
+    void testCalculateShooterLogOverall_whenPercentagesAreEqualAcrossTheCutOff_thenKeepsTheMostRecentOfThem()
+            throws NonFatalException {
+        // Arrange: all but one of the counted places go to matches on 100, and three matches share the last place on 50
+        int best = IpscConstants.SHOOTER_LOG_BEST_MATCHES;
+        int count = best + 2;
+        List<IpscMatch> matches = new ArrayList<>();
+        List<MatchCompetitor> results = new ArrayList<>();
+        Competitor competitor = competitor(5L);
+        for (int index = 0; index < count; index++) {
+            IpscMatch match = match(10L + index, index + 1);
+            matches.add(match);
+            String percentage = (index < best - 1) ? "100" : "50";
+            results.add(shooterResult(100L + index, match, competitor, percentage, Division.OPEN));
+        }
+        stubLog(shooterLog(1L, matches.toArray(new IpscMatch[0])), results, List.of());
+
+        // Act
+        ipscShooterLogOverallService.calculateShooterLogOverall(1L);
+
+        // Assert
+        // The tied matches on 50 compete for one place, which goes to the most recent of them
+        List<IpscMatch> recorded = savedOverallResults().getFirst().getMatches();
+        assertEquals(best, recorded.size());
+        assertEquals(matches.get(count - 1), recorded.getLast());
+        assertTrue(recorded.containsAll(matches.subList(0, best - 1)));
+        assertFalse(recorded.contains(matches.get(best - 1)));
+        assertFalse(recorded.contains(matches.get(best)));
+    }
+
+    @Test
+    void testCalculateShooterLogOverall_whenMatchesWithoutAPercentageExceedTheCount_thenTheyTakeNoPlace()
+            throws NonFatalException {
+        // Arrange: as many matches on 80 as count, and two more with no percentage
+        int best = IpscConstants.SHOOTER_LOG_BEST_MATCHES;
+        List<IpscMatch> matches = new ArrayList<>();
+        List<MatchCompetitor> results = new ArrayList<>();
+        Competitor competitor = competitor(5L);
+        for (int index = 0; index < best + 2; index++) {
+            IpscMatch match = match(10L + index, index + 1);
+            matches.add(match);
+            String percentage = (index < best) ? "80" : null;
+            results.add(shooterResult(100L + index, match, competitor, percentage, Division.OPEN));
+        }
+        stubLog(shooterLog(1L, matches.toArray(new IpscMatch[0])), results, List.of());
+
+        // Act
+        ipscShooterLogOverallService.calculateShooterLogOverall(1L);
+
+        // Assert
+        // The matches without a percentage are ignored rather than counted, so every match with one is kept
+        ShooterLogOverall saved = savedOverallResults().getFirst();
+        assertEquals(new BigDecimal("80.00"), saved.getPercentageInLog());
+        assertEquals(best, saved.getMatches().size());
+        assertTrue(saved.getMatches().containsAll(matches.subList(0, best)));
     }
 
     @Test

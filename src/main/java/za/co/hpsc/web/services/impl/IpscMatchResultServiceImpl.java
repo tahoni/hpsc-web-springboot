@@ -107,8 +107,8 @@ public class IpscMatchResultServiceImpl implements IpscMatchResultService {
                 matchResult.setCompetitorCategory(matchCompetitor.getCompetitorCategory());
                 matchResult.setDivision(matchCompetitor.getDivision());
                 matchResult.setRankInLog(ranks.get(matchCompetitor.getId()));
-                matchResult.setPercentageInLog(NumberUtil.calculatePercentage(matchCompetitor.getPoints(),
-                        winnerPoints, IpscConstants.PERCENTAGE_SCALE));
+                matchResult.setPercentageInLog(NumberUtil.calculatePercentage(winnerPoints, matchCompetitor.getPoints(),
+                        IpscConstants.PERCENTAGE_SCALE));
                 matchResult.setDateCalculated(dateCalculated);
                 matchResults.add(matchResult);
             }

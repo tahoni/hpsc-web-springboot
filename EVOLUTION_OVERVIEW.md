@@ -285,3 +285,49 @@ Phases 51 to 60 (versions 14.0.0 to 16.4.1) are archived, unchanged, in
 - The suite stands at 1,559 tests, three skipped unless `FLYWAY_MYSQL_URL` is set, with line coverage at 98.6% and
   branch coverage at 99.5%; the overall tests now read match competitors and the threshold, the result tests expect
   unverified competitors to be ranked, and message assertions check IDs and dates rather than wording
+
+---
+
+### Phase 66: Cutting Percentages Off and Counting the Best Six (v18.3.1)
+
+**Utilities**
+
+- `NumberUtil.calculatePercentage` divides and scales with `RoundingMode.DOWN` instead of `HALF_UP` and takes `(whole,
+  part, scale)` instead of `(part, whole, scale)`, so `IpscShooterResultServiceImpl` and `IpscMatchResultServiceImpl`
+  pass the winner's points first
+- `NumberUtil.formatBigDecimal` rounds down with `RoundingMode.DOWN`, so a formatted value is cut off towards zero
+- `IpscShooterLogOverallServiceImpl.averagePercentage` divides with `RoundingMode.DOWN` instead of `HALF_UP`, so an
+  overall's average is cut off too
+
+**Constants**
+
+- `IpscConstants.SHOOTER_LOG_BEST_MATCHES` is raised from 4 to 6, and `IpscShooterLogOverallController`'s OpenAPI text
+  reads it instead of a hardcoded "four"
+
+**Database**
+
+- `V11_17_0__mark_results_for_recalculation_by_new_rules.sql` clears `date_calculated` on `shooter_result`,
+  `match_result` and `shooter_log_overall`, so each match and shooter log is calculated again by the new rules
+
+**Services**
+
+- `StartupRecalculationRunner` also recalculates a match, and a shooter log, that has a competitor who scored but no
+  result, using `findMatchIdsWithoutResultForScoringCompetitor` on `ShooterResultRepository` and `MatchResultRepository`
+  and `findShooterLogIdsWithoutOverallForScoringCompetitor` on `ShooterLogOverallRepository`
+
+**Build & Metadata**
+
+- Improvement plan: no gap is added, leaving all 58 gaps closed and none open
+- Project version bumped to 18.3.1 in `pom.xml` and the `@OpenAPIDefinition` annotation in `HpscWebApplication.java`
+
+**Technical Focus:**
+
+- Making a percentage never read higher than it is earned, counting six matches towards an overall, and scoping the
+  release as a PATCH because no request or response field changes and the only addition is a migration
+
+**Test Coverage:**
+
+- The suite stands at 1,580 tests, three skipped unless `FLYWAY_MYSQL_URL` is set, with line coverage at 98.6% and
+  branch coverage at 99.5%; `NumberUtilTest` expects percentages and formatted values to be cut off, the overall tests
+  derive their expectations from `SHOOTER_LOG_BEST_MATCHES`, and the runner and repository tests cover a scoring
+  competitor with no result

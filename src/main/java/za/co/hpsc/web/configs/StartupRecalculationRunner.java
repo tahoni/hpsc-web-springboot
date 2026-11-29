@@ -13,14 +13,19 @@ import za.co.hpsc.web.services.IpscMatchResultService;
 import za.co.hpsc.web.services.IpscShooterLogOverallService;
 import za.co.hpsc.web.services.IpscShooterResultService;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.TreeSet;
 
 /**
  * Recalculates, in a background thread started when the application starts, every match's shooter results and match
- * results, and every shooter log's overall results, that have a row whose {@code date_calculated} is {@code null}.
- * Such a row was never calculated, or was marked for recalculation by a migration, such as {@code V11_15_0} or
- * {@code V11_16_0}, after the way results are ranked changed; the shooter result, match result and shooter log overall
- * services treat it as out of date, so calculating ranks it again.
+ * results, and every shooter log's overall results, that have a row whose {@code date_calculated} is {@code null},
+ * or that lack a row for a competitor who scored.
+ * Such a row was never calculated, or was marked for recalculation by a migration, such as {@code V11_15_0},
+ * {@code V11_16_0} or {@code V11_17_0}, after the way results are ranked changed; the shooter result, match result and
+ * shooter log overall services treat it as out of date, so calculating ranks it again. A competitor who scored but
+ * has no row at all, such as one who was not included before, has nothing to mark, so a match or shooter log with one
+ * is recalculated as well.
  *
  * <p>
  * It runs in the background so a large database does not delay startup: the application serves requests while it
@@ -101,10 +106,20 @@ public class StartupRecalculationRunner implements ApplicationRunner {
         }
     }
 
+    /** The identifiers of both lists, each once, in ascending order. */
+    private static List<Long> combine(Collection<Long> first, Collection<Long> second) {
+        TreeSet<Long> ids = new TreeSet<>(first);
+        ids.addAll(second);
+        return List.copyOf(ids);
+    }
+
     private void recalculateUncalculated() {
-        List<Long> shooterResultMatchIds = shooterResultRepository.findMatchIdsWithoutDateCalculated();
-        List<Long> matchResultMatchIds = matchResultRepository.findMatchIdsWithoutDateCalculated();
-        List<Long> shooterLogIds = shooterLogOverallRepository.findShooterLogIdsWithoutDateCalculated();
+        List<Long> shooterResultMatchIds = combine(shooterResultRepository.findMatchIdsWithoutDateCalculated(),
+                shooterResultRepository.findMatchIdsWithoutResultForScoringCompetitor());
+        List<Long> matchResultMatchIds = combine(matchResultRepository.findMatchIdsWithoutDateCalculated(),
+                matchResultRepository.findMatchIdsWithoutResultForScoringCompetitor());
+        List<Long> shooterLogIds = combine(shooterLogOverallRepository.findShooterLogIdsWithoutDateCalculated(),
+                shooterLogOverallRepository.findShooterLogIdsWithoutOverallForScoringCompetitor());
         if (shooterResultMatchIds.isEmpty() && matchResultMatchIds.isEmpty() && shooterLogIds.isEmpty()) {
             return;
         }

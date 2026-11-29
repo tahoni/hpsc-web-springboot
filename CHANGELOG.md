@@ -12,7 +12,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 ### Table of Contents
 
 - [🧪 Unreleased](#-unreleased)
-- [🧾 Version 18.3.0](#-1830---2026-11-29) ← Current
+- [🧾 Version 18.3.1](#-1831---2026-11-29) ← Current
+- [🧾 Version 18.3.0](#-1830---2026-11-29)
 - [🧾 Version 18.2.0](#-1820---2026-11-26)
 - [🧾 Version 18.1.0](#-1810---2026-11-15)
 - [🧾 Version 18.0.0](#-1800---2026-11-14)
@@ -30,6 +31,73 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 ---
 
 ### 🧪 [Unreleased]
+
+---
+
+### 🧾 [18.3.1] - 2026-11-29
+
+#### ➕ Added
+
+##### Database
+
+- Migration `V11_17_0__mark_results_for_recalculation_by_new_rules.sql` clears `date_calculated` on `shooter_result`,
+  `match_result` and `shooter_log_overall`, so each match and shooter log is calculated again, by the new rounding and
+  best-match rules, the next time it is calculated, instead of its old results being returned as up to date
+
+#### 🔄 Changed
+
+##### Services
+
+- **`IpscShooterLogOverallServiceImpl`:** Cuts a competitor's overall percentage off at its scale with
+  `RoundingMode.DOWN` instead of rounding the average of their best matches half up, so an overall is never rounded up,
+  such as `99.9966` as `99.99` rather than `100.00`
+- **`StartupRecalculationRunner`:** Also recalculates a match, and a shooter log, that has a competitor who scored but
+  no shooter result, match result or overall result at all, such as one who was not included before, as there is no
+  row to mark as not yet calculated; a match or log found both ways is calculated once
+
+##### Repositories
+
+- **`ShooterResultRepository`, `MatchResultRepository` and `ShooterLogOverallRepository`:** New queries
+  `findMatchIdsWithoutResultForScoringCompetitor` and `findShooterLogIdsWithoutOverallForScoringCompetitor` for the
+  matches and shooter logs with a competitor with points above zero who has no result of that kind
+
+##### Constants
+
+- **`IpscConstants.SHOOTER_LOG_BEST_MATCHES`:** Raised from 4 to 6, so a competitor's overall in a shooter log averages
+  their best six match percentages instead of their best four
+
+##### Utilities
+
+- **`NumberUtil.calculatePercentage`:** Cuts the percentage off at its scale with `RoundingMode.DOWN` instead of
+  rounding it half up, so a shooter result's percentage is never rounded up, such as `2` of `3` as `66.66` rather than
+  `66.67`
+- **`NumberUtil.calculatePercentage`:** Takes the whole before the part, `(whole, part, scale)` instead of
+  `(part, whole, scale)`, so `IpscShooterResultServiceImpl` and `IpscMatchResultServiceImpl` pass the winner's points
+  first
+- **`NumberUtil.formatBigDecimal`:** Rounds down with `RoundingMode.DOWN` instead of half up, so a formatted percentage
+  or points value is cut off at its scale towards zero and never rounded up, such as `99.995` as `99.99` rather than
+  `100.00`
+
+##### Documentation
+
+- **`IpscShooterLogOverallController`:** The OpenAPI description of the calculation endpoint states the number of best
+  match percentages from `IpscConstants.SHOOTER_LOG_BEST_MATCHES` instead of a hardcoded "four", so it stays true when
+  the constant changes
+- **`flyway-migration-versioning.md`:** Adds the `V11_17_0` migration to the Current State table
+
+##### Tests
+
+- **`StartupRecalculationRunnerTest` and the repository integration tests:** Cover recalculating matches and logs with
+  a scoring competitor who has no result, and calculating one found both ways once
+- **`NumberUtilTest`:** Expects `calculatePercentage` to cut off rather than round, with tests for dropped digits, a
+  negative part, and a part equal to the whole
+- **`NumberUtilTest`:** Expects `formatBigDecimal` to round down, with tests that dropped digits such as 9s never round
+  up, and that a value needing no rounding keeps its digits and is padded with zeros
+- **`IpscShooterLogOverallServiceTest` and `IpscShooterLogOverallServiceIntegrationTest`:** Build one more match than
+  `IpscConstants.SHOOTER_LOG_BEST_MATCHES` counts and derive the expected averages, matches and rows from it, instead of
+  assuming four
+- **`IpscShooterLogOverallServiceTest`:** Expects an overall's average to be cut off rather than rounded, with a test
+  for an average of `99.9966` that stays `99.99`
 
 ---
 
@@ -540,7 +608,8 @@ For issues, feature requests or questions:
 
 **Last Updated:** 2026-08-25
 
-[Unreleased]: https://github.com/tahoni/hpsc-web-springboot/compare/v18.3.0...HEAD
+[Unreleased]: https://github.com/tahoni/hpsc-web-springboot/compare/v18.3.1...HEAD
+[18.3.1]: https://github.com/tahoni/hpsc-web-springboot/compare/v18.3.0...v18.3.1
 [18.3.0]: https://github.com/tahoni/hpsc-web-springboot/compare/v18.2.0...v18.3.0
 [18.2.0]: https://github.com/tahoni/hpsc-web-springboot/compare/v18.1.0...v18.2.0
 [18.1.0]: https://github.com/tahoni/hpsc-web-springboot/compare/v18.0.0...v18.1.0

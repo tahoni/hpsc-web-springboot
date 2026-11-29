@@ -64,6 +64,7 @@ Practical Shooting Club (HPSC) Spring Boot backend.
 ├───documentation/
 │   ├───archive/                # Frozen archives of earlier releases, one folder per version range
 │   ├───history/                # Release notes and PR descriptions by major version for the recent releases
+│   ├───legacy/                 # Release archive from before Semantic Versioning was adopted
 │   ├───recommendations/        # Fuller rationale/examples behind condensed AGENTS.md conventions
 │   └───roadmap/                # improvement-plan.md and its checkbox-level task breakdown
 ├───src/
