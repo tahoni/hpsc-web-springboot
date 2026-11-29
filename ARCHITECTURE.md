@@ -131,8 +131,8 @@ responsibilities:
 | **Image Gallery**              | Image metadata processing from CSV                                                                                                                                                                                                                                                                         |
 | **IPSC Competitors & Matches** | Full CRUD for competitor and match records, plus bulk CSV import for both, via `IpscCompetitorController`/`IpscMatchController`; a match cannot be rescheduled outside the dates of a shooter log that covers it, and one already outside them reports it in its `messages` when read or edited            |
 | **IPSC Match Competitors**     | Full CRUD for a competitor's entry in a match, plus bulk CSV import, via `IpscMatchCompetitorController`                                                                                                                                                                                                   |
-| **IPSC Shooter Results**       | Calculation of a match's ranked results per firearm type and division, any category, for verified competitors with points, and reading them, via `IpscShooterResultController`                                                                                                                             |
-| **IPSC Match Results**         | Calculation of each verified competitor's rank and percentage in a match overall, with points above zero, ranked together regardless of firearm type, division or competitor category, and reading them, via `IpscMatchResultController`                                                                   |
+| **IPSC Shooter Results**       | Calculation of a match's ranked results per firearm type and division, any category, for competitors with points, and reading them, via `IpscShooterResultController`                                                                                                                             |
+| **IPSC Match Results**         | Calculation of each competitor's rank and percentage in a match overall, with points above zero, ranked together regardless of firearm type, division or competitor category, and reading them, via `IpscMatchResultController`                                                                   |
 | **Shooter Logs**               | Full CRUD for shooter logs (a date range and the matches it covers) via `IpscShooterLogController`, and calculation of each competitor's overall rank and percentage per division, any category, from the log's matches' shooter results, and reading them, via `IpscShooterLogOverallController`          |
 
 The application follows a strict **N-Tier Layered Architecture** with unidirectional dependencies:
@@ -193,9 +193,9 @@ Contains all business logic.
 | `IpscCompetitorService`        | `IpscCompetitorServiceImpl`        | IPSC competitor CRUD + bulk CSV import                                                                                                                                                                                                          |
 | `IpscMatchCompetitorService`   | `IpscMatchCompetitorServiceImpl`   | IPSC match competitor CRUD + bulk CSV import                                                                                                                                                                                                    |
 | `IpscShooterLogService`        | `IpscShooterLogServiceImpl`        | IPSC shooter log CRUD + bulk CSV import, with the matches a log covers set by ID                                                                                                                                                                |
-| `IpscShooterResultService`     | `IpscShooterResultServiceImpl`     | Calculates a match's shooter results (rank and percentage) for verified competitors with points, and reads them                                                                                                                                 |
-| `IpscMatchResultService`       | `IpscMatchResultServiceImpl`       | Calculates a match's results (rank and percentage across the whole match) for verified competitors with points, and reads them                                                                                                                  |
-| `IpscShooterLogOverallService` | `IpscShooterLogOverallServiceImpl` | Calculates a shooter log's overall results (rank and percentage) for verified competitors from its matches' shooter results, recording the best matches each was calculated from, refusing a log with a match outside its dates, and reads them |
+| `IpscShooterResultService`     | `IpscShooterResultServiceImpl`     | Calculates a match's shooter results (rank and percentage) for competitors with points, and reads them                                                                                                                                 |
+| `IpscMatchResultService`       | `IpscMatchResultServiceImpl`       | Calculates a match's results (rank and percentage across the whole match) for competitors with points, and reads them                                                                                                                  |
+| `IpscShooterLogOverallService` | `IpscShooterLogOverallServiceImpl` | Calculates a shooter log's overall results (rank and percentage) for competitors with points from its matches' match competitors, recording the best matches each was calculated from, refusing a log with a match outside its dates, and reads them |
 | `IpscEntityCompetitorService`  | `IpscEntityCompetitorServiceImpl`  | Looks up a persisted competitor from the loosely-specified identity in imported data                                                                                                                                                            |
 | `IpscEntityClubService`        | `IpscEntityClubServiceImpl`        | Resolves clubs by code, abbreviation or name; null-safe comparisons of clubs                                                                                                                                                                    |
 | `TransactionService`           | `TransactionServiceImpl`           | Commits competitor/match/match competitor/shooter log/shooter result/shooter log overall result/match result writes, each in its own transaction                                                                                                |
@@ -441,10 +441,9 @@ Client uploads CSV (Content-Type: text/plain)
 ← JSON response
 ```
 
-A competitor is only included in shooter results and shooter log overall results once its `isVerified` flag is `true`.
+A competitor's `isVerified` flag does not affect shooter results, match results or shooter log overall results.
 Verification is deliberately never defaulted: a row without an `IsVerified` value is stored with it unset, and so is a
-competitor created through the single-competitor endpoint without one. Such a competitor is excluded from results
-until it is marked verified through `PUT` or `PATCH /ipsc/competitors/{competitorId}`, or, for many at once, through
+competitor created through the single-competitor endpoint without one. Such a competitor can be marked verified through `PUT` or `PATCH /ipsc/competitors/{competitorId}`, or, for many at once, through
 `POST /ipsc/competitors/verify`, which takes a list of competitor IDs, verifies each one that exists in a single
 transaction and reports an unknown ID in its own result. A row whose club number is an existing competitor's updates that competitor
 with the row's data and verifies it instead of creating another; a row without a club number always creates a
@@ -495,8 +494,7 @@ Client uploads CSV (Content-Type: text/plain, optional ?club=...)
 ```
 
 The import only looks up existing competitors; it never creates one and never verifies one. A row for a competitor
-who is not verified is still imported as a match competitor, with a message on its row saying that it is left out of
-shooter results and shooter log overall results until its competitor is verified through the competitor endpoints.
+who is not verified is still imported as a match competitor and is included in results like any other.
 
 ### 📥 Shooter Log Bulk CSV Import Flow
 

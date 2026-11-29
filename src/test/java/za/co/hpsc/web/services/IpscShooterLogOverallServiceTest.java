@@ -113,7 +113,7 @@ class IpscShooterLogOverallServiceTest {
     }
 
     @Test
-    void testCalculateShooterLogOverall_whenCompetitorsAreNotVerified_thenExcludesThemAndDeletesTheirOveralls()
+    void testCalculateShooterLogOverall_whenCompetitorsAreNotVerified_thenStillIncludesAndRanksThem()
             throws NonFatalException {
         // Arrange
         IpscMatch match = match(10L, 1);
@@ -123,11 +123,11 @@ class IpscShooterLogOverallServiceTest {
         unverified.setIsVerified(false);
         Competitor unrecorded = competitor(7L);
         unrecorded.setIsVerified(null);
-        ShooterLogOverall staleOverall = overall(50L, shooterLog, unverified, LocalDateTime.of(2026, 10, 1, 9, 0));
+        ShooterLogOverall existingOverall = overall(50L, shooterLog, unverified, LocalDateTime.of(2026, 10, 1, 9, 0));
         stubLog(shooterLog, List.of(
                 shooterResult(100L, match, verified, "100", Division.OPEN),
                 shooterResult(101L, match, unverified, "90", Division.OPEN),
-                shooterResult(102L, match, unrecorded, "80", Division.OPEN)), List.of(staleOverall));
+                shooterResult(102L, match, unrecorded, "80", Division.OPEN)), List.of(existingOverall));
 
         // Act
         ipscShooterLogOverallService.calculateShooterLogOverall(1L);
@@ -136,10 +136,11 @@ class IpscShooterLogOverallServiceTest {
         ArgumentCaptor<List<ShooterLogOverall>> savedCaptor = listCaptor();
         ArgumentCaptor<List<ShooterLogOverall>> deletedCaptor = listCaptor();
         verify(transactionService).replaceShooterLogOverallResults(savedCaptor.capture(), deletedCaptor.capture());
-        assertEquals(1, savedCaptor.getValue().size());
-        assertSame(verified, savedCaptor.getValue().getFirst().getCompetitor());
-        assertEquals(1, savedCaptor.getValue().getFirst().getRankInLog());
-        assertEquals(List.of(staleOverall), deletedCaptor.getValue());
+        assertEquals(3, savedCaptor.getValue().size());
+        assertEquals(1, overallOf(savedCaptor.getValue(), verified).getRankInLog());
+        assertEquals(2, overallOf(savedCaptor.getValue(), unverified).getRankInLog());
+        assertEquals(3, overallOf(savedCaptor.getValue(), unrecorded).getRankInLog());
+        assertTrue(deletedCaptor.getValue().isEmpty());
     }
 
     @Test

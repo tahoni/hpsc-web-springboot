@@ -69,10 +69,8 @@ public class IpscShooterLogOverallServiceImpl implements IpscShooterLogOverallSe
             List<MatchCompetitor> matchCompetitors =
                     matchCompetitorRepository.findAllByMatchIdInWithCompetitorAndMatch(matchIds);
             for (MatchCompetitor matchCompetitor : matchCompetitors) {
-                // Only verified competitors who scored are included, so an unverified competitor's overall is
-                // removed below
-                if (!Boolean.TRUE.equals(matchCompetitor.getCompetitor().getIsVerified())
-                        || !hasPoints(matchCompetitor)) {
+                // Competitors who scored are included, whether or not they are verified
+                if (!hasPoints(matchCompetitor)) {
                     continue;
                 }
                 resultsByCompetitorId

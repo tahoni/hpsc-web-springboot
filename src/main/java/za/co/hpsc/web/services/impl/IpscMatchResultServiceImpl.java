@@ -54,11 +54,10 @@ public class IpscMatchResultServiceImpl implements IpscMatchResultService {
     @Override
     public MatchResultResponseHolder calculateMatchResults(Long matchId) throws NonFatalException {
         IpscMatch match = findMatchOrThrow(matchId);
-        // Only verified competitors are included. Competitors without points (none, or 0) did not score, so they get
-        // no result and are not ranked against the others
+        // Competitors are included whether or not they are verified. Competitors without points (none, or 0) did not
+        // score, so they get no result and are not ranked against the others
         List<MatchCompetitor> matchCompetitors =
                 matchCompetitorRepository.findAllByMatchIdWithCompetitorAndMatch(matchId).stream()
-                        .filter(this::isVerified)
                         .filter(this::hasPoints)
                         .toList();
         Set<Long> scoredMatchCompetitorIds = new HashSet<>();
@@ -67,8 +66,7 @@ public class IpscMatchResultServiceImpl implements IpscMatchResultService {
         }
 
         // Results already calculated, found by their match competitor, so calculating again updates them. A result
-        // whose competitor is no longer verified or no longer has points, such as after the points were cleared, is
-        // stale and removed.
+        // whose competitor no longer has points, such as after the points were cleared, is stale and removed.
         Map<Long, MatchResult> existingByMatchCompetitorId = new HashMap<>();
         List<MatchResult> staleMatchResults = new ArrayList<>();
         for (MatchResult existing : matchResultRepository.findAllByMatchIdWithDetails(matchId)) {
@@ -113,17 +111,6 @@ public class IpscMatchResultServiceImpl implements IpscMatchResultService {
         transactionService.replaceMatchResults(matchResults, staleMatchResults);
 
         return getMatchResults(matchId);
-    }
-
-    /**
-     * Whether a match competitor's competitor has been verified. A competitor whose verification was not recorded
-     * is not verified.
-     *
-     * @param matchCompetitor the match competitor to check.
-     * @return {@code true} if the competitor is verified.
-     */
-    private boolean isVerified(MatchCompetitor matchCompetitor) {
-        return Boolean.TRUE.equals(matchCompetitor.getCompetitor().getIsVerified());
     }
 
     /**

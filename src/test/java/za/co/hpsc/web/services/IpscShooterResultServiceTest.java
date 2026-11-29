@@ -88,7 +88,7 @@ class IpscShooterResultServiceTest {
     }
 
     @Test
-    void testCalculateMatchShooterResult_whenCompetitorIsNotVerified_thenExcludesThemAndRanksTheOthers()
+    void testCalculateMatchShooterResult_whenCompetitorIsNotVerified_thenStillIncludesAndRanksThem()
             throws NonFatalException {
         // Arrange
         IpscMatch match = match(2L, "Club Championship");
@@ -106,33 +106,13 @@ class IpscShooterResultServiceTest {
         ipscShooterResultService.calculateMatchShooterResult(2L);
 
         // Assert
-        // The unverified competitors scored higher, but neither counts as the winner
         List<ShooterResult> saved = savedShooterResults();
-        assertEquals(1, saved.size());
-        assertEquals(1, rankOf(saved, verified));
-        assertEquals(new BigDecimal("100.00"), percentageOf(saved, verified));
-    }
-
-    @Test
-    void testCalculateMatchShooterResult_whenCompetitorIsNoLongerVerified_thenDeletesTheStaleResult()
-            throws NonFatalException {
-        // Arrange
-        IpscMatch match = match(2L, "Club Championship");
-        MatchCompetitor unverified = matchCompetitor(1L, FirearmType.HANDGUN, Division.OPEN, "80");
-        unverified.getCompetitor().setIsVerified(false);
-        ShooterResult stale = shooterResult(10L, 2L);
-        stale.setMatchCompetitor(unverified);
-        when(ipscMatchRepository.findById(2L)).thenReturn(Optional.of(match));
-        when(matchCompetitorRepository.findAllByMatchIdWithCompetitorAndMatch(2L))
-                .thenReturn(List.of(unverified));
-        when(shooterResultRepository.findAllByMatchIdWithDetails(2L)).thenReturn(List.of(stale));
-
-        // Act
-        ipscShooterResultService.calculateMatchShooterResult(2L);
-
-        // Assert
-        assertTrue(savedShooterResults().isEmpty());
-        assertEquals(List.of(stale), deletedShooterResults());
+        assertEquals(3, saved.size());
+        assertEquals(1, rankOf(saved, unverified));
+        assertEquals(2, rankOf(saved, unrecorded));
+        assertEquals(3, rankOf(saved, verified));
+        assertEquals(new BigDecimal("100.00"), percentageOf(saved, unverified));
+        assertEquals(new BigDecimal("80.00"), percentageOf(saved, verified));
     }
 
     @Test

@@ -36,11 +36,16 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 
 - **`IpscShooterLogOverallServiceImpl`:** Calculates a competitor's overall from their `match_competitor` rows in the
   log's matches, using `MatchCompetitor.percentage`, instead of from `shooter_result` — it no longer recalculates each
-  match's shooter results first, and still counts only verified competitors who scored, as `shooter_result` did
+  match's shooter results first, and still counts only competitors who scored, as `shooter_result` did
 - **`IpscShooterLogOverallServiceImpl`:** Recalculates a shooter log's overall results when its match competitors, its
   matches or the log itself were updated at least five minutes after the oldest overall was calculated — the same
   `RECALCULATION_THRESHOLD` rule `IpscShooterResultServiceImpl` uses — instead of when any `date_calculated` was later,
   which no longer applies now that `match_competitor` is the source
+- **`IpscShooterResultServiceImpl`, `IpscMatchResultServiceImpl` and `IpscShooterLogOverallServiceImpl`:** Calculate
+  results for every competitor who scored, whether or not the competitor is verified — previously only verified
+  competitors were included, and an unverified competitor's existing result or overall was removed
+- **`IpscMatchCompetitorServiceImpl.createMatchCompetitors`:** No longer adds a message to the row of an unverified
+  competitor saying its entry is left out of results, as it no longer is
 
 ##### Repositories
 
