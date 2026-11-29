@@ -1012,19 +1012,21 @@ class IpscCompetitorLogServiceTest {
     }
 
     @Test
-    void testCalculateCompetitorLog_whenMatchIsAfterTheLogsEndDate_thenThrowsValidationException() {
+    void testCalculateCompetitorLog_whenMatchIsAfterTheLogsEndDate_thenDeletesCompetitorLogsAndThrowsValidationException() {
         // Arrange
         IpscMatch inside = match(10L, 1);
         IpscMatch outside = match(11L, 2);
         outside.setScheduledDate(LocalDateTime.of(2026, 10, 5, 0, 0));
         ShooterLogPeriod shooterLogPeriod = shooterLogPeriod(1L, inside, outside);
+        CompetitorLog stored = overall(50L, shooterLogPeriod, competitor(5L), LocalDateTime.of(2026, 10, 1, 9, 0));
         when(shooterLogPeriodRepository.findByIdWithMatches(1L)).thenReturn(Optional.of(shooterLogPeriod));
+        when(competitorLogRepository.findAllByShooterLogPeriodIdWithDetails(1L)).thenReturn(List.of(stored));
 
         // Act & Assert
         assertThrows(ValidationException.class,
                 () -> ipscCompetitorLogService.calculateCompetitorLog(1L));
-        verifyNoInteractions(competitorResultRepository, competitorLogRepository,
-                transactionService);
+        verify(transactionService).replaceCompetitorLogResults(List.of(), List.of(stored));
+        verifyNoInteractions(competitorResultRepository);
     }
 
     @Test
@@ -1054,7 +1056,7 @@ class IpscCompetitorLogServiceTest {
         // Act & Assert
         assertThrows(ValidationException.class,
                 () -> ipscCompetitorLogService.calculateCompetitorLog(1L));
-        verifyNoInteractions(competitorResultRepository, transactionService);
+        verifyNoInteractions(competitorResultRepository);
     }
 
     @Test
@@ -1212,22 +1214,23 @@ class IpscCompetitorLogServiceTest {
     }
 
     @Test
-    void testGetCompetitorLogResults_whenAMatchIsOutsideTheLogsDates_thenReturnsTheStoredResults()
+    void testGetCompetitorLogResults_whenAMatchIsOutsideTheLogsDates_thenDeletesTheStoredResultsAndReturnsNone()
             throws NonFatalException {
-        // Arrange: the period cannot be calculated, so what is stored is returned
+        // Arrange: the period cannot be calculated, so what is stored is deleted
         IpscMatch outside = match(10L, 1);
         outside.setScheduledDate(LocalDateTime.of(2027, 1, 5, 0, 0));
         ShooterLogPeriod shooterLogPeriod = shooterLogPeriod(1L, outside);
         CompetitorLog stored = overall(50L, shooterLogPeriod, competitor(5L), LocalDateTime.of(2026, 10, 1, 9, 0));
         when(shooterLogPeriodRepository.findByIdWithMatches(1L)).thenReturn(Optional.of(shooterLogPeriod));
-        when(competitorLogRepository.findAllByShooterLogPeriodIdWithDetails(1L)).thenReturn(List.of(stored));
+        when(competitorLogRepository.findAllByShooterLogPeriodIdWithDetails(1L))
+                .thenReturn(List.of(stored)).thenReturn(List.of());
 
         // Act
         CompetitorLogResponseHolder holder = ipscCompetitorLogService.getCompetitorLogResults(1L);
 
         // Assert
-        assertEquals(1, holder.getCompetitorLogResults().size());
-        verify(transactionService, never()).replaceCompetitorLogResults(any(), any());
+        assertEquals(0, holder.getCompetitorLogResults().size());
+        verify(transactionService).replaceCompetitorLogResults(List.of(), List.of(stored));
     }
 
     @Test

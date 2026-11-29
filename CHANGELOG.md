@@ -76,8 +76,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
   methods do, so the `IpscCompetitorResultController` and `IpscCompetitorLogController` GET endpoints return `409` then.
 - **`IpscCompetitorResultServiceImpl` and `IpscCompetitorLogServiceImpl`:** The retrieve methods now bring the
   results up to date before returning them: they calculate first, which returns the stored results as they are when
-  they are up to date and recalculates them when they are not, or were never calculated. A competitor log is returned as
-  stored when its shooter log period has a match outside its dates, as it cannot be calculated.
+  they are up to date and recalculates them when they are not, or were never calculated.
+- **`IpscCompetitorLogServiceImpl`:** A calculation for a shooter log period with a match outside its dates is still
+  refused with a `ValidationException`, but now deletes the period's competitor logs first, as they cannot be calculated
+  again, so the retrieve methods return none for it instead of logs calculated before the match moved.
 - **`IpscCompetitorLogServiceImpl`:** Calculates a competitor log from the `CompetitorResult`s of the shooter log
   period's matches instead of from their `MatchCompetitor`s: each match's competitor results are calculated first, and
   a competitor's average is that of their best `percentageInLog` values in the division, a result without one counting as

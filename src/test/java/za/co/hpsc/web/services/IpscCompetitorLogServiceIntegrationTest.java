@@ -130,7 +130,7 @@ class IpscCompetitorLogServiceIntegrationTest {
     }
 
     @Test
-    void testCalculateCompetitorLog_whenAMatchIsLaterRescheduledOutsideTheLog_thenThrowsAndKeepsTheOverallResults()
+    void testCalculateCompetitorLog_whenAMatchIsLaterRescheduledOutsideTheLog_thenThrowsAndDeletesTheOverallResults()
             throws NonFatalException {
         // Arrange
         IpscMatch first = createMatch("Match A", LocalDate.of(2026, 9, 12));
@@ -152,8 +152,8 @@ class IpscCompetitorLogServiceIntegrationTest {
                 () -> ipscCompetitorLogService.calculateCompetitorLog(shooterLogPeriod.getId()));
         assertTrue(exception.getMessage().contains(String.valueOf(second.getId())));
         assertTrue(exception.getMessage().contains("2026-10-05"));
-        assertEquals("75.00", overallOf(ipscCompetitorLogService.getCompetitorLogResults(shooterLogPeriod.getId()),
-                shooter).getPercentageInLog());
+        assertTrue(ipscCompetitorLogService.getCompetitorLogResults(shooterLogPeriod.getId())
+                .getCompetitorLogResults().isEmpty());
     }
 
     @Test

@@ -75,8 +75,16 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
     public CompetitorLogResponseHolder calculateCompetitorLog(Long shooterLogPeriodId) throws NonFatalException {
         startupRecalculationStatus.ensureNotRunning();
         ShooterLogPeriod shooterLogPeriod = findShooterLogPeriodOrThrow(shooterLogPeriodId);
-        // A match can be rescheduled after it was added to the log, so check the dates again before using any of them
-        ShooterLogPeriodHelpers.validateMatchesWithinDates(shooterLogPeriod);
+        // A match can be rescheduled after it was added to the log, so check the dates again before using any of them.
+        // The competitor logs were calculated from matches that are no longer all within the dates, and cannot be
+        // calculated again, so they are deleted rather than left to be read as if they were still right
+        try {
+            ShooterLogPeriodHelpers.validateMatchesWithinDates(shooterLogPeriod);
+        } catch (ValidationException e) {
+            transactionService.replaceCompetitorLogResults(List.of(),
+                    competitorLogRepository.findAllByShooterLogPeriodIdWithDetails(shooterLogPeriodId));
+            throw e;
+        }
         List<Long> matchIds = matchesOf(shooterLogPeriod).stream().map(IpscMatch::getId).toList();
 
         Map<CompetitorDivision, List<CompetitorResult>> resultsByCompetitorDivision = new LinkedHashMap<>();
@@ -156,8 +164,8 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
     public CompetitorLogResponseHolder getCompetitorLogResults(Long shooterLogPeriodId) throws NonFatalException {
         startupRecalculationStatus.ensureNotRunning();
         // Calculating returns the stored results as they are when they are up to date, and recalculates them first
-        // when they are not. A calculation is refused for a period with a match outside its dates, in which case the
-        // stored results are returned, as there is nothing to recalculate them from
+        // when they are not. A calculation is refused for a period with a match outside its dates, and deletes its
+        // competitor logs, so there are none to return
         try {
             return calculateCompetitorLog(shooterLogPeriodId);
         } catch (ValidationException e) {
@@ -185,7 +193,7 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
     public List<CompetitorLogResponseHolder> getAllCompetitorLogResults() {
         startupRecalculationStatus.ensureNotRunning();
         // Each period's competitor logs are brought up to date first, which leaves them as they are when they already
-        // are. A period with a match outside its dates cannot be calculated, so its stored logs are returned
+        // are. A period with a match outside its dates cannot be calculated, and its competitor logs are deleted
         for (ShooterLogPeriod shooterLogPeriod : shooterLogPeriodRepository.findAllWithMatches()) {
             try {
                 calculateCompetitorLog(shooterLogPeriod.getId());
