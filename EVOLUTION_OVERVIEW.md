@@ -55,7 +55,8 @@ Phases 61 to 66 (versions 17.0.0 to 18.3.1) are archived, unchanged, in
   `percentage` cut off at two places and ranks by it
 - `IpscCompetitorLogServiceImpl` calculates one log per competitor and division from the match's competitor results,
   and the retrieve methods of both services calculate first and throw `RecalculationInProgressException` during the
-  startup recalculation
+  startup recalculation; a calculation for a period with a match outside its dates deletes its competitor logs before
+  refusing
 - `IpscShooterLogPeriodServiceImpl` stores a null or zero `bestMatchesCount` as null, so every match counts
 - `IpscMatchResultService` and its controller are removed, and `StartupRecalculationRunner` no longer recalculates
   match results

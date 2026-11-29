@@ -12,7 +12,8 @@
 - **Added:** nullable `ShooterLogPeriod.bestMatchesCount` and migrations `V11_19_0` to `V11_25_0`
 - **Changed:** `/ipsc/competitor-results`, `/ipsc/competitor-log-results` and `/ipsc/shooter-log-periods` replace the old
   paths, `shooterLogId` becomes `shooterLogPeriodId`, results include every match competitor, competitor logs are
-  calculated per division, and the retrieve endpoints calculate first and return `409` during the startup recalculation
+  calculated per division, and the retrieve endpoints calculate first and return `409` during the startup recalculation;
+  a period with a match outside its dates has its competitor logs deleted
 - **Removed:** `MatchResult`, its service, controller and table, `IpscConstants.SHOOTER_LOG_BEST_MATCHES` and unused
   methods
 - **Documentation:** the v17.0.0 – v18.3.1 changelog, history, evolution entries, release notes and PR descriptions

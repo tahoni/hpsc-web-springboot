@@ -41,6 +41,8 @@ evolution of architecture, features and design philosophy across all versions.
   `IpscConstants.SHOOTER_LOG_BEST_MATCHES`; with none, every match in the period counts
 - The retrieve endpoints for competitor results and logs bring them up to date before returning them, and return `409`
   while the startup recalculation runs
+- A calculation for a shooter log period with a match outside its dates deletes the period's competitor logs before
+  refusing, so a retrieve returns none instead of logs calculated before the match moved
 - `V11_20_0` to `V11_25_0` rename the tables and keys, empty `competitor_result` and `competitor_log`, add `division`
   to the competitor log's unique key and mark every stored result for recalculation
 - Unused repository methods, `NumberUtil.calculatePercentage` and `StartupRecalculationStatus.isRunning` are removed
@@ -752,7 +754,8 @@ The completed-work logs for versions 17.0.0 to 18.3.1 are archived, unchanged, i
 - Competitor results include every match competitor and use the match competitor's percentage; competitor logs are
   calculated per competitor and division from them
 - A shooter log period's nullable `bestMatchesCount` replaces `IpscConstants.SHOOTER_LOG_BEST_MATCHES`
-- The retrieve endpoints bring results up to date first and return `409` during the startup recalculation
+- The retrieve endpoints bring results up to date first and return `409` during the startup recalculation, and a period
+  with a match outside its dates has its competitor logs deleted
 - `V11_18_0` to `V11_25_0` drop, add, rename and truncate tables and mark every stored result for recalculation
 - Improvement plan: no gap is added, so all 58 stay closed and none is open
 - Project version bumped to 19.0.0 in `pom.xml` and the `@OpenAPIDefinition` annotation
