@@ -6,8 +6,8 @@ import za.co.hpsc.web.models.ipsc.matchresult.response.MatchResultResponseHolder
 import java.util.List;
 
 /**
- * The {@code IpscMatchResultService} interface provides access to match results: each verified competitor's result in
- * a match overall, ranked against every other competitor in the match regardless of firearm type, division or
+ * The {@code IpscMatchResultService} interface provides access to match results: each competitor's result in a
+ * match overall, ranked against every other competitor in the match regardless of firearm type, division or
  * competitor category.
  *
  * @since 18.1.0
@@ -15,12 +15,12 @@ import java.util.List;
 public interface IpscMatchResultService {
     /**
      * Calculates the match results for one match, creating or updating a {@link za.co.hpsc.web.domain.MatchResult}
-     * for each of the match's verified competitors with points above zero, and deleting the result of one who no
-     * longer qualifies, such as after their points were cleared.
+     * for each of the match's competitors with points above zero, and deleting the result of one who no longer
+     * qualifies, such as after their points were cleared.
      *
      * <p>
-     * Only competitors whose {@code isVerified} is {@code true} and whose points are above zero are included: any
-     * other gets no result and does not count towards the winner's points. All included competitors are ranked
+     * Only competitors whose points are above zero are included, whether or not they are verified: any other gets
+     * no result and does not count towards the winner's points. All included competitors are ranked
      * together by match points, highest first, with competitors on equal points sharing a rank and the next rank
      * skipped. Each competitor's percentage is their points as a percentage of the match winner's points, to
      * {@code IpscConstants.PERCENTAGE_SCALE} decimal places. Every result is stamped with the date and time it was

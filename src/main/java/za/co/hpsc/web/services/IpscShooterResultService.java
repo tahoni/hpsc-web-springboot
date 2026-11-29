@@ -6,7 +6,7 @@ import za.co.hpsc.web.models.ipsc.shooterresult.response.ShooterResponseHolder;
 import java.util.List;
 
 /**
- * The {@code IpscShooterResultService} interface provides access to shooter results: each verified competitor's result
+ * The {@code IpscShooterResultService} interface provides access to shooter results: each competitor's result
  * in a match, calculated from the match's competitors who scored and read back by match.
  *
  * @since 15.0.0
@@ -14,12 +14,12 @@ import java.util.List;
 public interface IpscShooterResultService {
     /**
      * Calculates the shooter results for one match, creating or updating a {@link za.co.hpsc.web.domain.ShooterResult}
-     * for each of the match's verified competitors with points above zero, and deleting the result of one who no
-     * longer qualifies, such as after their points were cleared.
+     * for each of the match's competitors with points above zero, and deleting the result of one who no longer
+     * qualifies, such as after their points were cleared.
      *
      * <p>
-     * Only competitors whose {@code isVerified} is {@code true} and whose points are above zero are included: any
-     * other gets no result and does not count towards the group winner's points. Those competitors are ranked within
+     * Only competitors whose points are above zero are included, whether or not they are verified: any other gets
+     * no result and does not count towards the group winner's points. Those competitors are ranked within
      * their firearm type and division by match points, highest first, regardless of competitor category, and
      * competitors on equal points sharing a rank and the next rank skipped.
      * Each competitor's percentage is their points as a percentage of the group winner's points, to

@@ -26,7 +26,7 @@ import java.util.List;
  * Controller responsible for handling IPSC shooter result API endpoints.
  *
  * <p>
- * Provides endpoints for calculating each verified competitor's result in a match, and for retrieving them for a
+ * Provides endpoints for calculating each competitor's result in a match, and for retrieving them for a
  * match, or for every match.
  * </p>
  *
@@ -43,8 +43,8 @@ public class IpscShooterResultController {
     }
 
     /**
-     * Calculates the shooter results for one match, creating or updating one for each of its verified competitors with
-     * points above zero.
+     * Calculates the shooter results for one match, creating or updating one for each of its competitors with points
+     * above zero.
      *
      * @param matchId the identifier of the match to calculate results for.
      * @return the {@link ShooterResponseHolder} linking the match to its freshly calculated shooter results.
@@ -54,10 +54,11 @@ public class IpscShooterResultController {
      */
     @PostMapping(value = "/matches/{matchId}", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Calculate shooter results for match", description = "Calculate the result of "
-            + "every verified competitor with points above zero in a match: each is ranked by match points within "
+            + "every competitor with points above zero in a match: each is ranked by match points within "
             + "their firearm type and division, regardless of competitor category, with their "
-            + "percentage set relative to the group winner. Competitors who are not verified, or have no points, get "
-            + "no result. Calculating again updates the existing results and removes those of competitors who no "
+            + "percentage set relative to the group winner. Competitors with no points get "
+            + "no result, whether or not they are verified. Calculating again updates the existing results and removes "
+            + "those of competitors who no "
             + "longer qualify.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Shooter results calculated.",

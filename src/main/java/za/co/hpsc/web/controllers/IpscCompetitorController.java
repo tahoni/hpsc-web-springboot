@@ -138,8 +138,8 @@ public class IpscCompetitorController {
      */
     @PostMapping(value = "/verify", consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "Verify competitors", description = "Mark several IPSC competitors as verified, so they "
-            + "are included in shooter results. Each ID that matches a competitor is verified, and one that matches "
+    @Operation(summary = "Verify competitors", description = "Mark several IPSC competitors as verified. "
+            + "Each ID that matches a competitor is verified, and one that matches "
             + "nobody is reported in its own result without failing the others. A competitor who is already "
             + "verified is left as it is.")
     @ApiResponses(value = {
