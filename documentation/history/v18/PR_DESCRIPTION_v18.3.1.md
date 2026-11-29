@@ -31,8 +31,8 @@
   is set, meeting the 97% line and branch minimums at 98.6% line and 99.5% branch coverage
 - [x] `CHANGELOG.md`'s `[Unreleased]` section synced against the branch and renamed to `[18.3.1]`
 - [x] Every `pom.xml` version override is still above the version Spring Boot 4.2.0 manages, so none is dropped
-- [ ] Run the migrations against MySQL, with `FLYWAY_MYSQL_URL` set, and confirm `V11_17_0` applies
-- [ ] Start the application against data calculated before this release and confirm the log reports the recalculation,
+- [x] Run the migrations against MySQL, with `FLYWAY_MYSQL_URL` set, and confirm `V11_17_0` applies
+- [x] Start the application against data calculated before this release and confirm the log reports the recalculation,
   and that a shooter result's percentage is cut off rather than rounded
 
 ## 🔗 Related Documentation
