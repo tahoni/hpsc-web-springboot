@@ -46,6 +46,8 @@ evolution of architecture, features and design philosophy across all versions.
 - Unused repository methods, `NumberUtil.calculatePercentage` and `StartupRecalculationStatus.isRunning` are removed
 - Scoped as `v19.0.0` **MAJOR**: three endpoint families are renamed and one removed, each flagged **Breaking** in
   `CHANGELOG.md`
+- Versions 17.0.0 to 18.3.1 are archived, unchanged, in `documentation/archive/v17-v18/`, with their release notes and
+  pull request descriptions, leaving `documentation/history/` to start at v19.0.0
 - Improvement plan: no gap is added, leaving all 58 gaps closed and none open
 - The suite stands at 1,543 tests, three of which are skipped unless `FLYWAY_MYSQL_URL` is set
 - Project version bumped to 19.0.0 in `pom.xml` and the `@OpenAPIDefinition` annotation in `HpscWebApplication.java`

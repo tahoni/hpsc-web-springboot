@@ -28,16 +28,6 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 
 ### 🧪 [Unreleased]
 
-#### 🔄 Changed
-
-##### Documentation
-
-- **`documentation/archive/v17-v18/`:** Archives the 17.0.0 to 18.3.1 entries of `CHANGELOG.md`, `HISTORY.md` and
-  `EVOLUTION_OVERVIEW.md`, unchanged, as `CHANGELOG_v17-v18.md`, `HISTORY_v17-v18.md` and
-  `EVOLUTION_OVERVIEW_v17-v18.md`, with the changelog's link definitions, and moves those versions' release notes and
-  pull request descriptions there from `documentation/history/`, which now starts at 19.0.0. The live files keep 19.0.0
-  and point to the archive, and `README.md`, `AGENTS.md` and the `prep-version-release` skill name the new range.
-
 ---
 
 ### 🧾 [19.0.0] - 2026-11-29
@@ -151,6 +141,14 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
   become their `ShooterLogPeriod` counterparts. The `/ipsc/shooter-logs` endpoints are now
   `/ipsc/shooter-log-periods`, and the `shooterLogId` field, path variable and CSV column `ShooterLogId` are now
   `shooterLogPeriodId` and `ShooterLogPeriodId`, a breaking change for their callers.
+
+##### Documentation
+
+- **`documentation/archive/v17-v18/`:** Archives the 17.0.0 to 18.3.1 entries of `CHANGELOG.md`, `HISTORY.md` and
+  `EVOLUTION_OVERVIEW.md`, unchanged, as `CHANGELOG_v17-v18.md`, `HISTORY_v17-v18.md` and
+  `EVOLUTION_OVERVIEW_v17-v18.md`, with the changelog's link definitions, and moves those versions' release notes and
+  pull request descriptions there from `documentation/history/`, which now starts at 19.0.0. The live files keep 19.0.0
+  and point to the archive, and `README.md`, `AGENTS.md` and the `prep-version-release` skill name the new range.
 
 #### 🗑️ Removed
 

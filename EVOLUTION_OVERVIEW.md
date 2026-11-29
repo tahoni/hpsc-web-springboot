@@ -66,6 +66,11 @@ Phases 61 to 66 (versions 17.0.0 to 18.3.1) are archived, unchanged, in
   `CompetitorHelpers.getCompetitorNumberAsInteger`, `StartupRecalculationStatus.isRunning` and unused repository methods
   are removed
 
+**Documentation**
+
+- Versions 17.0.0 to 18.3.1 are archived, unchanged, in `documentation/archive/v17-v18/`, with their release notes
+  and pull request descriptions
+
 **Build & Metadata**
 
 - Improvement plan: no gap is added, leaving all 58 gaps closed and none open

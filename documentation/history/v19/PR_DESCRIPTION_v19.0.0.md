@@ -15,6 +15,8 @@
   calculated per division, and the retrieve endpoints calculate first and return `409` during the startup recalculation
 - **Removed:** `MatchResult`, its service, controller and table, `IpscConstants.SHOOTER_LOG_BEST_MATCHES` and unused
   methods
+- **Documentation:** the v17.0.0 – v18.3.1 changelog, history, evolution entries, release notes and PR descriptions
+  are archived in `documentation/archive/v17-v18/`
 
 ## 🧪 Test Plan
 

@@ -88,6 +88,8 @@ so it is a major release.
   `findMatchIdsWithoutResultForScoringCompetitor` is now `findMatchIdsWithoutResultForMatchCompetitor`.
 - **`CompetitorLog`:** Its unique constraint includes `division`.
 - **`flyway-migration-versioning.md`:** Adds `V11_18_0` to `V11_25_0` to the Current State table.
+- **`documentation/archive/v17-v18/`:** Archives the 17.0.0 to 18.3.1 changelog, history and evolution entries and
+  those versions' release notes and pull request descriptions, so `documentation/history/` starts at 19.0.0.
 - **Tests:** Renamed, removed and added with the classes they cover.
 
 ### Fixed
