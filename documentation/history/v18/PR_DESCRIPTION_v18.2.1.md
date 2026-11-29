@@ -5,6 +5,8 @@
   results use
 - Shooter results, match results and overall results now include every competitor who scored, whether or not they are
   verified, so the bulk match competitor import no longer warns about an unverified competitor
+- A migration marks every stored result for recalculation, so existing data is calculated again, including unverified
+  competitors, the next time it is requested
 - A PATCH release: no request or response field is added, removed or changed and nothing is deprecated
 - Two `pom.xml` version pins that Spring Boot 4.2.0 now manages at the same version are dropped
 
@@ -14,6 +16,7 @@
   `MatchCompetitorRepository.findAllByMatchIdInWithCompetitorAndMatch` and recalculates when a match competitor, a match
   or the log was updated at least five minutes after the oldest overall; the three result services no longer filter on
   a competitor being verified; `createMatchCompetitors` no longer adds a message for an unverified competitor
+- **Added:** `V11_16_0`, which clears `date_calculated` on `shooter_result`, `match_result` and `shooter_log_overall`
 - **Configuration:** `pom.xml` drops the `h2.version` override and the pinned `mysql-connector-j` version
 - **Tests:** overall tests cover match competitors and the threshold, result tests expect unverified competitors to be
   ranked, and message assertions check IDs and dates instead of exact wording
@@ -28,6 +31,8 @@
   is set, meeting the 97% line and branch minimums at 98.6% line and 99.5% branch coverage
 - [x] `CHANGELOG.md`'s `[Unreleased]` section synced against the branch and renamed to `[18.2.1]`
 - [x] `./mvnw dependency:list` still resolves `h2` to 2.5.252 and `mysql-connector-j` to 26.10.0
+- [ ] Run the migrations against MySQL, with `FLYWAY_MYSQL_URL` set, and confirm `V11_16_0` applies
+- [ ] Start the application against data calculated before this release and confirm the log reports the recalculation
 - [ ] Calculate a match that has an unverified competitor with points and confirm they are ranked in
   `GET /ipsc/shooter-results/matches/{matchId}` and `GET /ipsc/match-results/matches/{matchId}`
 - [ ] Calculate a shooter log's overall results with an unverified competitor in it and confirm they are ranked, and

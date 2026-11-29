@@ -14,8 +14,9 @@ left out any competitor who was not verified. An overall is now calculated strai
 competitors, using their match percentage, and is recalculated by the same five-minute update rule the other results
 use. Shooter results, match results and overall results now include every competitor who scored, whether or not they
 are verified, so the bulk match competitor import no longer warns that an unverified competitor's entry is left out.
-The release also drops two `pom.xml` version pins that Spring Boot 4.2.0 now manages at the same version. No request
-field or response field changes and nothing is added or deprecated, so it is a patch release.
+A new migration marks every stored result as not yet calculated, so existing data is calculated again the next time it
+is requested. The release also drops two `pom.xml` version pins that Spring Boot 4.2.0 now manages at the same version.
+No request field or response field changes and nothing is added to the API or deprecated, so it is a patch release.
 
 ---
 
@@ -44,6 +45,15 @@ field or response field changes and nothing is added or deprecated, so it is a p
 - `IpscMatchCompetitorServiceImpl.createMatchCompetitors` returns an empty message for an unverified competitor's row,
   as its entry is no longer left out of results
 
+### 🔄 Existing Results Marked for Recalculation
+
+- `V11_16_0__mark_results_for_recalculation.sql` clears `date_calculated` on `shooter_result`, `match_result` and
+  `shooter_log_overall`, which the services treat as out of date, so the next calculation of a match or shooter log
+  includes unverified competitors and, for an overall, reads match competitors
+- No row is deleted, so the old results are still returned until each is recalculated, and
+  `StartupRecalculationRunner` recalculates every match's shooter results and every shooter log's overall results in the
+  background when the application starts
+
 ### 📚 Documentation That Keeps Up
 
 - The Javadoc and OpenAPI text of the services and controllers, `README.md` and `ARCHITECTURE.md` describe the new
@@ -56,7 +66,8 @@ field or response field changes and nothing is added or deprecated, so it is a p
 
 ### Added
 
-Nothing is added.
+- **`V11_16_0__mark_results_for_recalculation.sql`:** Clears `date_calculated` on `shooter_result`, `match_result`
+  and `shooter_log_overall`, so each match and shooter log is calculated again the next time it is calculated.
 
 ### Changed
 
@@ -92,11 +103,14 @@ Nothing is removed.
 No endpoint, request field or response field changes, and nothing is removed. Deployments and clients can adopt the
 release without changes:
 
-1. **Expect unverified competitors in results.** A match's shooter results, match results and a log's overall results
-   now include competitors who are not verified, once each is next calculated with
-   `POST /ipsc/shooter-results/matches/{matchId}`, `POST /ipsc/match-results/matches/{matchId}` or
-   `POST /ipsc/shooter-log-overall-results/logs/{shooterLogId}`. No migration marks existing rows, so a read returns the
-   old results until then.
+1. **Let Flyway apply `V11_16_0`, then let the service start.** The migration runs at startup and clears
+   `date_calculated` on every `shooter_result`, `match_result` and `shooter_log_overall` row, and
+   `StartupRecalculationRunner` then calculates every match's shooter results and every shooter log's overall results in
+   a background thread. Startup is not delayed, but a read returns the old results until each has been recalculated; a
+   match result is recalculated by its next `POST /ipsc/match-results/matches/{matchId}`, as the runner does not cover
+   them. A calculation requested while the runner works is refused with `409 Conflict`, so a client should try again
+   shortly.
+   Unverified competitors then appear in each match's shooter results, match results and each log's overall results.
 2. **Expect overall percentages from match percentages.** An overall is now the average of a competitor's best match
    percentages from `match_competitor`, so a value can differ from before once it is next calculated.
 3. **Expect no warning for an unverified competitor.** A client that read the bulk match competitor import's `message`
@@ -108,7 +122,7 @@ release without changes:
 
 - **Files Changed:** 44 against `main` before this release's history and release notes; 369 insertions and 369
   deletions
-- **New Source Files:** 0
+- **New Source Files:** 1 (`V11_16_0__mark_results_for_recalculation.sql`)
 - **New Test Files:** 0
 - **Deleted Test Files:** 0
 - **New Dependencies:** 0
@@ -123,11 +137,13 @@ release without changes:
   that can be out of date.
 - **One staleness rule.** The overall now uses the five-minute update threshold the shooter and match results use,
   rather than comparing calculation dates, so all three decide in the same way when to recalculate.
+- **Mark, don't rewrite.** The migration only clears `date_calculated`, as `V11_15_0` did, so no ranking logic is
+  duplicated in SQL and the services recalculate each match and log with the current code.
 - **Verification does not decide who is ranked.** A competitor who scored is ranked; `isVerified` stays on the
   competitor, set through the competitor endpoints, but no longer changes a result.
-- **A PATCH.** No request or response field is added, removed or changed and nothing is deprecated, which `AGENTS.md`'s
-  Semantic Versioning rules classify as a patch; the results clients see differ only in including unverified
-  competitors.
+- **A PATCH.** No request or response field is added, removed or changed and nothing is deprecated, and the migration
+  is data-only, which `AGENTS.md`'s Semantic Versioning rules classify as a patch; the results clients see differ
+  only in including unverified competitors.
 
 ---
 
@@ -151,8 +167,8 @@ release without changes:
 - The startup recalculation runs in the background, so reads made while it works can still return old ranks, and the
   two calculation `POST`s are refused with `409 Conflict` until it finishes; stopping the application during it leaves
   the rest marked, to be recalculated on the next start.
-- Existing shooter results, match results and overalls are not marked for recalculation, so an unverified competitor
-  appears in each only once its match or log is next calculated.
+- `StartupRecalculationRunner` does not recalculate match results, so a match's results still include no unverified
+  competitor until its `POST /ipsc/match-results/matches/{matchId}` is next called.
 - `pom.xml` still overrides `tomcat.version`, `logback.version` and the Jackson BOM properties, set above Spring Boot's
   managed versions.
 
@@ -161,8 +177,8 @@ release without changes:
 ## 🔮 Future Enhancements
 
 - Drop the remaining dependency pins once Spring Boot manages versions at least as new.
-- Consider a migration that marks existing results for recalculation, so unverified competitors appear without waiting
-  for each match or log to be calculated again.
+- Consider having `StartupRecalculationRunner` recalculate match results too, so unverified competitors appear in them
+  without a request.
 - Consider a safer key than the club number for matching non-HPSC competitor rows, if re-importing them proves a
   problem.
 
@@ -177,5 +193,6 @@ release without changes:
 ## 📝 Notes
 
 Version 18.2.1 calculates a shooter log's overall results from match competitors, recalculates them by the
-five-minute update rule, includes every competitor who scored whether or not they are verified, and drops two version
-pins Spring Boot now manages. It leaves the improvement plan with all 58 gaps closed and none open.
+five-minute update rule, includes every competitor who scored whether or not they are verified, marks stored results for
+recalculation, and drops two version pins Spring Boot now manages. It leaves the improvement plan with all 58 gaps
+closed and none open.

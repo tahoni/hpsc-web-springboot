@@ -252,6 +252,12 @@ Phases 51 to 60 (versions 14.0.0 to 16.4.1) are archived, unchanged, in
   on a competitor being verified, so a result is stale only once its competitor has no points, and
   `IpscMatchCompetitorServiceImpl.createMatchCompetitors` no longer adds a message for an unverified competitor
 
+**Database**
+
+- `V11_16_0__mark_results_for_recalculation.sql` clears `date_calculated` on `shooter_result`, `match_result` and
+  `shooter_log_overall`, which the services treat as out of date, so each match and shooter log is calculated again,
+  including unverified competitors, the next time it is calculated
+
 **Configuration**
 
 - `h2.version` and the pinned `mysql-connector-j` version are removed from `pom.xml`, as Spring Boot 4.2.0 manages the

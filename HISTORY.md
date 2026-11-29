@@ -38,10 +38,14 @@ evolution of architecture, features and design philosophy across all versions.
   warning that an unverified competitor's entry is left out
 - The Javadoc and OpenAPI text, `README.md` and `ARCHITECTURE.md` describe the new behaviour, and tests stop asserting
   the exact wording of generated messages
+- `V11_16_0` clears `date_calculated` on `shooter_result`, `match_result` and `shooter_log_overall`, so the services
+  treat every stored result as out of date and calculate each match and shooter log again, including unverified
+  competitors, the next time it is calculated; the startup runner does so for shooter results and overalls
 - `pom.xml` drops the `h2.version` override and the pinned `mysql-connector-j` version, which Spring Boot 4.2.0 now
   manages at the same `2.5.252` and `26.10.0`
-- Scoped as `v18.2.1` **PATCH**: no endpoint, request field or response field is added, removed or changed, and nothing
-  is newly deprecated; the results clients see differ only in including unverified competitors
+- Scoped as `v18.2.1` **PATCH**: no endpoint, request field or response field is added, removed or changed, nothing
+  is newly deprecated and the migration is data-only; the results clients see differ only in including unverified
+  competitors
 - Improvement plan: Gap #58 is added and closed, leaving all 58 gaps closed and none open
 - The suite stands at 1,555 tests, three of which are skipped unless `FLYWAY_MYSQL_URL` is set
 - Project version bumped to 18.2.1 in `pom.xml` and the `@OpenAPIDefinition` annotation in `HpscWebApplication.java`
@@ -247,6 +251,8 @@ Milestones 51 to 60 (versions 14.0.0 to 16.4.1) are archived, unchanged, in
 - A shooter log's overall results are calculated from match competitors rather than shooter results, and recalculated
   by the same five-minute update rule as the other results
 - Shooter results, match results and overall results include unverified competitors who scored
+- A migration marks every stored result for recalculation, so existing data includes unverified competitors once
+  calculated again
 - No request or response field changes, so the release is a PATCH
 - `h2.version` and the pinned `mysql-connector-j` version are dropped, as Spring Boot 4.2.0 manages the same versions
 - Improvement plan Gap #58 is added and closed, so every tracked gap stays closed
@@ -877,6 +883,7 @@ The completed-work logs for versions 14.0.0 to 16.4.1 are archived, unchanged, i
 - Shooter results, match results and overall results include every competitor who scored, verified or not, and the bulk
   match competitor import no longer warns about an unverified competitor
 - The Javadoc and OpenAPI text, `README.md` and `ARCHITECTURE.md` describe the new behaviour
+- `V11_16_0` marks every stored shooter result, match result and shooter log overall result for recalculation
 - `h2.version` and the pinned `mysql-connector-j` version are removed from `pom.xml`, as the parent manages the same
   versions
 - Improvement plan: Gap #58 is added and closed, leaving all 58 gaps closed and none open
