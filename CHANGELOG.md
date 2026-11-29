@@ -35,6 +35,15 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 
 ### 🧾 [18.2.1] - 2026-11-29
 
+#### ➕ Added
+
+##### Database
+
+- Migration `V11_16_0__mark_results_for_recalculation.sql` clears `date_calculated` on `shooter_result`,
+  `match_result` and `shooter_log_overall`, so each match and shooter log is calculated again, now including unverified
+  competitors and calculating overalls from match competitors, the next time it is calculated, instead of its old
+  results being returned as up to date
+
 #### 🔄 Changed
 
 ##### Services
