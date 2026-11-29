@@ -169,11 +169,11 @@ Nothing is fixed.
 
 - A bulk competitor row without a club number always creates a competitor, so re-importing a file of such rows, as
   every row for a home club other than HPSC's is, creates them again.
-- A match or shooter log period that cannot be recalculated at startup keeps its old results, with a warning in the log,
-  until it is recalculated by a later start or a calculation request.
+- A match or shooter log period that cannot be recalculated at startup keeps its old results, with a warning in the
+  log, until its results are next retrieved or calculated, which recalculates them, or a later start does.
 - The startup recalculation runs in the background, so the calculation `POST`s and the result `GET`s are refused with
-  `409 Conflict` until it finishes; stopping the application during it leaves the rest marked, to be recalculated on
-  the next start.
+  `409 Conflict` until it finishes; stopping the application during it leaves the rest marked, to be recalculated when
+  they are next retrieved or calculated, or on the next start.
 - `pom.xml` still overrides `tomcat.version`, `logback.version` and the Jackson BOM properties, set above Spring Boot's
   managed versions.
 
