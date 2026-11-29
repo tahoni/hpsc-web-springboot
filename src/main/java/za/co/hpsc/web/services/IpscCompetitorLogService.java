@@ -15,13 +15,15 @@ import java.util.List;
 public interface IpscCompetitorLogService {
     /**
      * Calculates the overall results for one shooter log period, creating or updating a
-     * {@link za.co.hpsc.web.domain.CompetitorLog} for each competitor in each division they scored in, in one of the
+     * {@link za.co.hpsc.web.domain.CompetitorLog} for each competitor in each division they shot in, in one of the
      * log's matches.
      *
      * <p>
      * The overall is calculated from the {@link za.co.hpsc.web.domain.MatchCompetitor}s of the log's matches, not from
-     * their competitor results, so no match's competitor results are calculated or need to be up to date. Only competitors
-     * whose points are above zero in a match are included, whether or not they are verified; the overall of one who no
+     * their competitor results, so no match's competitor results are calculated or need to be up to date. Competitors
+     * are included whether or not they are verified. A match in which a competitor's points are none, or zero, has no
+     * percentage and does not count towards their average in the division, and one who scored in none of their matches
+     * in a division did not take part in it, so gets no overall for it. The overall of one who no
      * longer has a match in the log is removed. Every match must be scheduled within the log's start and end dates,
      * both inclusive. That is checked again here, since a match can be rescheduled after it was added to the log, and
      * nothing is calculated or changed if one is outside them. A competitor's overall percentage in a division is

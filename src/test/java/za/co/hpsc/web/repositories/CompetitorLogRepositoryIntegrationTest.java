@@ -217,6 +217,7 @@ class CompetitorLogRepositoryIntegrationTest {
         // John scored in the missing log's first match but has no overall in it, and the other logs lack nobody
         assertTrue(found.contains(missing.getId()));
         assertFalse(found.contains(covered.getId()));
+        // A competitor without points takes no part in the log, so it is not found for them
         assertFalse(found.contains(unscored.getId()));
         assertEquals(1, found.stream().filter(missing.getId()::equals).count());
     }

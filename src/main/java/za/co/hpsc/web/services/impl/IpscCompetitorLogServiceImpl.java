@@ -79,15 +79,16 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
             List<MatchCompetitor> matchCompetitors =
                     matchCompetitorRepository.findAllByMatchIdInWithCompetitorAndMatch(matchIds);
             for (MatchCompetitor matchCompetitor : matchCompetitors) {
-                // Competitors who scored are included, whether or not they are verified
-                if (!hasPoints(matchCompetitor)) {
-                    continue;
-                }
+                // Competitors are included whether or not they are verified. A match without points has no
+                // percentage, so it is kept with the competitor's others in the division, but does not count
                 resultsByCompetitorDivision
                         .computeIfAbsent(new CompetitorDivision(matchCompetitor.getCompetitor().getId(),
                                 matchCompetitor.getDivision()), key -> new ArrayList<>())
                         .add(matchCompetitor);
             }
+            // A competitor who scored in none of their matches in a division did not take part in it, so has no
+            // competitor log for it
+            resultsByCompetitorDivision.values().removeIf(results -> results.stream().noneMatch(this::hasPoints));
         }
 
         // Competitor logs already calculated, found by their competitor and division, so calculating again updates
@@ -265,6 +266,17 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
     }
 
     /**
+     * The percentage a match competitor counts for: their own, or none if they did not score, as their points are none
+     * or zero.
+     *
+     * @param matchCompetitor the match competitor.
+     * @return the percentage; {@code null} if they did not score, or scored but have no percentage recorded.
+     */
+    @Nullable private BigDecimal percentageOf(MatchCompetitor matchCompetitor) {
+        return hasPoints(matchCompetitor) ? matchCompetitor.getPercentage() : null;
+    }
+
+    /**
      * Picks the results that count towards a competitor's overall: their
      * highest percentages across the matches of a shooter log period, or all of them if they have fewer. How many count is
      * the log's best matches count, or the number of matches in the log if it has none. Equal percentages are taken
@@ -283,8 +295,8 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
         int limit = (shooterLogPeriod.getBestMatchesCount() == null) ? matchesOf(shooterLogPeriod).size()
                 : shooterLogPeriod.getBestMatchesCount();
         return results.stream()
-                .filter(result -> result.getPercentage() != null)
-                .sorted(Comparator.comparing(MatchCompetitor::getPercentage, Comparator.reverseOrder())
+                .filter(result -> percentageOf(result) != null)
+                .sorted(Comparator.comparing(this::percentageOf, Comparator.reverseOrder())
                         .thenComparing(result -> result.getMatch().getScheduledDate(), Comparator.reverseOrder())
                         .thenComparing(MatchCompetitor::getId))
                 .limit(limit)
@@ -322,7 +334,7 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
         if (bestResults.isEmpty()) {
             return null;
         }
-        BigDecimal sum = bestResults.stream().map(MatchCompetitor::getPercentage)
+        BigDecimal sum = bestResults.stream().map(this::percentageOf)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         return sum.divide(BigDecimal.valueOf(bestResults.size()), IpscConstants.PERCENTAGE_SCALE,
                 RoundingMode.DOWN);
@@ -332,7 +344,8 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
      * Ranks a group of overall results by overall percentage, highest first, setting each one's rank. Competitors on an
      * equal percentage share a rank and the next rank is skipped, so percentages of 90, 90 and 80 rank 1, 1 and 3. An
      * overall without a percentage is not ranked, for the same reason {@link #averagePercentage} tolerates a missing
-     * percentage: it can only come from a row whose match competitors have no percentage.
+     * percentage: it can only come from a row whose match competitors have no percentage, or who did not score in any of
+     * them.
      *
      * @param group the overall results to rank, which are in the same division, whatever their competitor category.
      */

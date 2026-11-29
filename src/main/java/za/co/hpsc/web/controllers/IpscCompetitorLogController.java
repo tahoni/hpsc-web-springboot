@@ -44,7 +44,7 @@ public class IpscCompetitorLogController {
 
     /**
      * Calculates the overall results for one shooter log period, creating or updating one for each of its
-     * competitors who scored.
+     * competitors in each division they scored in.
      *
      * @param shooterLogPeriodId the identifier of the shooter log period to calculate overall results for.
      * @return the {@link CompetitorLogResponseHolder} linking the shooter log period to its freshly calculated overall

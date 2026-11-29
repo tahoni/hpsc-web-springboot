@@ -308,6 +308,78 @@ class IpscCompetitorLogServiceTest {
     }
 
     @Test
+    void testCalculateCompetitorLog_whenCompetitorHasNoPointsInAnyMatchOfADivision_thenSavesNoRowForIt()
+            throws NonFatalException {
+        // Arrange: one competitor scored, and two did not, one with zero points and one with none
+        IpscMatch match = match(10L, 1);
+        ShooterLogPeriod shooterLogPeriod = shooterLogPeriod(1L, match);
+        Competitor scorer = competitor(5L);
+        Competitor zero = competitor(6L);
+        Competitor none = competitor(7L);
+        MatchCompetitor zeroResult = competitorResult(101L, match, zero, "0", Division.OPEN);
+        zeroResult.setPoints(BigDecimal.ZERO);
+        MatchCompetitor noneResult = competitorResult(102L, match, none, null, Division.OPEN);
+        noneResult.setPoints(null);
+        stubLog(shooterLogPeriod, List.of(competitorResult(100L, match, scorer, "80", Division.OPEN), zeroResult,
+                noneResult), List.of());
+
+        // Act
+        ipscCompetitorLogService.calculateCompetitorLog(1L);
+
+        // Assert
+        List<CompetitorLog> saved = savedOverallResults();
+        assertEquals(1, saved.size());
+        assertEquals(scorer, saved.getFirst().getCompetitor());
+        assertEquals(1, saved.getFirst().getRankInLog());
+    }
+
+    @Test
+    void testCalculateCompetitorLog_whenCompetitorHasNoPointsInOneMatchOfADivision_thenThatMatchHasNoPercentageAndDoesNotCount()
+            throws NonFatalException {
+        // Arrange: no best matches count, so every match counts, one of them without points
+        IpscMatch first = match(10L, 1);
+        IpscMatch second = match(11L, 2);
+        ShooterLogPeriod shooterLogPeriod = shooterLogPeriod(1L, first, second);
+        shooterLogPeriod.setBestMatchesCount(null);
+        Competitor competitor = competitor(5L);
+        MatchCompetitor missed = competitorResult(101L, second, competitor, null, Division.OPEN);
+        missed.setPoints(null);
+        stubLog(shooterLogPeriod, List.of(competitorResult(100L, first, competitor, "80", Division.OPEN), missed),
+                List.of());
+
+        // Act
+        ipscCompetitorLogService.calculateCompetitorLog(1L);
+
+        // Assert: the competitor scored in the division, so has a row, averaged over the match they scored in
+        CompetitorLog saved = savedOverallResults().getFirst();
+        assertEquals(new BigDecimal("80.00"), saved.getPercentageInLog());
+        assertEquals(1, saved.getRankInLog());
+        assertEquals(List.of(first), saved.getMatches());
+    }
+
+    @Test
+    void testCalculateCompetitorLog_whenCompetitorOnlyScoredInOneOfTwoDivisions_thenSavesOnlyThatDivisionsRow()
+            throws NonFatalException {
+        // Arrange
+        IpscMatch first = match(10L, 1);
+        IpscMatch second = match(11L, 2);
+        ShooterLogPeriod shooterLogPeriod = shooterLogPeriod(1L, first, second);
+        Competitor competitor = competitor(5L);
+        MatchCompetitor unscored = competitorResult(101L, second, competitor, null, Division.PRODUCTION);
+        unscored.setPoints(null);
+        stubLog(shooterLogPeriod, List.of(competitorResult(100L, first, competitor, "80", Division.OPEN), unscored),
+                List.of());
+
+        // Act
+        ipscCompetitorLogService.calculateCompetitorLog(1L);
+
+        // Assert
+        List<CompetitorLog> saved = savedOverallResults();
+        assertEquals(1, saved.size());
+        assertEquals(Division.OPEN, saved.getFirst().getDivision());
+    }
+
+    @Test
     void testCalculateCompetitorLog_whenCompetitorHasSeveralMoreMatchesThanCount_thenDropsEveryWorstOne()
             throws NonFatalException {
         // Arrange: three more matches than count, the worst three scattered through the log, on 10, 20 and 30, and the

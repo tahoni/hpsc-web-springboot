@@ -65,6 +65,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
   One whose points are none, or zero, is saved with no percentage and no rank, and does not count towards the
   group winner or the ranking. A result whose rank no longer fits whether its competitor scored is recalculated, and
   one is deleted only when its match competitor is no longer in the match.
+- **`IpscCompetitorLogServiceImpl`:** A match in which a competitor's points are none, or zero, has no percentage and
+  does not count towards their average in the division. A competitor who scored in none of their matches in a division
+  gets no competitor log for it.
 - **`CompetitorResultRepository`:** `findMatchIdsWithoutResultForScoringCompetitor` is now
   `findMatchIdsWithoutResultForMatchCompetitor`, and no longer requires points above zero, so the startup recalculation
   also adds the missing results of competitors without points.
