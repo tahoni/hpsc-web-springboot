@@ -28,7 +28,7 @@ import za.co.hpsc.web.models.ipsc.shooterlog.response.ShooterLogBulkResponseHold
 import za.co.hpsc.web.models.ipsc.shooterlog.response.ShooterLogRow;
 import za.co.hpsc.web.models.ipsc.shooterlog.response.ShooterLogResponse;
 import za.co.hpsc.web.repositories.IpscMatchRepository;
-import za.co.hpsc.web.repositories.ShooterLogOverallRepository;
+import za.co.hpsc.web.repositories.CompetitorLogRepository;
 import za.co.hpsc.web.repositories.ShooterLogRepository;
 import za.co.hpsc.web.services.IpscShooterLogService;
 import za.co.hpsc.web.services.TransactionService;
@@ -49,16 +49,16 @@ import static za.co.hpsc.web.utils.StringUtil.hasText;
 @Service
 public class IpscShooterLogServiceImpl implements IpscShooterLogService {
     private final ShooterLogRepository shooterLogRepository;
-    private final ShooterLogOverallRepository shooterLogOverallRepository;
+    private final CompetitorLogRepository competitorLogRepository;
     private final IpscMatchRepository ipscMatchRepository;
     private final TransactionService transactionService;
 
     public IpscShooterLogServiceImpl(ShooterLogRepository shooterLogRepository,
-                                     ShooterLogOverallRepository shooterLogOverallRepository,
+                                     CompetitorLogRepository competitorLogRepository,
                                      IpscMatchRepository ipscMatchRepository,
                                      TransactionService transactionService) {
         this.shooterLogRepository = shooterLogRepository;
-        this.shooterLogOverallRepository = shooterLogOverallRepository;
+        this.competitorLogRepository = competitorLogRepository;
         this.ipscMatchRepository = ipscMatchRepository;
         this.transactionService = transactionService;
     }
@@ -169,7 +169,7 @@ public class IpscShooterLogServiceImpl implements IpscShooterLogService {
     public void deleteShooterLog(Long shooterLogId) {
         ShooterLog shooterLog = findShooterLogOrThrow(shooterLogId);
 
-        if (shooterLogOverallRepository.existsByShooterLogId(shooterLogId)) {
+        if (competitorLogRepository.existsByShooterLogId(shooterLogId)) {
             throw new ValidationException("Shooter log with ID " + shooterLogId
                     + " cannot be deleted: it has overall results.");
         }

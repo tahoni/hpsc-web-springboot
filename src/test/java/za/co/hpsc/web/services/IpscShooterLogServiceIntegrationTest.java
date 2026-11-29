@@ -9,7 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import za.co.hpsc.web.domain.Competitor;
 import za.co.hpsc.web.domain.IpscMatch;
 import za.co.hpsc.web.domain.ShooterLog;
-import za.co.hpsc.web.domain.ShooterLogOverall;
+import za.co.hpsc.web.domain.CompetitorLog;
 import za.co.hpsc.web.enums.CompetitorCategory;
 import za.co.hpsc.web.enums.Division;
 import za.co.hpsc.web.exceptions.FatalException;
@@ -22,7 +22,7 @@ import za.co.hpsc.web.models.ipsc.shooterlog.response.ShooterLogBulkResponseHold
 import za.co.hpsc.web.models.ipsc.shooterlog.response.ShooterLogResponse;
 import za.co.hpsc.web.repositories.CompetitorRepository;
 import za.co.hpsc.web.repositories.IpscMatchRepository;
-import za.co.hpsc.web.repositories.ShooterLogOverallRepository;
+import za.co.hpsc.web.repositories.CompetitorLogRepository;
 import za.co.hpsc.web.repositories.ShooterLogRepository;
 
 import java.time.LocalDate;
@@ -53,7 +53,7 @@ class IpscShooterLogServiceIntegrationTest {
     private ShooterLogRepository shooterLogRepository;
 
     @Autowired
-    private ShooterLogOverallRepository shooterLogOverallRepository;
+    private CompetitorLogRepository competitorLogRepository;
 
     // createShooterLog()
     @Test
@@ -112,7 +112,7 @@ class IpscShooterLogServiceIntegrationTest {
     void testDeleteShooterLog_whenLogHasOverallResults_thenThrowsValidationExceptionAndKeepsTheLog() {
         // Arrange
         ShooterLog shooterLog = createShooterLog();
-        createShooterLogOverall(shooterLog, createCompetitor("HPSC-SL-001"));
+        createCompetitorLog(shooterLog, createCompetitor("HPSC-SL-001"));
 
         // Act & Assert
         assertThrows(ValidationException.class, () -> ipscShooterLogService.deleteShooterLog(shooterLog.getId()));
@@ -557,12 +557,12 @@ class IpscShooterLogServiceIntegrationTest {
         return shooterLogRepository.saveAndFlush(shooterLog);
     }
 
-    private void createShooterLogOverall(ShooterLog shooterLog, Competitor competitor) {
-        ShooterLogOverall overall = new ShooterLogOverall();
+    private void createCompetitorLog(ShooterLog shooterLog, Competitor competitor) {
+        CompetitorLog overall = new CompetitorLog();
         overall.setShooterLog(shooterLog);
         overall.setCompetitor(competitor);
         overall.setCompetitorCategory(CompetitorCategory.NONE);
         overall.setDivision(Division.OPEN);
-        shooterLogOverallRepository.saveAndFlush(overall);
+        competitorLogRepository.saveAndFlush(overall);
     }
 }

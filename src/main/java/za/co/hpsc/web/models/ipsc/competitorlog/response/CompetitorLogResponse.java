@@ -1,4 +1,4 @@
-package za.co.hpsc.web.models.ipsc.shooterlogoverall.response;
+package za.co.hpsc.web.models.ipsc.competitorlog.response;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -7,7 +7,7 @@ import lombok.Setter;
 import za.co.hpsc.web.constants.IpscConstants;
 import za.co.hpsc.web.domain.Competitor;
 import za.co.hpsc.web.domain.IpscMatch;
-import za.co.hpsc.web.domain.ShooterLogOverall;
+import za.co.hpsc.web.domain.CompetitorLog;
 import za.co.hpsc.web.enums.CompetitorCategory;
 import za.co.hpsc.web.enums.Division;
 import za.co.hpsc.web.utils.NumberUtil;
@@ -19,22 +19,22 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * A persisted shooter log overall, as returned by {@code IpscShooterLogOverallController}.
+ * A persisted competitor log, as returned by {@code IpscCompetitorLogController}.
  *
  * <p>
- * Built from a {@link ShooterLogOverall} via {@link #ShooterLogOverallResponse(ShooterLogOverall)}.
+ * Built from a {@link CompetitorLog} via {@link #CompetitorLogResponse(CompetitorLog)}.
  * </p>
  *
- * @see za.co.hpsc.web.controllers.IpscShooterLogOverallController
+ * @see za.co.hpsc.web.controllers.IpscCompetitorLogController
  * @since 16.1.0
  */
 @Getter
 @Setter
 @AllArgsConstructor
 @NoArgsConstructor
-public class ShooterLogOverallResponse {
-    /** The shooter log overall's own identifier. */
-    private Long shooterLogOverallId;
+public class CompetitorLogResponse {
+    /** The competitor log's own identifier. */
+    private Long competitorLogId;
     /** The identifier of the shooter log the overall belongs to. */
     private Long shooterLogId;
     /** The identifier of the competitor the overall is for. */
@@ -69,19 +69,19 @@ public class ShooterLogOverallResponse {
     private LocalDateTime dateCalculated;
 
     /**
-     * Creates a response from a persisted shooter log overall.
+     * Creates a response from a persisted competitor log.
      *
-     * @param shooterLogOverall the overall to convert. Must not be null and must have its shooter log and
+     * @param competitorLog the overall to convert. Must not be null and must have its shooter log and
      *                          competitor set. Those lazily loaded associations, and its matches, are read here, so
      *                          call this while the persistence session is still open, or after fetch-joining them.
      * @since 16.1.0
      */
-    public ShooterLogOverallResponse(ShooterLogOverall shooterLogOverall) {
-        this.shooterLogOverallId = shooterLogOverall.getId();
-        this.shooterLogId = shooterLogOverall.getShooterLog().getId();
-        this.competitorId = shooterLogOverall.getCompetitor().getId();
+    public CompetitorLogResponse(CompetitorLog competitorLog) {
+        this.competitorLogId = competitorLog.getId();
+        this.shooterLogId = competitorLog.getShooterLog().getId();
+        this.competitorId = competitorLog.getCompetitor().getId();
 
-        Competitor competitor = shooterLogOverall.getCompetitor();
+        Competitor competitor = competitorLog.getCompetitor();
         // A set keeps each name once, in order, when the nickname matches the first name or is absent
         Set<String> uniqueNames = new LinkedHashSet<>();
         uniqueNames.add(competitor.getFirstName() + " " + competitor.getLastName());
@@ -91,16 +91,16 @@ public class ShooterLogOverallResponse {
         this.competitorNames = new ArrayList<>(uniqueNames);
         this.competitorNumber = competitor.getCompetitorNumber();
 
-        this.competitorCategory = shooterLogOverall.getCompetitorCategory();
-        this.division = shooterLogOverall.getDivision();
+        this.competitorCategory = competitorLog.getCompetitorCategory();
+        this.division = competitorLog.getDivision();
 
-        this.rankInLog = shooterLogOverall.getRankInLog();
+        this.rankInLog = competitorLog.getRankInLog();
         // Formatted for display only; an overall with no percentage yet stays null rather than reading 0.00
-        this.percentageInLog = (shooterLogOverall.getPercentageInLog() == null) ? null
-                : NumberUtil.formatBigDecimal(shooterLogOverall.getPercentageInLog(),
+        this.percentageInLog = (competitorLog.getPercentageInLog() == null) ? null
+                : NumberUtil.formatBigDecimal(competitorLog.getPercentageInLog(),
                 IpscConstants.PERCENTAGE_SCALE);
-        this.matchIds = (shooterLogOverall.getMatches() == null) ? new ArrayList<>()
-                : shooterLogOverall.getMatches().stream().map(IpscMatch::getId).toList();
-        this.dateCalculated = shooterLogOverall.getDateCalculated();
+        this.matchIds = (competitorLog.getMatches() == null) ? new ArrayList<>()
+                : competitorLog.getMatches().stream().map(IpscMatch::getId).toList();
+        this.dateCalculated = competitorLog.getDateCalculated();
     }
 }

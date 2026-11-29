@@ -18,13 +18,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import za.co.hpsc.web.constants.IpscConstants;
 import za.co.hpsc.web.exceptions.NonFatalException;
 import za.co.hpsc.web.models.ControllerResponse;
-import za.co.hpsc.web.models.ipsc.shooterlogoverall.response.ShooterLogOverallResponseHolder;
-import za.co.hpsc.web.services.IpscShooterLogOverallService;
+import za.co.hpsc.web.models.ipsc.competitorlog.response.CompetitorLogResponseHolder;
+import za.co.hpsc.web.services.IpscCompetitorLogService;
 
 import java.util.List;
 
 /**
- * Controller responsible for handling IPSC shooter log overall API endpoints.
+ * Controller responsible for handling IPSC competitor log API endpoints.
  *
  * <p>
  * Provides endpoints for calculating each competitor's overall standing in a shooter log, and for retrieving them for
@@ -34,13 +34,13 @@ import java.util.List;
  * @since 16.1.0
  */
 @Controller
-@RequestMapping("/ipsc/shooter-log-overall-results")
-@Tag(name = "IPSC Shooter Log Overall Results", description = "IPSC Shooter Log Overall Results API")
-public class IpscShooterLogOverallController {
-    private final IpscShooterLogOverallService ipscShooterLogOverallService;
+@RequestMapping("/ipsc/competitor-log-results")
+@Tag(name = "IPSC Competitor Log Results", description = "IPSC Competitor Log Results API")
+public class IpscCompetitorLogController {
+    private final IpscCompetitorLogService ipscCompetitorLogService;
 
-    public IpscShooterLogOverallController(IpscShooterLogOverallService ipscShooterLogOverallService) {
-        this.ipscShooterLogOverallService = ipscShooterLogOverallService;
+    public IpscCompetitorLogController(IpscCompetitorLogService ipscCompetitorLogService) {
+        this.ipscCompetitorLogService = ipscCompetitorLogService;
     }
 
     /**
@@ -48,7 +48,7 @@ public class IpscShooterLogOverallController {
      * competitors who scored.
      *
      * @param shooterLogId the identifier of the shooter log to calculate overall results for.
-     * @return the {@link ShooterLogOverallResponseHolder} linking the shooter log to its freshly calculated overall
+     * @return the {@link CompetitorLogResponseHolder} linking the shooter log to its freshly calculated overall
      * results.
      * @throws NonFatalException if no shooter log with {@code shooterLogId} exists, or the application is still
      *                           recalculating results after it started.
@@ -64,9 +64,9 @@ public class IpscShooterLogOverallController {
             + "dates, which is checked again as a match can be rescheduled after it was added. Calculating again "
             + "updates the existing overall results and removes those of competitors who no longer qualify.")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Shooter log overall results calculated.",
+            @ApiResponse(responseCode = "200", description = "Competitor log results calculated.",
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ShooterLogOverallResponseHolder.class))),
+                            schema = @Schema(implementation = CompetitorLogResponseHolder.class))),
             @ApiResponse(responseCode = "400", description = "A match the log covers is scheduled outside the log's "
                     + "dates.",
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
@@ -79,17 +79,17 @@ public class IpscShooterLogOverallController {
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = ControllerResponse.class)))
     })
-    ResponseEntity<ShooterLogOverallResponseHolder> createShooterLogOverallResults(
+    ResponseEntity<CompetitorLogResponseHolder> createCompetitorLogResults(
             @Parameter(description = "Identifier of the shooter log to calculate overall results for.")
             @PathVariable Long shooterLogId) throws NonFatalException {
-        return ResponseEntity.ok(ipscShooterLogOverallService.calculateShooterLogOverall(shooterLogId));
+        return ResponseEntity.ok(ipscCompetitorLogService.calculateCompetitorLog(shooterLogId));
     }
 
     /**
      * Retrieves the overall results for one shooter log.
      *
      * @param shooterLogId the identifier of the shooter log to retrieve overall results for.
-     * @return the {@link ShooterLogOverallResponseHolder} linking the shooter log to its overall results.
+     * @return the {@link CompetitorLogResponseHolder} linking the shooter log to its overall results.
      * @throws NonFatalException if no shooter log with {@code shooterLogId} exists.
      * @since 16.1.0
      */
@@ -97,36 +97,36 @@ public class IpscShooterLogOverallController {
     @Operation(summary = "Get overall results for shooter log", description = "Retrieve every competitor's "
             + "overall standing in a shooter log.")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Shooter log overall results retrieved.",
+            @ApiResponse(responseCode = "200", description = "Competitor log results retrieved.",
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ShooterLogOverallResponseHolder.class))),
+                            schema = @Schema(implementation = CompetitorLogResponseHolder.class))),
             @ApiResponse(responseCode = "404", description = "No shooter log with this ID could be found.",
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = ControllerResponse.class)))
     })
-    ResponseEntity<ShooterLogOverallResponseHolder> getShooterLogOverallResults(
+    ResponseEntity<CompetitorLogResponseHolder> getCompetitorLogResults(
             @Parameter(description = "Identifier of the shooter log to retrieve overall results for.")
             @PathVariable Long shooterLogId) throws NonFatalException {
-        return ResponseEntity.ok(ipscShooterLogOverallService.getShooterLogOverallResults(shooterLogId));
+        return ResponseEntity.ok(ipscCompetitorLogService.getCompetitorLogResults(shooterLogId));
     }
 
     /**
      * Retrieves the overall results for every shooter log.
      *
-     * @return one {@link ShooterLogOverallResponseHolder} per shooter log, earliest start date first, including
+     * @return one {@link CompetitorLogResponseHolder} per shooter log, earliest start date first, including
      * those without overall results.
      * @since 16.1.0
      */
     @GetMapping(value = "", produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "Get all shooter log overall results", description = "Retrieve every competitor's "
+    @Operation(summary = "Get all competitor log results", description = "Retrieve every competitor's "
             + "overall standing in every shooter log.")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Shooter log overall results retrieved.",
+            @ApiResponse(responseCode = "200", description = "Competitor log results retrieved.",
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             array = @ArraySchema(schema = @Schema(
-                                    implementation = ShooterLogOverallResponseHolder.class))))
+                                    implementation = CompetitorLogResponseHolder.class))))
     })
-    ResponseEntity<List<ShooterLogOverallResponseHolder>> getAllShooterLogOverallResults() {
-        return ResponseEntity.ok(ipscShooterLogOverallService.getAllShooterLogOverallResults());
+    ResponseEntity<List<CompetitorLogResponseHolder>> getAllCompetitorLogResults() {
+        return ResponseEntity.ok(ipscCompetitorLogService.getAllCompetitorLogResults());
     }
 }

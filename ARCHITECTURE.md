@@ -91,7 +91,7 @@ Practical Shooting Club (HPSC) Spring Boot backend.
 │   │   │   │   ├───shared/              # Comstock-scoring shared fields (extended by the match competitor requests)
 │   │   │   │   ├───shooterlog/request/  # IPSC shooter log request DTOs
 │   │   │   │   ├───shooterlog/response/ # IPSC shooter log response DTOs
-│   │   │   │   ├───shooterlogoverall/response/ # IPSC shooter log overall response DTOs
+│   │   │   │   ├───competitorlog/response/ # IPSC competitor log response DTOs
 │   │   │   │   └───competitorresult/response/ # IPSC competitor result response DTOs
 │   │   │   └───(root)          # Top-level request/response wrapper models
 │   │   ├───repositories/       # Spring Data JPA interfaces, one per entity
@@ -125,14 +125,14 @@ Practical Shooting Club (HPSC) Spring Boot backend.
 The HPSC Website Backend is a pure REST API server (no frontend) that manages practical shooting club operations. Core
 responsibilities:
 
-| Domain                         | Description                                                                                                                                                                                                                                                                                                                         |
-|--------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **Award Ceremonies**           | Award data and ceremony grouping, processed from CSV                                                                                                                                                                                                                                                                                |
-| **Image Gallery**              | Image metadata processing from CSV                                                                                                                                                                                                                                                                                                  |
-| **IPSC Competitors & Matches** | Full CRUD for competitor and match records, plus bulk CSV import for both, via `IpscCompetitorController`/`IpscMatchController`; a match cannot be rescheduled outside the dates of a shooter log that covers it, and one already outside them reports it in its `messages` when read or edited                                     |
-| **IPSC Match Competitors**     | Full CRUD for a competitor's entry in a match, plus bulk CSV import, via `IpscMatchCompetitorController`                                                                                                                                                                                                                            |
-| **IPSC Competitor Results**    | Calculation of a match's ranked results per firearm type and division, any category, for competitors with points, and reading them, via `IpscCompetitorResultController`                                                                                                                                                            |
-| **Shooter Logs**               | Full CRUD for shooter logs (a date range, the matches it covers and an optional best matches count) via `IpscShooterLogController`, and calculation of each competitor's overall rank and percentage per division, any category, from the log's matches' match competitors, and reading them, via `IpscShooterLogOverallController` |
+| Domain                         | Description                                                                                                                                                                                                                                                                                                                     |
+|--------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Award Ceremonies**           | Award data and ceremony grouping, processed from CSV                                                                                                                                                                                                                                                                            |
+| **Image Gallery**              | Image metadata processing from CSV                                                                                                                                                                                                                                                                                              |
+| **IPSC Competitors & Matches** | Full CRUD for competitor and match records, plus bulk CSV import for both, via `IpscCompetitorController`/`IpscMatchController`; a match cannot be rescheduled outside the dates of a shooter log that covers it, and one already outside them reports it in its `messages` when read or edited                                 |
+| **IPSC Match Competitors**     | Full CRUD for a competitor's entry in a match, plus bulk CSV import, via `IpscMatchCompetitorController`                                                                                                                                                                                                                        |
+| **IPSC Competitor Results**    | Calculation of a match's ranked results per firearm type and division, any category, for competitors with points, and reading them, via `IpscCompetitorResultController`                                                                                                                                                        |
+| **Shooter Logs**               | Full CRUD for shooter logs (a date range, the matches it covers and an optional best matches count) via `IpscShooterLogController`, and calculation of each competitor's overall rank and percentage per division, any category, from the log's matches' match competitors, and reading them, via `IpscCompetitorLogController` |
 
 The application follows a strict **N-Tier Layered Architecture** with unidirectional dependencies:
 
@@ -156,16 +156,16 @@ Layer notes below).
 
 Handles incoming HTTP requests. Does not contain business logic.
 
-| Controller                        | Mapping                             | Responsibility                                   |
-|-----------------------------------|-------------------------------------|--------------------------------------------------|
-| `AwardController`                 | `/awards`                           | Award CSV processing                             |
-| `ImageController`                 | `/images`                           | Image CSV processing                             |
-| `IpscCompetitorController`        | `/ipsc/competitors`                 | IPSC competitor CRUD + bulk CSV import           |
-| `IpscMatchController`             | `/ipsc/matches`                     | IPSC match CRUD + bulk CSV import                |
-| `IpscMatchCompetitorController`   | `/ipsc/match-competitors`           | IPSC match competitor CRUD + bulk CSV import     |
-| `IpscShooterLogController`        | `/ipsc/shooter-logs`                | IPSC shooter log CRUD + bulk CSV import          |
-| `IpscCompetitorResultController`  | `/ipsc/competitor-results`          | IPSC competitor result calculation and reading   |
-| `IpscShooterLogOverallController` | `/ipsc/shooter-log-overall-results` | IPSC shooter log overall calculation and reading |
+| Controller                       | Mapping                        | Responsibility                                 |
+|----------------------------------|--------------------------------|------------------------------------------------|
+| `AwardController`                | `/awards`                      | Award CSV processing                           |
+| `ImageController`                | `/images`                      | Image CSV processing                           |
+| `IpscCompetitorController`       | `/ipsc/competitors`            | IPSC competitor CRUD + bulk CSV import         |
+| `IpscMatchController`            | `/ipsc/matches`                | IPSC match CRUD + bulk CSV import              |
+| `IpscMatchCompetitorController`  | `/ipsc/match-competitors`      | IPSC match competitor CRUD + bulk CSV import   |
+| `IpscShooterLogController`       | `/ipsc/shooter-logs`           | IPSC shooter log CRUD + bulk CSV import        |
+| `IpscCompetitorResultController` | `/ipsc/competitor-results`     | IPSC competitor result calculation and reading |
+| `IpscCompetitorLogController`    | `/ipsc/competitor-log-results` | IPSC competitor log calculation and reading    |
 
 All controllers:
 
@@ -183,19 +183,19 @@ All controllers:
 
 Contains all business logic.
 
-| Interface                      | Implementation                     | Role                                                                                                                                                                                                                                                 |
-|--------------------------------|------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `AwardService`                 | `AwardServiceImpl`                 | Award CSV processing (deliberately stateless — see below)                                                                                                                                                                                            |
-| `ImageService`                 | `ImageServiceImpl`                 | Image CSV processing (deliberately stateless — see below)                                                                                                                                                                                            |
-| `IpscMatchService`             | `IpscMatchServiceImpl`             | IPSC match CRUD + bulk CSV import                                                                                                                                                                                                                    |
-| `IpscCompetitorService`        | `IpscCompetitorServiceImpl`        | IPSC competitor CRUD + bulk CSV import                                                                                                                                                                                                               |
-| `IpscMatchCompetitorService`   | `IpscMatchCompetitorServiceImpl`   | IPSC match competitor CRUD + bulk CSV import                                                                                                                                                                                                         |
-| `IpscShooterLogService`        | `IpscShooterLogServiceImpl`        | IPSC shooter log CRUD + bulk CSV import, with the matches a log covers set by ID                                                                                                                                                                     |
-| `IpscCompetitorResultService`  | `IpscCompetitorResultServiceImpl`  | Calculates a match's competitor results (rank and percentage) for competitors with points, and reads them                                                                                                                                            |
-| `IpscShooterLogOverallService` | `IpscShooterLogOverallServiceImpl` | Calculates a shooter log's overall results (rank and percentage) for competitors with points from its matches' match competitors, recording the best matches each was calculated from, refusing a log with a match outside its dates, and reads them |
-| `IpscEntityCompetitorService`  | `IpscEntityCompetitorServiceImpl`  | Looks up a persisted competitor from the loosely-specified identity in imported data                                                                                                                                                                 |
-| `IpscEntityClubService`        | `IpscEntityClubServiceImpl`        | Resolves clubs by code, abbreviation or name; null-safe comparisons of clubs                                                                                                                                                                         |
-| `TransactionService`           | `TransactionServiceImpl`           | Commits competitor/match/match competitor/shooter log/competitor result/shooter log overall result writes, each in its own transaction                                                                                                               |
+| Interface                     | Implementation                    | Role                                                                                                                                                                                                                                                 |
+|-------------------------------|-----------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `AwardService`                | `AwardServiceImpl`                | Award CSV processing (deliberately stateless — see below)                                                                                                                                                                                            |
+| `ImageService`                | `ImageServiceImpl`                | Image CSV processing (deliberately stateless — see below)                                                                                                                                                                                            |
+| `IpscMatchService`            | `IpscMatchServiceImpl`            | IPSC match CRUD + bulk CSV import                                                                                                                                                                                                                    |
+| `IpscCompetitorService`       | `IpscCompetitorServiceImpl`       | IPSC competitor CRUD + bulk CSV import                                                                                                                                                                                                               |
+| `IpscMatchCompetitorService`  | `IpscMatchCompetitorServiceImpl`  | IPSC match competitor CRUD + bulk CSV import                                                                                                                                                                                                         |
+| `IpscShooterLogService`       | `IpscShooterLogServiceImpl`       | IPSC shooter log CRUD + bulk CSV import, with the matches a log covers set by ID                                                                                                                                                                     |
+| `IpscCompetitorResultService` | `IpscCompetitorResultServiceImpl` | Calculates a match's competitor results (rank and percentage) for competitors with points, and reads them                                                                                                                                            |
+| `IpscCompetitorLogService`    | `IpscCompetitorLogServiceImpl`    | Calculates a shooter log's overall results (rank and percentage) for competitors with points from its matches' match competitors, recording the best matches each was calculated from, refusing a log with a match outside its dates, and reads them |
+| `IpscEntityCompetitorService` | `IpscEntityCompetitorServiceImpl` | Looks up a persisted competitor from the loosely-specified identity in imported data                                                                                                                                                                 |
+| `IpscEntityClubService`       | `IpscEntityClubServiceImpl`       | Resolves clubs by code, abbreviation or name; null-safe comparisons of clubs                                                                                                                                                                         |
+| `TransactionService`          | `TransactionServiceImpl`          | Commits competitor/match/match competitor/shooter log/competitor result/competitor log result writes, each in its own transaction                                                                                                                    |
 
 > `AwardService.createAwards()`/`ImageService.createImages()` are stateless by design, not an unfinished persistence
 > layer: each parses CSV into response records only, with no repository write — a preview/validation transform
@@ -224,19 +224,19 @@ Contains all business logic.
 
 The JPA entities map to database tables:
 
-| Entity              | Table                 | Key Relationships                                                                                          |
-|---------------------|-----------------------|------------------------------------------------------------------------------------------------------------|
-| `Club`              | `club`                | No outgoing references; targeted by `Competitor` and `IpscMatch` below                                     |
-| `Competitor`        | `competitor`          | Many-to-one → `Club` (home club, optional)                                                                 |
-| `IpscMatch`         | `ipsc_match`          | Many-to-one → `Club`                                                                                       |
-| `MatchCompetitor`   | `match_competitor`    | Many-to-one → `Competitor`, `IpscMatch`                                                                    |
-| `ShooterLog`        | `shooter_log`         | Many-to-many → `IpscMatch` (through `shooter_log_match`)                                                   |
-| `ShooterLogOverall` | `shooter_log_overall` | Many-to-one → `ShooterLog`, `Competitor`; many-to-many → `IpscMatch` (through `shooter_log_overall_match`) |
-| `CompetitorResult`  | `competitor_result`   | Many-to-one → `IpscMatch`, `Competitor`, `MatchCompetitor`                                                 |
+| Entity             | Table               | Key Relationships                                                                                     |
+|--------------------|---------------------|-------------------------------------------------------------------------------------------------------|
+| `Club`             | `club`              | No outgoing references; targeted by `Competitor` and `IpscMatch` below                                |
+| `Competitor`       | `competitor`        | Many-to-one → `Club` (home club, optional)                                                            |
+| `IpscMatch`        | `ipsc_match`        | Many-to-one → `Club`                                                                                  |
+| `MatchCompetitor`  | `match_competitor`  | Many-to-one → `Competitor`, `IpscMatch`                                                               |
+| `ShooterLog`       | `shooter_log`       | Many-to-many → `IpscMatch` (through `shooter_log_match`)                                              |
+| `CompetitorLog`    | `competitor_log`    | Many-to-one → `ShooterLog`, `Competitor`; many-to-many → `IpscMatch` (through `competitor_log_match`) |
+| `CompetitorResult` | `competitor_result` | Many-to-one → `IpscMatch`, `Competitor`, `MatchCompetitor`                                            |
 
 A relationship's owning (child) side declares a `@ManyToOne`/`@JoinColumn`, except `ShooterLog.matches` and
-`ShooterLogOverall.matches`, which are `@ManyToMany` links kept in the `shooter_log_match` and
-`shooter_log_overall_match` join tables; all are `FetchType.LAZY` — the queries that build responses load what they
+`CompetitorLog.matches`, which are `@ManyToMany` links kept in the `shooter_log_match` and
+`competitor_log_match` join tables; all are `FetchType.LAZY` — the queries that build responses load what they
 need with `left join fetch` (see Repositories below). Every relationship is unidirectional, with no back-referencing
 collection and no cascade, so a record still referenced by results or shooter logs is refused on delete rather than
 cascaded (see the note above).
@@ -297,13 +297,13 @@ results, consumed by `IpscCompetitorResultController`.
 
 `ShooterLogRequest`, `ShooterLogPatchRequest` and `ShooterLogResponse` — a shooter log's date range and the
 matches it covers, consumed by `IpscShooterLogController`; `ShooterLogResponse` also identifies the log in
-`IpscShooterLogOverallController`.
+`IpscCompetitorLogController`.
 
-#### `models/ipsc/shooterlogoverall/response/`
+#### `models/ipsc/competitorlog/response/`
 
-`ShooterLogOverallResponse` and `ShooterLogOverallResponseHolder` — a shooter log linked to its
+`CompetitorLogResponse` and `CompetitorLogResponseHolder` — a shooter log linked to its
 overall results, each listing the identifiers of the matches it was calculated from as `matchIds`, consumed by
-`IpscShooterLogOverallController`.
+`IpscCompetitorLogController`.
 
 ---
 
@@ -432,7 +432,7 @@ Client uploads CSV (Content-Type: text/plain)
 ← JSON response
 ```
 
-A competitor's `isVerified` flag does not affect competitor results or shooter log overall results.
+A competitor's `isVerified` flag does not affect competitor results or competitor log results.
 Verification is deliberately never defaulted: a row without an `IsVerified` value is stored with it unset, and so is a
 competitor created through the single-competitor endpoint without one. Such a competitor can be marked verified through `PUT` or `PATCH /ipsc/competitors/{competitorId}`, or, for many at once, through
 `POST /ipsc/competitors/verify`, which takes a list of competitor IDs, verifies each one that exists in a single

@@ -1,4 +1,4 @@
-package za.co.hpsc.web.models.ipsc.shooterlogoverall.response;
+package za.co.hpsc.web.models.ipsc.competitorlog.response;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 import za.co.hpsc.web.domain.Competitor;
 import za.co.hpsc.web.domain.IpscMatch;
 import za.co.hpsc.web.domain.ShooterLog;
-import za.co.hpsc.web.domain.ShooterLogOverall;
+import za.co.hpsc.web.domain.CompetitorLog;
 import za.co.hpsc.web.enums.CompetitorCategory;
 import za.co.hpsc.web.enums.Division;
 
@@ -16,17 +16,17 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class ShooterLogOverallResponseTest {
+class CompetitorLogResponseTest {
 
-    // ShooterLogOverallResponse(ShooterLogOverall)
+    // CompetitorLogResponse(CompetitorLog)
     @Test
     void testConstructor_whenOverallHasMatches_thenListsTheirIdsInOrder() {
         // Arrange
-        ShooterLogOverall overall = overall();
+        CompetitorLog overall = overall();
         overall.setMatches(List.of(match(12L), match(10L), match(11L)));
 
         // Act
-        ShooterLogOverallResponse response = new ShooterLogOverallResponse(overall);
+        CompetitorLogResponse response = new CompetitorLogResponse(overall);
 
         // Assert
         assertEquals(List.of(12L, 10L, 11L), response.getMatchIds());
@@ -35,11 +35,11 @@ class ShooterLogOverallResponseTest {
     @Test
     void testConstructor_whenOverallHasNoMatches_thenMatchIdsIsEmpty() {
         // Arrange
-        ShooterLogOverall overall = overall();
+        CompetitorLog overall = overall();
         overall.setMatches(new ArrayList<>());
 
         // Act
-        ShooterLogOverallResponse response = new ShooterLogOverallResponse(overall);
+        CompetitorLogResponse response = new CompetitorLogResponse(overall);
 
         // Assert
         assertTrue(response.getMatchIds().isEmpty());
@@ -48,11 +48,11 @@ class ShooterLogOverallResponseTest {
     @Test
     void testConstructor_whenOverallsMatchesWereNotSet_thenMatchIdsIsEmpty() {
         // Arrange
-        ShooterLogOverall overall = overall();
+        CompetitorLog overall = overall();
         overall.setMatches(null);
 
         // Act
-        ShooterLogOverallResponse response = new ShooterLogOverallResponse(overall);
+        CompetitorLogResponse response = new CompetitorLogResponse(overall);
 
         // Assert
         assertTrue(response.getMatchIds().isEmpty());
@@ -61,14 +61,14 @@ class ShooterLogOverallResponseTest {
     @Test
     void testConstructor_whenOverallHasMatches_thenOtherFieldsAreStillMapped() {
         // Arrange
-        ShooterLogOverall overall = overall();
+        CompetitorLog overall = overall();
         overall.setMatches(List.of(match(10L)));
 
         // Act
-        ShooterLogOverallResponse response = new ShooterLogOverallResponse(overall);
+        CompetitorLogResponse response = new CompetitorLogResponse(overall);
 
         // Assert
-        assertEquals(50L, response.getShooterLogOverallId());
+        assertEquals(50L, response.getCompetitorLogId());
         assertEquals(1L, response.getShooterLogId());
         assertEquals(5L, response.getCompetitorId());
         assertEquals(Division.OPEN, response.getDivision());
@@ -78,7 +78,7 @@ class ShooterLogOverallResponseTest {
     @Test
     void testSerialisation_whenResponseHasMatchIds_thenMatchIdsIsAJsonArrayOfIds() {
         // Arrange
-        ShooterLogOverallResponse response = new ShooterLogOverallResponse(overall());
+        CompetitorLogResponse response = new CompetitorLogResponse(overall());
         response.setMatchIds(List.of(10L, 11L));
 
         // Act
@@ -99,7 +99,7 @@ class ShooterLogOverallResponseTest {
         return match;
     }
 
-    private ShooterLogOverall overall() {
+    private CompetitorLog overall() {
         ShooterLog shooterLog = new ShooterLog();
         shooterLog.setId(1L);
         Competitor competitor = new Competitor();
@@ -107,7 +107,7 @@ class ShooterLogOverallResponseTest {
         competitor.setFirstName("Jane");
         competitor.setLastName("Doe");
 
-        ShooterLogOverall overall = new ShooterLogOverall();
+        CompetitorLog overall = new CompetitorLog();
         overall.setId(50L);
         overall.setShooterLog(shooterLog);
         overall.setCompetitor(competitor);

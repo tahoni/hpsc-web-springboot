@@ -25,7 +25,7 @@ import za.co.hpsc.web.repositories.ClubRepository;
 import za.co.hpsc.web.repositories.CompetitorRepository;
 import za.co.hpsc.web.repositories.IpscMatchRepository;
 import za.co.hpsc.web.repositories.MatchCompetitorRepository;
-import za.co.hpsc.web.repositories.ShooterLogOverallRepository;
+import za.co.hpsc.web.repositories.CompetitorLogRepository;
 import za.co.hpsc.web.repositories.ShooterLogRepository;
 import za.co.hpsc.web.repositories.CompetitorResultRepository;
 import za.co.hpsc.web.services.impl.IpscEntityClubServiceImpl;
@@ -68,7 +68,7 @@ public class IpscMatchCompetitorServiceTest {
     @BeforeEach
     void setUp() {
         TransactionService transactionService = new TransactionServiceImpl(competitorRepository,
-                ipscMatchRepository, matchCompetitorRepository, mock(CompetitorResultRepository.class), mock(ShooterLogOverallRepository.class), mock(ShooterLogRepository.class), transactionManager);
+                ipscMatchRepository, matchCompetitorRepository, mock(CompetitorResultRepository.class), mock(CompetitorLogRepository.class), mock(ShooterLogRepository.class), transactionManager);
         ipscMatchCompetitorService = new IpscMatchCompetitorServiceImpl(matchCompetitorRepository,
                 new MatchCompetitorMapper(competitorRepository, ipscMatchRepository, ipscEntityCompetitorService),
                 new MatchCompetitorRowMapper(),

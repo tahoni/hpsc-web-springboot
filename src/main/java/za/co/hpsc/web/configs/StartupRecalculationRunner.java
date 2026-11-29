@@ -6,9 +6,9 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
-import za.co.hpsc.web.repositories.ShooterLogOverallRepository;
+import za.co.hpsc.web.repositories.CompetitorLogRepository;
 import za.co.hpsc.web.repositories.CompetitorResultRepository;
-import za.co.hpsc.web.services.IpscShooterLogOverallService;
+import za.co.hpsc.web.services.IpscCompetitorLogService;
 import za.co.hpsc.web.services.IpscCompetitorResultService;
 
 import java.util.Collection;
@@ -21,14 +21,14 @@ import java.util.TreeSet;
  * or that lack a row for a competitor who scored.
  * Such a row was never calculated, or was marked for recalculation by a migration, such as {@code V11_15_0},
  * {@code V11_16_0} or {@code V11_17_0}, after the way results are ranked changed; the competitor result and
- * shooter log overall services treat it as out of date, so calculating ranks it again. A competitor who scored but
+ * competitor log services treat it as out of date, so calculating ranks it again. A competitor who scored but
  * has no row at all, such as one who was not included before, has nothing to mark, so a match or shooter log with one
  * is recalculated as well.
  *
  * <p>
  * It runs in the background so a large database does not delay startup: the application serves requests while it
  * works, and a match or shooter log still returns its old results until it has been recalculated. A request to
- * calculate competitor results or shooter log overall results is refused with a
+ * calculate competitor results or competitor log results is refused with a
  * {@link za.co.hpsc.web.exceptions.RecalculationInProgressException} while it runs, as set out by
  * {@link StartupRecalculationStatus}, so two calculations never write the same results at once. It does not run
  * under the {@code test} profile, whose in-memory database is empty at startup and whose tests call the services
@@ -48,20 +48,20 @@ import java.util.TreeSet;
 @Profile("!test")
 public class StartupRecalculationRunner implements ApplicationRunner {
     private final CompetitorResultRepository competitorResultRepository;
-    private final ShooterLogOverallRepository shooterLogOverallRepository;
+    private final CompetitorLogRepository competitorLogRepository;
     private final IpscCompetitorResultService ipscCompetitorResultService;
-    private final IpscShooterLogOverallService ipscShooterLogOverallService;
+    private final IpscCompetitorLogService ipscCompetitorLogService;
     private final StartupRecalculationStatus startupRecalculationStatus;
 
     public StartupRecalculationRunner(CompetitorResultRepository competitorResultRepository,
-                                      ShooterLogOverallRepository shooterLogOverallRepository,
+                                      CompetitorLogRepository competitorLogRepository,
                                       IpscCompetitorResultService ipscCompetitorResultService,
-                                      IpscShooterLogOverallService ipscShooterLogOverallService,
+                                      IpscCompetitorLogService ipscCompetitorLogService,
                                       StartupRecalculationStatus startupRecalculationStatus) {
         this.competitorResultRepository = competitorResultRepository;
-        this.shooterLogOverallRepository = shooterLogOverallRepository;
+        this.competitorLogRepository = competitorLogRepository;
         this.ipscCompetitorResultService = ipscCompetitorResultService;
-        this.ipscShooterLogOverallService = ipscShooterLogOverallService;
+        this.ipscCompetitorLogService = ipscCompetitorLogService;
         this.startupRecalculationStatus = startupRecalculationStatus;
     }
 
@@ -93,7 +93,7 @@ public class StartupRecalculationRunner implements ApplicationRunner {
         try {
             recalculateUncalculated();
         } catch (RuntimeException e) {
-            log.warn("Could not recalculate the competitor results and shooter log overall results: {}",
+            log.warn("Could not recalculate the competitor results and competitor log results: {}",
                     e.getMessage());
         }
     }
@@ -108,8 +108,8 @@ public class StartupRecalculationRunner implements ApplicationRunner {
     private void recalculateUncalculated() {
         List<Long> competitorResultMatchIds = combine(competitorResultRepository.findMatchIdsWithoutDateCalculated(),
                 competitorResultRepository.findMatchIdsWithoutResultForScoringCompetitor());
-        List<Long> shooterLogIds = combine(shooterLogOverallRepository.findShooterLogIdsWithoutDateCalculated(),
-                shooterLogOverallRepository.findShooterLogIdsWithoutOverallForScoringCompetitor());
+        List<Long> shooterLogIds = combine(competitorLogRepository.findShooterLogIdsWithoutDateCalculated(),
+                competitorLogRepository.findShooterLogIdsWithoutCompetitorLogForScoringCompetitor());
         if (competitorResultMatchIds.isEmpty() && shooterLogIds.isEmpty()) {
             return;
         }
@@ -125,7 +125,7 @@ public class StartupRecalculationRunner implements ApplicationRunner {
         }
         for (Long shooterLogId : shooterLogIds) {
             try {
-                ipscShooterLogOverallService.calculateShooterLogOverall(shooterLogId);
+                ipscCompetitorLogService.calculateCompetitorLog(shooterLogId);
             } catch (RuntimeException e) {
                 log.warn("Could not recalculate the overall results of shooter log {}: {}", shooterLogId,
                         e.getMessage());

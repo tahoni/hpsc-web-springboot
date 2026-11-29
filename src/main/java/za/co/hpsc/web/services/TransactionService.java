@@ -4,7 +4,7 @@ import za.co.hpsc.web.domain.Competitor;
 import za.co.hpsc.web.domain.IpscMatch;
 import za.co.hpsc.web.domain.MatchCompetitor;
 import za.co.hpsc.web.domain.ShooterLog;
-import za.co.hpsc.web.domain.ShooterLogOverall;
+import za.co.hpsc.web.domain.CompetitorLog;
 import za.co.hpsc.web.domain.CompetitorResult;
 
 import java.util.List;
@@ -137,7 +137,7 @@ public interface TransactionService {
     List<CompetitorResult> replaceCompetitorResults(List<CompetitorResult> toSave, List<CompetitorResult> toDelete);
 
     /**
-     * Saves some shooter log overall results and deletes others in one transaction, flushing before it commits so a
+     * Saves some competitor log results and deletes others in one transaction, flushing before it commits so a
      * constraint violation surfaces from this call rather than at commit.
      *
      * @param toSave   the overall results to save; a new one is created when its ID is {@code null}. Must not be null.
@@ -148,6 +148,6 @@ public interface TransactionService {
      *                                                                  and competitor.
      * @since 16.1.0
      */
-    List<ShooterLogOverall> replaceShooterLogOverallResults(List<ShooterLogOverall> toSave,
-                                                      List<ShooterLogOverall> toDelete);
+    List<CompetitorLog> replaceCompetitorLogResults(List<CompetitorLog> toSave,
+                                                      List<CompetitorLog> toDelete);
 }

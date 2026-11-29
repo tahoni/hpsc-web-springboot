@@ -9,12 +9,12 @@ import za.co.hpsc.web.domain.Competitor;
 import za.co.hpsc.web.domain.IpscMatch;
 import za.co.hpsc.web.domain.MatchCompetitor;
 import za.co.hpsc.web.domain.ShooterLog;
-import za.co.hpsc.web.domain.ShooterLogOverall;
+import za.co.hpsc.web.domain.CompetitorLog;
 import za.co.hpsc.web.domain.CompetitorResult;
 import za.co.hpsc.web.repositories.CompetitorRepository;
 import za.co.hpsc.web.repositories.IpscMatchRepository;
 import za.co.hpsc.web.repositories.MatchCompetitorRepository;
-import za.co.hpsc.web.repositories.ShooterLogOverallRepository;
+import za.co.hpsc.web.repositories.CompetitorLogRepository;
 import za.co.hpsc.web.repositories.ShooterLogRepository;
 import za.co.hpsc.web.repositories.CompetitorResultRepository;
 import za.co.hpsc.web.services.TransactionService;
@@ -27,21 +27,21 @@ public class TransactionServiceImpl implements TransactionService {
     private final IpscMatchRepository ipscMatchRepository;
     private final MatchCompetitorRepository matchCompetitorRepository;
     private final CompetitorResultRepository competitorResultRepository;
-    private final ShooterLogOverallRepository shooterLogOverallRepository;
+    private final CompetitorLogRepository competitorLogRepository;
     private final ShooterLogRepository shooterLogRepository;
     private final TransactionTemplate transactionTemplate;
 
     public TransactionServiceImpl(CompetitorRepository competitorRepository, IpscMatchRepository ipscMatchRepository,
                                   MatchCompetitorRepository matchCompetitorRepository,
                                   CompetitorResultRepository competitorResultRepository,
-                                  ShooterLogOverallRepository shooterLogOverallRepository,
+                                  CompetitorLogRepository competitorLogRepository,
                                   ShooterLogRepository shooterLogRepository,
                                   PlatformTransactionManager transactionManager) {
         this.competitorRepository = competitorRepository;
         this.ipscMatchRepository = ipscMatchRepository;
         this.matchCompetitorRepository = matchCompetitorRepository;
         this.competitorResultRepository = competitorResultRepository;
-        this.shooterLogOverallRepository = shooterLogOverallRepository;
+        this.competitorLogRepository = competitorLogRepository;
         this.shooterLogRepository = shooterLogRepository;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
     }
@@ -128,16 +128,16 @@ public class TransactionServiceImpl implements TransactionService {
     }
 
     @Override
-    public List<ShooterLogOverall> replaceShooterLogOverallResults(List<ShooterLogOverall> toSave,
-                                                             List<ShooterLogOverall> toDelete) {
+    public List<CompetitorLog> replaceCompetitorLogResults(List<CompetitorLog> toSave,
+                                                             List<CompetitorLog> toDelete) {
         // Deleted and saved in one transaction and flushed inside it, so a constraint violation surfaces
         // from this call as a DataIntegrityViolationException the caller can handle.
         return transactionTemplate.execute(status -> {
-            shooterLogOverallRepository.deleteAll(toDelete);
-            List<ShooterLogOverall> saved = toSave.stream()
-                    .map(shooterLogOverallRepository::save)
+            competitorLogRepository.deleteAll(toDelete);
+            List<CompetitorLog> saved = toSave.stream()
+                    .map(competitorLogRepository::save)
                     .toList();
-            shooterLogOverallRepository.flush();
+            competitorLogRepository.flush();
             return saved;
         });
     }

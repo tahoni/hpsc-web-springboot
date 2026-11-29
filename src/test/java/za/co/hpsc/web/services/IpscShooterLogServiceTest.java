@@ -17,7 +17,7 @@ import za.co.hpsc.web.models.ipsc.shooterlog.response.ShooterLogBulkResponse;
 import za.co.hpsc.web.models.ipsc.shooterlog.response.ShooterLogBulkResponseHolder;
 import za.co.hpsc.web.models.ipsc.shooterlog.response.ShooterLogResponse;
 import za.co.hpsc.web.repositories.IpscMatchRepository;
-import za.co.hpsc.web.repositories.ShooterLogOverallRepository;
+import za.co.hpsc.web.repositories.CompetitorLogRepository;
 import za.co.hpsc.web.repositories.ShooterLogRepository;
 import za.co.hpsc.web.services.impl.IpscShooterLogServiceImpl;
 
@@ -42,7 +42,7 @@ class IpscShooterLogServiceTest {
     private ShooterLogRepository shooterLogRepository;
 
     @Mock
-    private ShooterLogOverallRepository shooterLogOverallRepository;
+    private CompetitorLogRepository competitorLogRepository;
 
     @Mock
     private IpscMatchRepository ipscMatchRepository;
@@ -54,7 +54,7 @@ class IpscShooterLogServiceTest {
 
     @BeforeEach
     void setUp() {
-        ipscShooterLogService = new IpscShooterLogServiceImpl(shooterLogRepository, shooterLogOverallRepository,
+        ipscShooterLogService = new IpscShooterLogServiceImpl(shooterLogRepository, competitorLogRepository,
                 ipscMatchRepository, transactionService);
     }
 
@@ -169,7 +169,7 @@ class IpscShooterLogServiceTest {
     void testDeleteShooterLog_whenLogHasOverallResults_thenThrowsValidationException() {
         // Arrange
         when(shooterLogRepository.findByIdWithMatches(1L)).thenReturn(Optional.of(shooterLog(1L)));
-        when(shooterLogOverallRepository.existsByShooterLogId(1L)).thenReturn(true);
+        when(competitorLogRepository.existsByShooterLogId(1L)).thenReturn(true);
 
         // Act & Assert
         assertThrows(ValidationException.class, () -> ipscShooterLogService.deleteShooterLog(1L));
@@ -181,7 +181,7 @@ class IpscShooterLogServiceTest {
         // Arrange
         ShooterLog shooterLog = shooterLog(1L);
         when(shooterLogRepository.findByIdWithMatches(1L)).thenReturn(Optional.of(shooterLog));
-        when(shooterLogOverallRepository.existsByShooterLogId(1L)).thenReturn(false);
+        when(competitorLogRepository.existsByShooterLogId(1L)).thenReturn(false);
 
         // Act
         assertDoesNotThrow(() -> ipscShooterLogService.deleteShooterLog(1L));
@@ -195,7 +195,7 @@ class IpscShooterLogServiceTest {
         // Arrange
         ShooterLog shooterLog = shooterLog(1L);
         when(shooterLogRepository.findByIdWithMatches(1L)).thenReturn(Optional.of(shooterLog));
-        when(shooterLogOverallRepository.existsByShooterLogId(1L)).thenReturn(false);
+        when(competitorLogRepository.existsByShooterLogId(1L)).thenReturn(false);
         doThrow(new DataIntegrityViolationException("FK violation")).when(transactionService)
                 .deleteShooterLog(shooterLog);
 

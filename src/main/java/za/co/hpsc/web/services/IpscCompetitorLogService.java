@@ -1,21 +1,21 @@
 package za.co.hpsc.web.services;
 
 import za.co.hpsc.web.exceptions.NonFatalException;
-import za.co.hpsc.web.models.ipsc.shooterlogoverall.response.ShooterLogOverallResponseHolder;
+import za.co.hpsc.web.models.ipsc.competitorlog.response.CompetitorLogResponseHolder;
 
 import java.util.List;
 
 /**
- * The {@code IpscShooterLogOverallService} interface provides access to shooter log overall results: each
+ * The {@code IpscCompetitorLogService} interface provides access to competitor log results: each
  * competitor's overall standing across the matches of a shooter log, calculated from their match competitors' match
  * percentages and read back by shooter log.
  *
  * @since 16.1.0
  */
-public interface IpscShooterLogOverallService {
+public interface IpscCompetitorLogService {
     /**
      * Calculates the overall results for one shooter log, creating or updating a
-     * {@link za.co.hpsc.web.domain.ShooterLogOverall} for each competitor who scored in one of the log's matches.
+     * {@link za.co.hpsc.web.domain.CompetitorLog} for each competitor who scored in one of the log's matches.
      *
      * <p>
      * The overall is calculated from the {@link za.co.hpsc.web.domain.MatchCompetitor}s of the log's matches, not from
@@ -57,7 +57,7 @@ public interface IpscShooterLogOverallService {
      *                                                                   results after it started.
      * @since 16.1.0
      */
-    ShooterLogOverallResponseHolder calculateShooterLogOverall(Long shooterLogId) throws NonFatalException;
+    CompetitorLogResponseHolder calculateCompetitorLog(Long shooterLogId) throws NonFatalException;
 
     /**
      * Retrieves the overall results for one shooter log.
@@ -69,7 +69,7 @@ public interface IpscShooterLogOverallService {
      * @throws NonFatalException if no shooter log with {@code shooterLogId} exists.
      * @since 16.1.0
      */
-    ShooterLogOverallResponseHolder getShooterLogOverallResults(Long shooterLogId) throws NonFatalException;
+    CompetitorLogResponseHolder getCompetitorLogResults(Long shooterLogId) throws NonFatalException;
 
     /**
      * Retrieves the overall results for every shooter log.
@@ -78,5 +78,5 @@ public interface IpscShooterLogOverallService {
      * overall results, which are empty for a log none has been calculated for; empty if there are no shooter logs.
      * @since 16.1.0
      */
-    List<ShooterLogOverallResponseHolder> getAllShooterLogOverallResults();
+    List<CompetitorLogResponseHolder> getAllCompetitorLogResults();
 }

@@ -12,7 +12,7 @@ import java.util.List;
 
 /**
  * The {@code IpscShooterLogService} interface provides CRUD access to shooter logs: a date range and the matches it
- * covers, whose overall results are calculated by {@link IpscShooterLogOverallService}.
+ * covers, whose overall results are calculated by {@link IpscCompetitorLogService}.
  *
  * @since 16.1.0
  */

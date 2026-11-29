@@ -40,7 +40,7 @@ Practical Shooting Club platform. It currently provides RESTful APIs for:
   included
 - **IPSC Shooter Logs**: CRUD for a shooter log: a date range, the matches it covers, set by match ID, and an optional number of best matches that count towards an overall, plus bulk
   CSV import, replace and update that report each failed row and still save the rest
-- **IPSC Shooter Log Overall Results**: Calculation of each competitor's overall rank and percentage within their
+- **IPSC Competitor Log Results**: Calculation of each competitor's overall rank and percentage within their
   division, whatever their competitor category, across the matches of a shooter log, and reading the results. Only
   competitors with points above zero are included, and a calculation is refused if a match falls outside the log's dates
 
@@ -53,7 +53,7 @@ existing competitors at once, post their IDs to `POST /ipsc/competitors/verify`:
 verified, and one that matches nobody is reported in its own result without failing the others.
 
 The match competitor and match bulk CSV imports never verify anyone. An entry for an unverified competitor is imported
-and included in competitor results and shooter log overall results like any other.
+and included in competitor results and competitor log results like any other.
 
 The application emphasises structured data processing and validation, with MySQL-backed persistence via Spring Data JPA
 and Hibernate.

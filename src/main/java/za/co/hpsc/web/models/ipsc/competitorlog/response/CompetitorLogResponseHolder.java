@@ -1,4 +1,4 @@
-package za.co.hpsc.web.models.ipsc.shooterlogoverall.response;
+package za.co.hpsc.web.models.ipsc.competitorlog.response;
 
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
@@ -11,21 +11,21 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A container class linking one shooter log with the {@link ShooterLogOverallResponse}s of all the competitors
+ * A container class linking one shooter log with the {@link CompetitorLogResponse}s of all the competitors
  * in it.
  *
- * @see za.co.hpsc.web.controllers.IpscShooterLogOverallController
+ * @see za.co.hpsc.web.controllers.IpscCompetitorLogController
  * @since 16.1.0
  */
 @Getter
 @Setter
 @AllArgsConstructor
 @NoArgsConstructor
-public class ShooterLogOverallResponseHolder {
+public class CompetitorLogResponseHolder {
     /** The shooter log the overall results belong to. */
     @NotNull
     private ShooterLogResponse shooterLog;
     /** The overall results of the competitors in the shooter log; empty if none has been calculated. */
     @NotNull
-    private List<ShooterLogOverallResponse> shooterLogOverallResults = new ArrayList<>();
+    private List<CompetitorLogResponse> competitorLogResults = new ArrayList<>();
 }

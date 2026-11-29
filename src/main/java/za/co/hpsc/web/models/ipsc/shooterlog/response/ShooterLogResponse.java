@@ -13,9 +13,9 @@ import java.util.List;
 
 /**
  * A persisted shooter log, as returned by {@code IpscShooterLogController}'s CRUD endpoints and by
- * {@code IpscShooterLogOverallController}, which links it to its overall results.
+ * {@code IpscCompetitorLogController}, which links it to its overall results.
  *
- * @see za.co.hpsc.web.models.ipsc.shooterlogoverall.response.ShooterLogOverallResponseHolder
+ * @see za.co.hpsc.web.models.ipsc.competitorlog.response.CompetitorLogResponseHolder
  * @since 16.1.0
  */
 @Getter

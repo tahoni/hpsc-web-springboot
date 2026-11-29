@@ -30,7 +30,7 @@ import za.co.hpsc.web.models.ipsc.competitor.response.CompetitorVerifyResponse;
 import za.co.hpsc.web.models.ipsc.competitor.response.CompetitorVerifyResponseHolder;
 import za.co.hpsc.web.repositories.CompetitorRepository;
 import za.co.hpsc.web.repositories.MatchCompetitorRepository;
-import za.co.hpsc.web.repositories.ShooterLogOverallRepository;
+import za.co.hpsc.web.repositories.CompetitorLogRepository;
 import za.co.hpsc.web.services.IpscCompetitorService;
 import za.co.hpsc.web.services.TransactionService;
 
@@ -51,19 +51,19 @@ import static za.co.hpsc.web.utils.StringUtil.toProperCase;
 public class IpscCompetitorServiceImpl implements IpscCompetitorService {
     private final CompetitorRepository competitorRepository;
     private final MatchCompetitorRepository matchCompetitorRepository;
-    private final ShooterLogOverallRepository shooterLogOverallRepository;
+    private final CompetitorLogRepository competitorLogRepository;
 
     private final CompetitorMapper competitorMapper;
     private final TransactionService transactionService;
 
     public IpscCompetitorServiceImpl(CompetitorRepository competitorRepository,
                                      MatchCompetitorRepository matchCompetitorRepository,
-                                     ShooterLogOverallRepository shooterLogOverallRepository,
+                                     CompetitorLogRepository competitorLogRepository,
                                      CompetitorMapper competitorMapper,
                                      TransactionService transactionService) {
         this.competitorRepository = competitorRepository;
         this.matchCompetitorRepository = matchCompetitorRepository;
-        this.shooterLogOverallRepository = shooterLogOverallRepository;
+        this.competitorLogRepository = competitorLogRepository;
         this.competitorMapper = competitorMapper;
         this.transactionService = transactionService;
     }
@@ -226,7 +226,7 @@ public class IpscCompetitorServiceImpl implements IpscCompetitorService {
             throw new ValidationException("Competitor with ID " + competitorId
                     + " cannot be deleted: they have recorded match results.");
         }
-        if (shooterLogOverallRepository.existsByCompetitorId(competitorId)) {
+        if (competitorLogRepository.existsByCompetitorId(competitorId)) {
             throw new ValidationException("Competitor with ID " + competitorId
                     + " cannot be deleted: they have shooter logs.");
         }

@@ -19,9 +19,9 @@ import java.util.List;
 @Data
 @NoArgsConstructor
 @Entity
-@Table(name = "shooter_log_overall",
+@Table(name = "competitor_log",
         uniqueConstraints = @UniqueConstraint(columnNames = {"shooter_log_id", "competitor_id"}))
-public class ShooterLogOverall {
+public class CompetitorLog {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -56,8 +56,8 @@ public class ShooterLogOverall {
      * The matches used to calculate this overall, being the best matches in the shooter log's matches.
      */
     @ManyToMany(fetch = FetchType.LAZY)
-    @JoinTable(name = "shooter_log_overall_match",
-            joinColumns = @JoinColumn(name = "shooter_log_overall_id"),
+    @JoinTable(name = "competitor_log_match",
+            joinColumns = @JoinColumn(name = "competitor_log_id"),
             inverseJoinColumns = @JoinColumn(name = "match_id"))
     @EqualsAndHashCode.Exclude
     @ToString.Exclude

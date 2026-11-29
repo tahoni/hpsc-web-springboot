@@ -66,6 +66,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 - Migration `V11_21_0__truncate_competitor_result_and_rename_keys.sql` deletes every row of `competitor_result`, so each
   match's competitor results are calculated again, and renames its foreign keys and unique key, and their indexes, from
   `fk_sr_` and `uk_sr_` to `fk_cr_` and `uk_cr_`.
+- Migration `V11_22_0__rename_shooter_log_overall_to_competitor_log.sql` renames `shooter_log_overall` to
+  `competitor_log` and `shooter_log_overall_match` to `competitor_log_match`, the join table's
+  `shooter_log_overall_id` column to `competitor_log_id`, and the foreign keys, unique key and index named after the
+  old names.
 
 ##### Renamed
 
@@ -74,6 +78,12 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
   `ShooterResponseHolder`, `TransactionService.replaceShooterResults` and the `models/ipsc/shooterresult/response`
   package, which become their `Competitor` counterparts. The `/ipsc/shooter-results` endpoints are now
   `/ipsc/competitor-results`, a breaking change for their callers.
+- **`ShooterLogOverall`:** Renamed `CompetitorLog`, together with `ShooterLogOverallRepository`,
+  `IpscShooterLogOverallService` and its implementation, `IpscShooterLogOverallController`,
+  `ShooterLogOverallResponse`, `ShooterLogOverallResponseHolder`, `TransactionService.replaceShooterLogOverallResults`
+  and the `models/ipsc/shooterlogoverall/response` package, which become their `CompetitorLog` counterparts. The
+  `/ipsc/shooter-log-overall-results` endpoints are now `/ipsc/competitor-log-results`, a breaking change for their
+  callers.
 
 #### 🗑️ Removed
 
