@@ -116,6 +116,7 @@ current at the time it's authored. Treat any resemblance between the two as coin
 | `V11_22_0__rename_shooter_log_overall_to_competitor_log.sql`                | Unreleased             | Renames `shooter_log_overall` to `competitor_log` and `shooter_log_overall_match` to `competitor_log_match`, with their keys                                                          |
 | `V11_23_0__truncate_competitor_log_and_add_division_to_unique_key.sql`      | Unreleased             | Empties `competitor_log`, and makes it unique per `shooter_log_id`, `competitor_id` and `division`                                                                                    |
 | `V11_24_0__rename_shooter_log_to_shooter_log_period.sql`                    | Unreleased             | Renames `shooter_log` to `shooter_log_period` and `shooter_log_match` to `shooter_log_period_match`, with their keys                                                                  |
+| `V11_25_0__mark_competitor_results_and_logs_for_recalculation.sql`          | Unreleased             | Clears `date_calculated` on `competitor_result` and `competitor_log`, so they are calculated again by the new percentage rules                                                        |
 
 ---
 
