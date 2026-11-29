@@ -22,7 +22,7 @@
 ## 🧪 Test Plan
 
 - [x] `./mvnw clean verify -Pcoverage` passes: 1,543 tests, 3 skipped, 98.4% line and 99.5% branch coverage
-- [ ] Apply the migrations to a copy of the production database and confirm the startup recalculation completes
+- [x] Apply the migrations to a copy of the production database and confirm the startup recalculation completes
 - [ ] Check the renamed endpoints and the `409` on the `GET` endpoints during recalculation
 
 ## 🔗 Related Documentation
