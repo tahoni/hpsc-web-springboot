@@ -7,6 +7,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Sort;
+import za.co.hpsc.web.configs.StartupRecalculationStatus;
 import za.co.hpsc.web.domain.Competitor;
 import za.co.hpsc.web.domain.IpscMatch;
 import za.co.hpsc.web.domain.MatchCompetitor;
@@ -15,6 +16,7 @@ import za.co.hpsc.web.enums.CompetitorCategory;
 import za.co.hpsc.web.enums.Division;
 import za.co.hpsc.web.enums.FirearmType;
 import za.co.hpsc.web.exceptions.NonFatalException;
+import za.co.hpsc.web.exceptions.RecalculationInProgressException;
 import za.co.hpsc.web.models.ipsc.matchresult.response.MatchResultResponseHolder;
 import za.co.hpsc.web.models.ipsc.matchresult.response.MatchResultResponse;
 import za.co.hpsc.web.repositories.IpscMatchRepository;
@@ -48,8 +50,23 @@ class IpscMatchResultServiceTest {
     @Mock
     private TransactionService transactionService;
 
+    @Mock
+    private StartupRecalculationStatus startupRecalculationStatus;
+
     @InjectMocks
     private IpscMatchResultServiceImpl ipscMatchResultService;
+
+    // calculateMatchResults() while the startup recalculation runs
+    @Test
+    void testCalculateMatchResults_whenTheStartupRecalculationIsRunning_thenThrowsAndTouchesNothing() {
+        // Arrange
+        doThrow(new RecalculationInProgressException("busy")).when(startupRecalculationStatus).ensureNotRunning();
+
+        // Act & Assert
+        assertThrows(RecalculationInProgressException.class, () -> ipscMatchResultService.calculateMatchResults(2L));
+        verifyNoInteractions(ipscMatchRepository, matchCompetitorRepository, matchResultRepository,
+                transactionService);
+    }
 
     // calculateMatchResults()
     @Test

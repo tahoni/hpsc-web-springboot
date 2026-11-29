@@ -2,6 +2,7 @@ package za.co.hpsc.web.services.impl;
 
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import za.co.hpsc.web.configs.StartupRecalculationStatus;
 import za.co.hpsc.web.constants.IpscConstants;
 import za.co.hpsc.web.domain.IpscMatch;
 import za.co.hpsc.web.domain.MatchCompetitor;
@@ -40,19 +41,23 @@ public class IpscMatchResultServiceImpl implements IpscMatchResultService {
     private final MatchResultRepository matchResultRepository;
     private final MatchCompetitorRepository matchCompetitorRepository;
     private final TransactionService transactionService;
+    private final StartupRecalculationStatus startupRecalculationStatus;
 
     public IpscMatchResultServiceImpl(IpscMatchRepository ipscMatchRepository,
                                         MatchResultRepository matchResultRepository,
                                         MatchCompetitorRepository matchCompetitorRepository,
-                                        TransactionService transactionService) {
+                                        TransactionService transactionService,
+                                        StartupRecalculationStatus startupRecalculationStatus) {
         this.ipscMatchRepository = ipscMatchRepository;
         this.matchResultRepository = matchResultRepository;
         this.matchCompetitorRepository = matchCompetitorRepository;
         this.transactionService = transactionService;
+        this.startupRecalculationStatus = startupRecalculationStatus;
     }
 
     @Override
     public MatchResultResponseHolder calculateMatchResults(Long matchId) throws NonFatalException {
+        startupRecalculationStatus.ensureNotRunning();
         IpscMatch match = findMatchOrThrow(matchId);
         // Competitors are included whether or not they are verified. Competitors without points (none, or 0) did not
         // score, so they get no result and are not ranked against the others
