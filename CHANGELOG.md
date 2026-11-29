@@ -62,7 +62,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 ##### Database
 
 - Migration `V11_20_0__rename_shooter_result_to_competitor_result.sql` renames the `shooter_result` table to
-  `competitor_result`. Its foreign keys and unique key keep their `fk_sr_` and `uk_sr_` names.
+  `competitor_result`.
+- Migration `V11_21_0__truncate_competitor_result_and_rename_keys.sql` deletes every row of `competitor_result`, so each
+  match's competitor results are calculated again, and renames its foreign keys and unique key, and their indexes, from
+  `fk_sr_` and `uk_sr_` to `fk_cr_` and `uk_cr_`.
 
 ##### Renamed
 

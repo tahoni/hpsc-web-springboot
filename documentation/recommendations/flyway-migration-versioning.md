@@ -112,6 +112,7 @@ current at the time it's authored. Treat any resemblance between the two as coin
 | `V11_18_0__drop_match_result.sql`                                           | Unreleased             | Drops the `match_result` table, along with the `MatchResult` entity                                                                                                                   |
 | `V11_19_0__add_shooter_log_best_matches_count.sql`                          | Unreleased             | Adds the nullable `best_matches_count` column to `shooter_log`, backing `ShooterLog.bestMatchesCount`                                                                                 |
 | `V11_20_0__rename_shooter_result_to_competitor_result.sql`                  | Unreleased             | Renames `shooter_result` to `competitor_result`, backing the renamed `CompetitorResult` entity                                                                                        |
+| `V11_21_0__truncate_competitor_result_and_rename_keys.sql`                  | Unreleased             | Empties `competitor_result`, and renames its foreign keys and unique key from `fk_sr_`/`uk_sr_` to `fk_cr_`/`uk_cr_`                                                                  |
 
 ---
 
