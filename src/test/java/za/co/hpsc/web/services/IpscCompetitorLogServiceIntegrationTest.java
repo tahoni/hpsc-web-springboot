@@ -405,19 +405,18 @@ class IpscCompetitorLogServiceIntegrationTest {
         ShooterLogPeriod shooterLogPeriod = createShooterLogPeriod(match);
         ShooterLogPeriod otherLog = createShooterLogPeriod(match);
         Competitor competitor = createCompetitor("HPSC-SLO-006");
-        CompetitorLog overall = createCompetitorLog(shooterLogPeriod, competitor);
-        createCompetitorLog(otherLog, competitor);
+        createMatchCompetitor(competitor, match, "100");
+        createCompetitorLog(otherLog, createCompetitor("HPSC-SLO-007"));
 
-        // Act
+        // Act: the results of the log are calculated first, as they were never calculated
         CompetitorLogResponseHolder holder =
                 ipscCompetitorLogService.getCompetitorLogResults(shooterLogPeriod.getId());
 
         // Assert
         assertEquals(shooterLogPeriod.getId(), holder.getShooterLogPeriod().getShooterLogPeriodId());
         assertEquals(List.of(match.getId()), holder.getShooterLogPeriod().getMatchIds());
-        assertEquals(List.of(overall.getId()),
-                holder.getCompetitorLogResults().stream().map(CompetitorLogResponse::getCompetitorLogId)
-                        .toList());
+        assertEquals(List.of(competitor.getId()),
+                holder.getCompetitorLogResults().stream().map(CompetitorLogResponse::getCompetitorId).toList());
     }
 
     // Helpers

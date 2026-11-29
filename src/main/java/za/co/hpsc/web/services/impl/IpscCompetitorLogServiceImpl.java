@@ -10,6 +10,7 @@ import za.co.hpsc.web.domain.CompetitorLog;
 import za.co.hpsc.web.domain.CompetitorResult;
 import za.co.hpsc.web.enums.Division;
 import za.co.hpsc.web.exceptions.NonFatalException;
+import za.co.hpsc.web.exceptions.ValidationException;
 import za.co.hpsc.web.helpers.ShooterLogPeriodHelpers;
 import za.co.hpsc.web.models.ipsc.competitorlog.response.CompetitorLogResponse;
 import za.co.hpsc.web.models.ipsc.shooterlogperiod.response.ShooterLogPeriodResponse;
@@ -108,7 +109,7 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
         }
 
         if (isUpToDate(shooterLogPeriod, resultsByCompetitorDivision, existingByCompetitorDivision)) {
-            return getCompetitorLogResults(shooterLogPeriodId);
+            return readCompetitorLogResults(shooterLogPeriodId);
         }
 
         // A competitor has one competitor log in each division they shot in, calculated from their matches in that
@@ -148,12 +149,30 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
                 .toList();
         transactionService.replaceCompetitorLogResults(toSave, toDelete);
 
-        return getCompetitorLogResults(shooterLogPeriodId);
+        return readCompetitorLogResults(shooterLogPeriodId);
     }
 
     @Override
     public CompetitorLogResponseHolder getCompetitorLogResults(Long shooterLogPeriodId) throws NonFatalException {
         startupRecalculationStatus.ensureNotRunning();
+        // Calculating returns the stored results as they are when they are up to date, and recalculates them first
+        // when they are not. A calculation is refused for a period with a match outside its dates, in which case the
+        // stored results are returned, as there is nothing to recalculate them from
+        try {
+            return calculateCompetitorLog(shooterLogPeriodId);
+        } catch (ValidationException e) {
+            return readCompetitorLogResults(shooterLogPeriodId);
+        }
+    }
+
+    /**
+     * Reads the stored competitor logs of one shooter log period, as they are.
+     *
+     * @param shooterLogPeriodId the identifier of the shooter log period to read the competitor logs of.
+     * @return the shooter log period, linked to its stored competitor logs.
+     * @throws NonFatalException if no shooter log period with {@code shooterLogPeriodId} exists.
+     */
+    private CompetitorLogResponseHolder readCompetitorLogResults(Long shooterLogPeriodId) throws NonFatalException {
         ShooterLogPeriod shooterLogPeriod = findShooterLogPeriodOrThrow(shooterLogPeriodId);
         List<CompetitorLogResponse> competitorLogResults =
                 competitorLogRepository.findAllByShooterLogPeriodIdWithDetails(shooterLogPeriodId).stream()
@@ -165,6 +184,15 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
     @Override
     public List<CompetitorLogResponseHolder> getAllCompetitorLogResults() {
         startupRecalculationStatus.ensureNotRunning();
+        // Each period's competitor logs are brought up to date first, which leaves them as they are when they already
+        // are. A period with a match outside its dates cannot be calculated, so its stored logs are returned
+        for (ShooterLogPeriod shooterLogPeriod : shooterLogPeriodRepository.findAllWithMatches()) {
+            try {
+                calculateCompetitorLog(shooterLogPeriod.getId());
+            } catch (ValidationException e) {
+                // Left as it is
+            }
+        }
         // Grouped by shooter log period ID, so a log without overall results is still returned, with none
         Map<Long, List<CompetitorLogResponse>> overallResultsByShooterLogPeriodId = new HashMap<>();
         for (CompetitorLog competitorLog : competitorLogRepository.findAllWithDetails()) {

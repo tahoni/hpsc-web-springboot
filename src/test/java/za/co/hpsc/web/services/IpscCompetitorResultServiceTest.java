@@ -600,6 +600,8 @@ class IpscCompetitorResultServiceTest {
         IpscMatch emptyMatch = match(4L, "Empty Match");
         when(competitorResultRepository.findAllWithDetails()).thenReturn(List.of(competitorResult));
         when(ipscMatchRepository.findAll(MATCH_ORDER)).thenReturn(List.of(competitorResult.getMatch(), emptyMatch));
+        when(ipscMatchRepository.findById(2L)).thenReturn(Optional.of(competitorResult.getMatch()));
+        when(ipscMatchRepository.findById(4L)).thenReturn(Optional.of(emptyMatch));
 
         // Act
         List<CompetitorResponseHolder> holders = ipscCompetitorResultService.getAllCompetitorResults();
@@ -633,6 +635,8 @@ class IpscCompetitorResultServiceTest {
         CompetitorResult other = competitorResult(12L, 3L);
         when(competitorResultRepository.findAllWithDetails()).thenReturn(List.of(first, other, second));
         when(ipscMatchRepository.findAll(MATCH_ORDER)).thenReturn(List.of(first.getMatch(), other.getMatch()));
+        when(ipscMatchRepository.findById(2L)).thenReturn(Optional.of(first.getMatch()));
+        when(ipscMatchRepository.findById(3L)).thenReturn(Optional.of(other.getMatch()));
 
         // Act
         List<CompetitorResponseHolder> holders = ipscCompetitorResultService.getAllCompetitorResults();
@@ -656,6 +660,49 @@ class IpscCompetitorResultServiceTest {
         assertThrows(NonFatalException.class,
                 () -> ipscCompetitorResultService.getCompetitorResults(99L));
         verifyNoInteractions(competitorResultRepository);
+    }
+
+    @Test
+    void testGetCompetitorResults_whenResultsAreOutOfDate_thenRecalculatesThemBeforeReturning()
+            throws NonFatalException {
+        // Arrange: the match competitor has no result yet, so the results are out of date
+        IpscMatch match = match(2L, "Club Championship");
+        MatchCompetitor matchCompetitor = matchCompetitor(1L, FirearmType.HANDGUN, Division.OPEN, "80");
+        when(ipscMatchRepository.findById(2L)).thenReturn(Optional.of(match));
+        when(matchCompetitorRepository.findAllByMatchIdWithCompetitorAndMatch(2L)).thenReturn(List.of(matchCompetitor));
+        when(competitorResultRepository.findAllByMatchIdWithDetails(2L)).thenReturn(List.of());
+
+        // Act
+        ipscCompetitorResultService.getCompetitorResults(2L);
+
+        // Assert
+        List<CompetitorResult> saved = savedCompetitorResults();
+        assertEquals(1, saved.size());
+        assertEquals(1, rankOf(saved, matchCompetitor));
+    }
+
+    @Test
+    void testGetCompetitorResults_whenResultsAreUpToDate_thenReturnsThemWithoutRecalculating()
+            throws NonFatalException {
+        // Arrange
+        IpscMatch match = match(2L, "Club Championship");
+        match.setDateUpdated(LocalDateTime.of(2026, 9, 30, 8, 0));
+        MatchCompetitor matchCompetitor = matchCompetitor(1L, FirearmType.HANDGUN, Division.OPEN, "80");
+        matchCompetitor.setDateUpdated(LocalDateTime.of(2026, 10, 1, 8, 0));
+        CompetitorResult existing = competitorResult(10L, 2L);
+        existing.setMatch(match);
+        existing.setMatchCompetitor(matchCompetitor);
+        when(ipscMatchRepository.findById(2L)).thenReturn(Optional.of(match));
+        when(matchCompetitorRepository.findAllByMatchIdWithCompetitorAndMatch(2L))
+                .thenReturn(List.of(matchCompetitor));
+        when(competitorResultRepository.findAllByMatchIdWithDetails(2L)).thenReturn(List.of(existing));
+
+        // Act
+        CompetitorResponseHolder holder = ipscCompetitorResultService.getCompetitorResults(2L);
+
+        // Assert
+        assertEquals(1, holder.getCompetitorResults().size());
+        verify(transactionService, never()).replaceCompetitorResults(any(), any());
     }
 
     @Test

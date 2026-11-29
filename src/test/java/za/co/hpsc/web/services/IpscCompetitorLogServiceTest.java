@@ -1177,6 +1177,8 @@ class IpscCompetitorLogServiceTest {
                 LocalDateTime.of(2026, 10, 1, 9, 0));
         when(competitorLogRepository.findAllWithDetails()).thenReturn(List.of(overall));
         when(shooterLogPeriodRepository.findAllWithMatches()).thenReturn(List.of(withOverallResults, withoutOverallResults));
+        when(shooterLogPeriodRepository.findByIdWithMatches(1L)).thenReturn(Optional.of(withOverallResults));
+        when(shooterLogPeriodRepository.findByIdWithMatches(2L)).thenReturn(Optional.of(withoutOverallResults));
 
         // Act
         List<CompetitorLogResponseHolder> result = ipscCompetitorLogService.getAllCompetitorLogResults();
@@ -1192,6 +1194,42 @@ class IpscCompetitorLogServiceTest {
     }
 
     // getCompetitorLogResults()
+    @Test
+    void testGetCompetitorLogResults_whenResultsAreOutOfDate_thenRecalculatesThemBeforeReturning()
+            throws NonFatalException {
+        // Arrange: the competitor has no competitor log yet, so the results are out of date
+        IpscMatch match = match(10L, 1);
+        ShooterLogPeriod shooterLogPeriod = shooterLogPeriod(1L, match);
+        Competitor competitor = competitor(5L);
+        stubLog(shooterLogPeriod, List.of(competitorResult(100L, match, competitor, "80", Division.OPEN)), List.of());
+
+        // Act
+        ipscCompetitorLogService.getCompetitorLogResults(1L);
+
+        // Assert
+        assertEquals(competitor, savedOverallResults().getFirst().getCompetitor());
+        verify(ipscCompetitorResultService).calculateMatchCompetitorResult(10L);
+    }
+
+    @Test
+    void testGetCompetitorLogResults_whenAMatchIsOutsideTheLogsDates_thenReturnsTheStoredResults()
+            throws NonFatalException {
+        // Arrange: the period cannot be calculated, so what is stored is returned
+        IpscMatch outside = match(10L, 1);
+        outside.setScheduledDate(LocalDateTime.of(2027, 1, 5, 0, 0));
+        ShooterLogPeriod shooterLogPeriod = shooterLogPeriod(1L, outside);
+        CompetitorLog stored = overall(50L, shooterLogPeriod, competitor(5L), LocalDateTime.of(2026, 10, 1, 9, 0));
+        when(shooterLogPeriodRepository.findByIdWithMatches(1L)).thenReturn(Optional.of(shooterLogPeriod));
+        when(competitorLogRepository.findAllByShooterLogPeriodIdWithDetails(1L)).thenReturn(List.of(stored));
+
+        // Act
+        CompetitorLogResponseHolder holder = ipscCompetitorLogService.getCompetitorLogResults(1L);
+
+        // Assert
+        assertEquals(1, holder.getCompetitorLogResults().size());
+        verify(transactionService, never()).replaceCompetitorLogResults(any(), any());
+    }
+
     @Test
     void testGetCompetitorLogResults_whenShooterLogPeriodDoesNotExist_thenThrowsNonFatalException() {
         // Arrange

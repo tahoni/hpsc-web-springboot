@@ -83,7 +83,7 @@ public class IpscCompetitorResultServiceImpl implements IpscCompetitorResultServ
         }
 
         if (staleCompetitorResults.isEmpty() && isUpToDate(match, matchCompetitors, existingByMatchCompetitorId)) {
-            return getCompetitorResults(matchId);
+            return readCompetitorResults(matchId);
         }
 
         // Competitors are ranked against the others in their firearm type and division, regardless of competitor
@@ -118,7 +118,7 @@ public class IpscCompetitorResultServiceImpl implements IpscCompetitorResultServ
         }
         transactionService.replaceCompetitorResults(competitorResults, staleCompetitorResults);
 
-        return getCompetitorResults(matchId);
+        return readCompetitorResults(matchId);
     }
 
     /**
@@ -143,7 +143,19 @@ public class IpscCompetitorResultServiceImpl implements IpscCompetitorResultServ
 
     @Override
     public CompetitorResponseHolder getCompetitorResults(Long matchId) throws NonFatalException {
-        startupRecalculationStatus.ensureNotRunning();
+        // Calculating returns the stored results as they are when they are up to date, and recalculates them first
+        // when they are not, so what is returned is always current
+        return calculateMatchCompetitorResult(matchId);
+    }
+
+    /**
+     * Reads the stored competitor results of one match, as they are.
+     *
+     * @param matchId the identifier of the match to read the results of.
+     * @return the match, linked to its stored competitor results.
+     * @throws NonFatalException if no match with {@code matchId} exists.
+     */
+    private CompetitorResponseHolder readCompetitorResults(Long matchId) throws NonFatalException {
         IpscMatch match = findMatchOrThrow(matchId);
         List<CompetitorResultResponse> competitorResults =
                 competitorResultRepository.findAllByMatchIdWithDetails(matchId).stream()
@@ -155,6 +167,11 @@ public class IpscCompetitorResultServiceImpl implements IpscCompetitorResultServ
     @Override
     public List<CompetitorResponseHolder> getAllCompetitorResults() {
         startupRecalculationStatus.ensureNotRunning();
+        // Each match's results are brought up to date first, which leaves them as they are when they already are
+        for (IpscMatch match : ipscMatchRepository.findAll(Sort.by("scheduledDate", "id"))) {
+            calculateMatchCompetitorResult(match.getId());
+        }
+
         // Grouped by match ID, so a match without results is still returned, with none
         Map<Long, List<CompetitorResultResponse>> competitorResultsByMatchId = new HashMap<>();
         for (CompetitorResult competitorResult : competitorResultRepository.findAllWithDetails()) {
