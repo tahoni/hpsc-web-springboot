@@ -218,7 +218,8 @@ public class IpscCompetitorResultServiceImpl implements IpscCompetitorResultServ
             }
             // Only a competitor who scored is ranked, so a result whose rank no longer fits the competitor's points,
             // such as after the points were cleared or entered, is out of date whatever it was calculated
-            if (isRanked(matchCompetitor) != (existing.getRankInLog() != null)) {
+            boolean hasRank = existing.getRankInLog() != null;
+            if (hasRank != isRanked(matchCompetitor)) {
                 return false;
             }
             if ((oldestCalculated == null) || existing.getDateCalculated().isBefore(oldestCalculated)) {

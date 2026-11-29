@@ -321,7 +321,7 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
      */
     private BigDecimal percentageOf(CompetitorResult competitorResult) {
         return hasPercentage(competitorResult) ? competitorResult.getPercentageInLog()
-                : BigDecimal.ZERO.setScale(IpscConstants.PERCENTAGE_SCALE);
+                : BigDecimal.ZERO.setScale(IpscConstants.PERCENTAGE_SCALE, RoundingMode.UNNECESSARY);
     }
 
     /**
@@ -373,7 +373,7 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
     /**
      * Averages the percentages of the results that count towards a competitor's overall.
      *
-     * @param bestResults the competitor's best results, as picked by {@link #bestResults(List)}.
+     * @param bestResults the competitor's best results, as picked by {@link #bestResults(List, ShooterLogPeriod)}.
      * @return the average of the results' percentages, cut off at {@link IpscConstants#PERCENTAGE_SCALE} decimal
      * places rather than rounded, so it is never rounded up, or {@code null} if there are no results.
      */
