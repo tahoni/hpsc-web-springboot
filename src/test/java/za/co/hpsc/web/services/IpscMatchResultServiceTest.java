@@ -7,6 +7,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Sort;
+import za.co.hpsc.web.configs.StartupRecalculationStatus;
 import za.co.hpsc.web.domain.Competitor;
 import za.co.hpsc.web.domain.IpscMatch;
 import za.co.hpsc.web.domain.MatchCompetitor;
@@ -15,6 +16,7 @@ import za.co.hpsc.web.enums.CompetitorCategory;
 import za.co.hpsc.web.enums.Division;
 import za.co.hpsc.web.enums.FirearmType;
 import za.co.hpsc.web.exceptions.NonFatalException;
+import za.co.hpsc.web.exceptions.RecalculationInProgressException;
 import za.co.hpsc.web.models.ipsc.matchresult.response.MatchResultResponseHolder;
 import za.co.hpsc.web.models.ipsc.matchresult.response.MatchResultResponse;
 import za.co.hpsc.web.repositories.IpscMatchRepository;
@@ -48,8 +50,23 @@ class IpscMatchResultServiceTest {
     @Mock
     private TransactionService transactionService;
 
+    @Mock
+    private StartupRecalculationStatus startupRecalculationStatus;
+
     @InjectMocks
     private IpscMatchResultServiceImpl ipscMatchResultService;
+
+    // calculateMatchResults() while the startup recalculation runs
+    @Test
+    void testCalculateMatchResults_whenTheStartupRecalculationIsRunning_thenThrowsAndTouchesNothing() {
+        // Arrange
+        doThrow(new RecalculationInProgressException("busy")).when(startupRecalculationStatus).ensureNotRunning();
+
+        // Act & Assert
+        assertThrows(RecalculationInProgressException.class, () -> ipscMatchResultService.calculateMatchResults(2L));
+        verifyNoInteractions(ipscMatchRepository, matchCompetitorRepository, matchResultRepository,
+                transactionService);
+    }
 
     // calculateMatchResults()
     @Test
@@ -70,7 +87,7 @@ class IpscMatchResultServiceTest {
     }
 
     @Test
-    void testCalculateMatchResults_whenCompetitorIsNotVerified_thenExcludesThemAndRanksTheOthers()
+    void testCalculateMatchResults_whenCompetitorIsNotVerified_thenStillIncludesAndRanksThem()
             throws NonFatalException {
         // Arrange
         IpscMatch match = match(2L, "Club Championship");
@@ -88,33 +105,13 @@ class IpscMatchResultServiceTest {
         ipscMatchResultService.calculateMatchResults(2L);
 
         // Assert
-        // The unverified competitors scored higher, but neither counts as the winner
         List<MatchResult> saved = savedMatchResults();
-        assertEquals(1, saved.size());
-        assertEquals(1, rankOf(saved, verified));
-        assertEquals(new BigDecimal("100.00"), percentageOf(saved, verified));
-    }
-
-    @Test
-    void testCalculateMatchResults_whenCompetitorIsNoLongerVerified_thenDeletesTheStaleResult()
-            throws NonFatalException {
-        // Arrange
-        IpscMatch match = match(2L, "Club Championship");
-        MatchCompetitor unverified = matchCompetitor(1L, FirearmType.HANDGUN, Division.OPEN, "80");
-        unverified.getCompetitor().setIsVerified(false);
-        MatchResult stale = matchResult(10L, 2L);
-        stale.setMatchCompetitor(unverified);
-        when(ipscMatchRepository.findById(2L)).thenReturn(Optional.of(match));
-        when(matchCompetitorRepository.findAllByMatchIdWithCompetitorAndMatch(2L))
-                .thenReturn(List.of(unverified));
-        when(matchResultRepository.findAllByMatchIdWithDetails(2L)).thenReturn(List.of(stale));
-
-        // Act
-        ipscMatchResultService.calculateMatchResults(2L);
-
-        // Assert
-        assertTrue(savedMatchResults().isEmpty());
-        assertEquals(List.of(stale), deletedMatchResults());
+        assertEquals(3, saved.size());
+        assertEquals(1, rankOf(saved, unverified));
+        assertEquals(2, rankOf(saved, unrecorded));
+        assertEquals(3, rankOf(saved, verified));
+        assertEquals(new BigDecimal("100.00"), percentageOf(saved, unverified));
+        assertEquals(new BigDecimal("80.00"), percentageOf(saved, verified));
     }
 
     @Test

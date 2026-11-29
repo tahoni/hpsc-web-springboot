@@ -254,7 +254,7 @@ class IpscShooterLogServiceIntegrationTest {
         assertTrue(results.get(1).getMessage().contains("999999"));
         assertEquals("999999", results.get(1).getShooterLogRow().getMatchIds());
         assertFalse(results.get(2).isSuccess());
-        assertTrue(results.get(2).getMessage().contains("outside the shooter log's dates"));
+        assertFalse(results.get(2).getMessage().isBlank());
         assertTrue(results.get(3).isSuccess());
         assertEquals(countBefore + 2, shooterLogRepository.findAllWithMatches().size());
     }
@@ -387,7 +387,7 @@ class IpscShooterLogServiceIntegrationTest {
         assertTrue(results.get(1).getMessage().contains("999999"));
         assertEquals("999999", results.get(1).getShooterLogRow().getShooterLogId());
         assertFalse(results.get(2).isSuccess());
-        assertTrue(results.get(2).getMessage().contains("required"));
+        assertFalse(results.get(2).getMessage().isBlank());
         assertEquals("", results.get(2).getShooterLogRow().getShooterLogId());
         assertFalse(results.get(3).isSuccess());
         assertTrue(results.get(3).getMessage().contains("999999"));

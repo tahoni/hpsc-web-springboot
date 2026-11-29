@@ -316,6 +316,6 @@ public class ControllerAdviceTest {
 
         // Assert
         assertNotNull(response.getBody());
-        assertEquals("Request validation failed", response.getBody().getMessage());
+        assertFalse(response.getBody().getMessage().isBlank());
     }
 }

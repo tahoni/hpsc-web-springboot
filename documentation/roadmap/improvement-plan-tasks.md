@@ -642,6 +642,15 @@ Gap #41)* —
 - [x] Leave `HISTORY.md` and the per-version release notes unchanged, as they record what each version did at the
   time — done
 
+**Shooter log overall source docs** *(improvement-plan.md → Gap #58)* — ✅ Closed in v18.3.0
+
+- [x] Reword the **Shooter Logs** row of `ARCHITECTURE.md`'s System Overview to say overall results are calculated from
+  the log's matches' match competitors, not their shooter results — done
+- [x] Check `README.md`'s **IPSC Shooter Log Overall Results** bullet still reads correctly once the row is
+  reworded — done, it names no source and needed no change
+- [x] Check the Release Checklist's reverse-sync carries the wording into the release's documentation when the version
+  that ships this change is cut — done
+
 ---
 
 ## 🟡 Partially Completed

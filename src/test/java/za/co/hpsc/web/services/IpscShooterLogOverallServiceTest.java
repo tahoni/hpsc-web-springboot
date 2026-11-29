@@ -13,7 +13,7 @@ import za.co.hpsc.web.domain.Competitor;
 import za.co.hpsc.web.domain.IpscMatch;
 import za.co.hpsc.web.domain.ShooterLog;
 import za.co.hpsc.web.domain.ShooterLogOverall;
-import za.co.hpsc.web.domain.ShooterResult;
+import za.co.hpsc.web.domain.MatchCompetitor;
 import za.co.hpsc.web.enums.CompetitorCategory;
 import za.co.hpsc.web.enums.Division;
 import za.co.hpsc.web.exceptions.NonFatalException;
@@ -21,9 +21,9 @@ import za.co.hpsc.web.exceptions.RecalculationInProgressException;
 import za.co.hpsc.web.exceptions.ValidationException;
 import za.co.hpsc.web.models.ipsc.shooterlogoverall.response.ShooterLogOverallResponse;
 import za.co.hpsc.web.models.ipsc.shooterlogoverall.response.ShooterLogOverallResponseHolder;
+import za.co.hpsc.web.repositories.MatchCompetitorRepository;
 import za.co.hpsc.web.repositories.ShooterLogOverallRepository;
 import za.co.hpsc.web.repositories.ShooterLogRepository;
-import za.co.hpsc.web.repositories.ShooterResultRepository;
 import za.co.hpsc.web.services.impl.IpscShooterLogOverallServiceImpl;
 
 import java.math.BigDecimal;
@@ -47,10 +47,7 @@ class IpscShooterLogOverallServiceTest {
     private ShooterLogOverallRepository shooterLogOverallRepository;
 
     @Mock
-    private ShooterResultRepository shooterResultRepository;
-
-    @Mock
-    private IpscShooterResultService ipscShooterResultService;
+    private MatchCompetitorRepository matchCompetitorRepository;
 
     @Mock
     private TransactionService transactionService;
@@ -70,8 +67,7 @@ class IpscShooterLogOverallServiceTest {
         // Act & Assert
         assertThrows(RecalculationInProgressException.class,
                 () -> ipscShooterLogOverallService.calculateShooterLogOverall(1L));
-        verifyNoInteractions(shooterLogRepository, shooterLogOverallRepository, shooterResultRepository,
-                ipscShooterResultService, transactionService);
+        verifyNoInteractions(shooterLogRepository, shooterLogOverallRepository, matchCompetitorRepository, transactionService);
     }
 
     // calculateShooterLogOverall()
@@ -112,12 +108,12 @@ class IpscShooterLogOverallServiceTest {
 
         // Assert
         assertTrue(holder.getShooterLogOverallResults().isEmpty());
-        verifyNoInteractions(ipscShooterResultService, shooterResultRepository);
+        verifyNoInteractions(matchCompetitorRepository);
         verify(transactionService, never()).replaceShooterLogOverallResults(any(), any());
     }
 
     @Test
-    void testCalculateShooterLogOverall_whenCompetitorsAreNotVerified_thenExcludesThemAndDeletesTheirOveralls()
+    void testCalculateShooterLogOverall_whenCompetitorsAreNotVerified_thenStillIncludesAndRanksThem()
             throws NonFatalException {
         // Arrange
         IpscMatch match = match(10L, 1);
@@ -127,11 +123,11 @@ class IpscShooterLogOverallServiceTest {
         unverified.setIsVerified(false);
         Competitor unrecorded = competitor(7L);
         unrecorded.setIsVerified(null);
-        ShooterLogOverall staleOverall = overall(50L, shooterLog, unverified, LocalDateTime.of(2026, 10, 1, 9, 0));
+        ShooterLogOverall existingOverall = overall(50L, shooterLog, unverified, LocalDateTime.of(2026, 10, 1, 9, 0));
         stubLog(shooterLog, List.of(
                 shooterResult(100L, match, verified, "100", Division.OPEN),
                 shooterResult(101L, match, unverified, "90", Division.OPEN),
-                shooterResult(102L, match, unrecorded, "80", Division.OPEN)), List.of(staleOverall));
+                shooterResult(102L, match, unrecorded, "80", Division.OPEN)), List.of(existingOverall));
 
         // Act
         ipscShooterLogOverallService.calculateShooterLogOverall(1L);
@@ -140,10 +136,11 @@ class IpscShooterLogOverallServiceTest {
         ArgumentCaptor<List<ShooterLogOverall>> savedCaptor = listCaptor();
         ArgumentCaptor<List<ShooterLogOverall>> deletedCaptor = listCaptor();
         verify(transactionService).replaceShooterLogOverallResults(savedCaptor.capture(), deletedCaptor.capture());
-        assertEquals(1, savedCaptor.getValue().size());
-        assertSame(verified, savedCaptor.getValue().getFirst().getCompetitor());
-        assertEquals(1, savedCaptor.getValue().getFirst().getRankInLog());
-        assertEquals(List.of(staleOverall), deletedCaptor.getValue());
+        assertEquals(3, savedCaptor.getValue().size());
+        assertEquals(1, overallOf(savedCaptor.getValue(), verified).getRankInLog());
+        assertEquals(2, overallOf(savedCaptor.getValue(), unverified).getRankInLog());
+        assertEquals(3, overallOf(savedCaptor.getValue(), unrecorded).getRankInLog());
+        assertTrue(deletedCaptor.getValue().isEmpty());
     }
 
     @Test
@@ -307,8 +304,8 @@ class IpscShooterLogOverallServiceTest {
         IpscMatch match = match(10L, 1);
         ShooterLog shooterLog = shooterLog(1L, match);
         Competitor competitor = competitor(5L);
-        ShooterResult result = shooterResult(100L, match, competitor, "80", Division.OPEN);
-        result.setDateCalculated(LocalDateTime.of(2026, 10, 1, 10, 0));
+        MatchCompetitor result = shooterResult(100L, match, competitor, "80", Division.OPEN);
+        result.setDateUpdated(LocalDateTime.of(2026, 10, 1, 10, 0));
         ShooterLogOverall existing = overall(50L, shooterLog, competitor, LocalDateTime.of(2026, 10, 1, 9, 0));
         existing.setMatches(new ArrayList<>(List.of(match(99L, 2))));
         stubLog(shooterLog, List.of(result), List.of(existing));
@@ -329,7 +326,7 @@ class IpscShooterLogOverallServiceTest {
         IpscMatch match = match(10L, 1);
         ShooterLog shooterLog = shooterLog(1L, match);
         Competitor competitor = competitor(5L);
-        ShooterResult result = shooterResult(100L, match, competitor, "80", Division.OPEN);
+        MatchCompetitor result = shooterResult(100L, match, competitor, "80", Division.OPEN);
         ShooterLogOverall existing = overall(50L, shooterLog, competitor, LocalDateTime.of(2026, 10, 1, 9, 0));
         existing.setMatches(null);
         stubLog(shooterLog, List.of(result), List.of(existing));
@@ -348,7 +345,7 @@ class IpscShooterLogOverallServiceTest {
         IpscMatch match = match(10L, 1);
         ShooterLog shooterLog = shooterLog(1L, match);
         Competitor competitor = competitor(5L);
-        ShooterResult result = shooterResult(100L, match, competitor, "80", Division.OPEN);
+        MatchCompetitor result = shooterResult(100L, match, competitor, "80", Division.OPEN);
         ShooterLogOverall existing = overall(50L, shooterLog, competitor, LocalDateTime.of(2026, 10, 1, 9, 0));
         existing.setMatches(new ArrayList<>(List.of(match(99L, 2))));
         stubLog(shooterLog, List.of(result), List.of(existing));
@@ -438,9 +435,9 @@ class IpscShooterLogOverallServiceTest {
         ShooterLog shooterLog = shooterLog(1L, match);
         Competitor junior = competitor(5L);
         Competitor none = competitor(6L);
-        ShooterResult juniorResult = shooterResult(100L, match, junior, "60", Division.OPEN);
+        MatchCompetitor juniorResult = shooterResult(100L, match, junior, "60", Division.OPEN);
         juniorResult.setCompetitorCategory(CompetitorCategory.JUNIOR);
-        ShooterResult noneResult = shooterResult(101L, match, none, "100", Division.OPEN);
+        MatchCompetitor noneResult = shooterResult(101L, match, none, "100", Division.OPEN);
         stubLog(shooterLog, List.of(juniorResult, noneResult), List.of());
 
         // Act
@@ -520,7 +517,7 @@ class IpscShooterLogOverallServiceTest {
         IpscMatch match = match(10L, 1);
         ShooterLog shooterLog = shooterLog(1L, match);
         Competitor competitor = competitor(5L);
-        ShooterResult result = shooterResult(100L, match, competitor, "80", Division.OPEN);
+        MatchCompetitor result = shooterResult(100L, match, competitor, "80", Division.OPEN);
         result.setDateCalculated(LocalDateTime.of(2026, 10, 1, 8, 0));
         ShooterLogOverall existing = overall(50L, shooterLog, competitor, LocalDateTime.of(2026, 10, 1, 9, 0));
         stubLog(shooterLog, List.of(result), List.of(existing));
@@ -533,14 +530,14 @@ class IpscShooterLogOverallServiceTest {
     }
 
     @Test
-    void testCalculateShooterLogOverall_whenAShooterResultWasCalculatedAfterTheOverall_thenRecalculates()
+    void testCalculateShooterLogOverall_whenAMatchCompetitorWasUpdatedAfterTheOverall_thenRecalculates()
             throws NonFatalException {
         // Arrange
         IpscMatch match = match(10L, 1);
         ShooterLog shooterLog = shooterLog(1L, match);
         Competitor competitor = competitor(5L);
-        ShooterResult result = shooterResult(100L, match, competitor, "80", Division.OPEN);
-        result.setDateCalculated(LocalDateTime.of(2026, 10, 1, 10, 0));
+        MatchCompetitor result = shooterResult(100L, match, competitor, "80", Division.OPEN);
+        result.setDateUpdated(LocalDateTime.of(2026, 10, 1, 10, 0));
         ShooterLogOverall existing = overall(50L, shooterLog, competitor, LocalDateTime.of(2026, 10, 1, 9, 0));
         stubLog(shooterLog, List.of(result), List.of(existing));
 
@@ -558,7 +555,7 @@ class IpscShooterLogOverallServiceTest {
         IpscMatch match = match(10L, 1);
         ShooterLog shooterLog = shooterLog(1L, match);
         Competitor competitor = competitor(5L);
-        ShooterResult result = shooterResult(100L, match, competitor, "80", Division.OPEN);
+        MatchCompetitor result = shooterResult(100L, match, competitor, "80", Division.OPEN);
         ShooterLogOverall existing = overall(50L, shooterLog, competitor, null);
         stubLog(shooterLog, List.of(result), List.of(existing));
 
@@ -570,14 +567,14 @@ class IpscShooterLogOverallServiceTest {
     }
 
     @Test
-    void testCalculateShooterLogOverall_whenAShooterResultWasNeverCalculated_thenRecalculates()
+    void testCalculateShooterLogOverall_whenAMatchCompetitorWasUpdatedWithinTheThreshold_thenDoesNotRecalculate()
             throws NonFatalException {
         // Arrange
         IpscMatch match = match(10L, 1);
         ShooterLog shooterLog = shooterLog(1L, match);
         Competitor competitor = competitor(5L);
-        ShooterResult result = shooterResult(100L, match, competitor, "80", Division.OPEN);
-        result.setDateCalculated(null);
+        MatchCompetitor result = shooterResult(100L, match, competitor, "80", Division.OPEN);
+        result.setDateUpdated(LocalDateTime.of(2026, 10, 1, 9, 2));
         ShooterLogOverall existing = overall(50L, shooterLog, competitor, LocalDateTime.of(2026, 10, 1, 9, 0));
         stubLog(shooterLog, List.of(result), List.of(existing));
 
@@ -585,7 +582,7 @@ class IpscShooterLogOverallServiceTest {
         ipscShooterLogOverallService.calculateShooterLogOverall(1L);
 
         // Assert
-        verify(transactionService).replaceShooterLogOverallResults(any(), any());
+        verify(transactionService, never()).replaceShooterLogOverallResults(any(), any());
     }
 
     @Test
@@ -597,7 +594,7 @@ class IpscShooterLogOverallServiceTest {
         Competitor first = competitor(5L);
         Competitor second = competitor(6L);
         Competitor third = competitor(7L);
-        List<ShooterResult> results = List.of(
+        List<MatchCompetitor> results = List.of(
                 shooterResult(100L, match, first, "80", Division.OPEN),
                 shooterResult(101L, match, second, "70", Division.OPEN),
                 shooterResult(102L, match, third, "60", Division.OPEN));
@@ -622,7 +619,7 @@ class IpscShooterLogOverallServiceTest {
         ShooterLog shooterLog = shooterLog(1L, match);
         shooterLog.setDateUpdated(LocalDateTime.of(2026, 10, 1, 9, 30));
         Competitor competitor = competitor(5L);
-        ShooterResult result = shooterResult(100L, match, competitor, "80", Division.OPEN);
+        MatchCompetitor result = shooterResult(100L, match, competitor, "80", Division.OPEN);
         ShooterLogOverall existing = overall(50L, shooterLog, competitor, LocalDateTime.of(2026, 10, 1, 9, 0));
         stubLog(shooterLog, List.of(result), List.of(existing));
 
@@ -641,7 +638,7 @@ class IpscShooterLogOverallServiceTest {
         ShooterLog shooterLog = shooterLog(1L, match);
         shooterLog.setDateUpdated(LocalDateTime.of(2026, 10, 1, 8, 30));
         Competitor competitor = competitor(5L);
-        ShooterResult result = shooterResult(100L, match, competitor, "80", Division.OPEN);
+        MatchCompetitor result = shooterResult(100L, match, competitor, "80", Division.OPEN);
         ShooterLogOverall existing = overall(50L, shooterLog, competitor, LocalDateTime.of(2026, 10, 1, 9, 0));
         stubLog(shooterLog, List.of(result), List.of(existing));
 
@@ -664,7 +661,7 @@ class IpscShooterLogOverallServiceTest {
         // Act & Assert
         assertThrows(ValidationException.class,
                 () -> ipscShooterLogOverallService.calculateShooterLogOverall(1L));
-        verifyNoInteractions(ipscShooterResultService, shooterResultRepository, shooterLogOverallRepository,
+        verifyNoInteractions(matchCompetitorRepository, shooterLogOverallRepository,
                 transactionService);
     }
 
@@ -681,9 +678,7 @@ class IpscShooterLogOverallServiceTest {
         ipscShooterLogOverallService.calculateShooterLogOverall(1L);
 
         // Assert
-        verify(ipscShooterResultService).calculateMatchShooterResult(10L);
-        verify(ipscShooterResultService).calculateMatchShooterResult(11L);
-        verify(shooterResultRepository).findAllByMatchIdInWithDetails(List.of(10L, 11L));
+        verify(matchCompetitorRepository).findAllByMatchIdInWithCompetitorAndMatch(List.of(10L, 11L));
     }
 
     @Test
@@ -697,7 +692,7 @@ class IpscShooterLogOverallServiceTest {
         // Act & Assert
         assertThrows(ValidationException.class,
                 () -> ipscShooterLogOverallService.calculateShooterLogOverall(1L));
-        verifyNoInteractions(ipscShooterResultService, shooterResultRepository, transactionService);
+        verifyNoInteractions(matchCompetitorRepository, transactionService);
     }
 
     @Test
@@ -713,7 +708,6 @@ class IpscShooterLogOverallServiceTest {
         ipscShooterLogOverallService.calculateShooterLogOverall(1L);
 
         // Assert
-        verify(ipscShooterResultService).calculateMatchShooterResult(10L);
     }
 
     @Test
@@ -729,7 +723,6 @@ class IpscShooterLogOverallServiceTest {
         ipscShooterLogOverallService.calculateShooterLogOverall(1L);
 
         // Assert
-        verify(ipscShooterResultService).calculateMatchShooterResult(10L);
     }
 
     @Test
@@ -740,7 +733,7 @@ class IpscShooterLogOverallServiceTest {
         match.setDateUpdated(LocalDateTime.of(2026, 10, 1, 10, 0));
         ShooterLog shooterLog = shooterLog(1L, match);
         Competitor competitor = competitor(5L);
-        ShooterResult result = shooterResult(100L, match, competitor, "80", Division.OPEN);
+        MatchCompetitor result = shooterResult(100L, match, competitor, "80", Division.OPEN);
         result.setDateCalculated(LocalDateTime.of(2026, 10, 1, 8, 0));
         ShooterLogOverall existing = overall(50L, shooterLog, competitor, LocalDateTime.of(2026, 10, 1, 9, 0));
         stubLog(shooterLog, List.of(result), List.of(existing));
@@ -760,7 +753,7 @@ class IpscShooterLogOverallServiceTest {
         match.setDateUpdated(LocalDateTime.of(2026, 10, 1, 8, 30));
         ShooterLog shooterLog = shooterLog(1L, match);
         Competitor competitor = competitor(5L);
-        ShooterResult result = shooterResult(100L, match, competitor, "80", Division.OPEN);
+        MatchCompetitor result = shooterResult(100L, match, competitor, "80", Division.OPEN);
         result.setDateCalculated(LocalDateTime.of(2026, 10, 1, 8, 0));
         ShooterLogOverall existing = overall(50L, shooterLog, competitor, LocalDateTime.of(2026, 10, 1, 9, 0));
         stubLog(shooterLog, List.of(result), List.of(existing));
@@ -785,7 +778,7 @@ class IpscShooterLogOverallServiceTest {
 
         // Assert
         assertTrue(holder.getShooterLogOverallResults().isEmpty());
-        verifyNoInteractions(ipscShooterResultService, shooterResultRepository, transactionService);
+        verifyNoInteractions(matchCompetitorRepository, transactionService);
     }
 
     @Test
@@ -796,7 +789,7 @@ class IpscShooterLogOverallServiceTest {
         // Act & Assert
         assertThrows(NonFatalException.class,
                 () -> ipscShooterLogOverallService.calculateShooterLogOverall(99L));
-        verifyNoInteractions(shooterResultRepository, ipscShooterResultService, transactionService);
+        verifyNoInteractions(matchCompetitorRepository, transactionService);
     }
 
     // getAllShooterLogOverallResults()
@@ -872,10 +865,10 @@ class IpscShooterLogOverallServiceTest {
     }
 
     // Helpers
-    private void stubLog(ShooterLog shooterLog, List<ShooterResult> results, List<ShooterLogOverall> existing)
+    private void stubLog(ShooterLog shooterLog, List<MatchCompetitor> results, List<ShooterLogOverall> existing)
             throws NonFatalException {
         when(shooterLogRepository.findByIdWithMatches(shooterLog.getId())).thenReturn(Optional.of(shooterLog));
-        when(shooterResultRepository.findAllByMatchIdInWithDetails(any())).thenReturn(results);
+        when(matchCompetitorRepository.findAllByMatchIdInWithCompetitorAndMatch(any())).thenReturn(results);
         when(shooterLogOverallRepository.findAllByShooterLogIdWithDetails(shooterLog.getId())).thenReturn(existing);
     }
 
@@ -939,17 +932,18 @@ class IpscShooterLogOverallServiceTest {
         return competitor;
     }
 
-    private ShooterResult shooterResult(Long id, IpscMatch match, Competitor competitor, String percentage,
-                                        Division division) {
-        ShooterResult shooterResult = new ShooterResult();
-        shooterResult.setId(id);
-        shooterResult.setMatch(match);
-        shooterResult.setCompetitor(competitor);
-        shooterResult.setCompetitorCategory(CompetitorCategory.NONE);
-        shooterResult.setDivision(division);
-        shooterResult.setPercentageInLog(percentage == null ? null : new BigDecimal(percentage));
-        shooterResult.setDateCalculated(LocalDateTime.of(2026, 10, 1, 8, 0));
-        return shooterResult;
+    private MatchCompetitor shooterResult(Long id, IpscMatch match, Competitor competitor, String percentage,
+                                          Division division) {
+        MatchCompetitor matchCompetitor = new MatchCompetitor();
+        matchCompetitor.setId(id);
+        matchCompetitor.setMatch(match);
+        matchCompetitor.setCompetitor(competitor);
+        matchCompetitor.setCompetitorCategory(CompetitorCategory.NONE);
+        matchCompetitor.setDivision(division);
+        matchCompetitor.setPoints(new BigDecimal("100"));
+        matchCompetitor.setPercentage(percentage == null ? null : new BigDecimal(percentage));
+        matchCompetitor.setDateCalculated(LocalDateTime.of(2026, 10, 1, 8, 0));
+        return matchCompetitor;
     }
 
     private ShooterLogOverall overall(Long id, ShooterLog shooterLog, Competitor competitor,

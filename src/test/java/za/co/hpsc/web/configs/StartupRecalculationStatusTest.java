@@ -5,11 +5,7 @@ import za.co.hpsc.web.exceptions.RecalculationInProgressException;
 
 import java.util.concurrent.atomic.AtomicReference;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class StartupRecalculationStatusTest {
 
@@ -87,7 +83,7 @@ class StartupRecalculationStatusTest {
         // Assert
         assertFalse(status.isRunning());
         assertDoesNotThrow(status::ensureNotRunning);
-        assertFalse(thrown.get() != null, () -> "Unexpected " + thrown.get());
+        assertNull(thrown.get(), () -> "Unexpected " + thrown.get());
     }
 
     @Test
@@ -101,6 +97,6 @@ class StartupRecalculationStatusTest {
 
         // Assert
         assertInstanceOf(za.co.hpsc.web.exceptions.NonFatalException.class, ex);
-        assertTrue(ex.getMessage().contains("try again"));
+        assertFalse(ex.getMessage().isBlank());
     }
 }

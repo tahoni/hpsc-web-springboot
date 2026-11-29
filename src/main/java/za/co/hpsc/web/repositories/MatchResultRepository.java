@@ -17,4 +17,8 @@ public interface MatchResultRepository extends JpaRepository<MatchResult, Long> 
     @Query("select mr from MatchResult mr join fetch mr.match join fetch mr.competitor "
             + "join fetch mr.matchCompetitor order by mr.id")
     List<MatchResult> findAllWithDetails();
+
+    // The matches that have a match result which was never calculated, or was marked for recalculation.
+    @Query("select distinct mr.match.id from MatchResult mr where mr.dateCalculated is null order by mr.match.id")
+    List<Long> findMatchIdsWithoutDateCalculated();
 }

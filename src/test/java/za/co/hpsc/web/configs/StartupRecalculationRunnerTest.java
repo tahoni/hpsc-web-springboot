@@ -6,8 +6,10 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import za.co.hpsc.web.exceptions.NonFatalException;
+import za.co.hpsc.web.repositories.MatchResultRepository;
 import za.co.hpsc.web.repositories.ShooterLogOverallRepository;
 import za.co.hpsc.web.repositories.ShooterResultRepository;
+import za.co.hpsc.web.services.IpscMatchResultService;
 import za.co.hpsc.web.services.IpscShooterLogOverallService;
 import za.co.hpsc.web.services.IpscShooterResultService;
 
@@ -30,10 +32,16 @@ class StartupRecalculationRunnerTest {
     private ShooterResultRepository shooterResultRepository;
 
     @Mock
+    private MatchResultRepository matchResultRepository;
+
+    @Mock
     private ShooterLogOverallRepository shooterLogOverallRepository;
 
     @Mock
     private IpscShooterResultService ipscShooterResultService;
+
+    @Mock
+    private IpscMatchResultService ipscMatchResultService;
 
     @Mock
     private IpscShooterLogOverallService ipscShooterLogOverallService;
@@ -54,7 +62,7 @@ class StartupRecalculationRunnerTest {
         runner.recalculate();
 
         // Assert
-        verifyNoInteractions(ipscShooterResultService, ipscShooterLogOverallService);
+        verifyNoInteractions(ipscShooterResultService, ipscMatchResultService, ipscShooterLogOverallService);
     }
 
     @Test
@@ -72,6 +80,38 @@ class StartupRecalculationRunnerTest {
         order.verify(ipscShooterResultService).calculateMatchShooterResult(1L);
         order.verify(ipscShooterResultService).calculateMatchShooterResult(2L);
         order.verify(ipscShooterLogOverallService).calculateShooterLogOverall(7L);
+    }
+
+    @Test
+    void testRecalculate_whenMatchResultsAreUncalculated_thenCalculatesThemBetweenTheShooterResultsAndTheLogs()
+            throws NonFatalException {
+        // Arrange
+        when(shooterResultRepository.findMatchIdsWithoutDateCalculated()).thenReturn(List.of(1L));
+        when(matchResultRepository.findMatchIdsWithoutDateCalculated()).thenReturn(List.of(1L, 3L));
+        when(shooterLogOverallRepository.findShooterLogIdsWithoutDateCalculated()).thenReturn(List.of(7L));
+
+        // Act
+        runner.recalculate();
+
+        // Assert
+        var order = inOrder(ipscShooterResultService, ipscMatchResultService, ipscShooterLogOverallService);
+        order.verify(ipscShooterResultService).calculateMatchShooterResult(1L);
+        order.verify(ipscMatchResultService).calculateMatchResults(1L);
+        order.verify(ipscMatchResultService).calculateMatchResults(3L);
+        order.verify(ipscShooterLogOverallService).calculateShooterLogOverall(7L);
+    }
+
+    @Test
+    void testRecalculate_whenAMatchResultFails_thenStillCalculatesTheOthersAndTheLogs() throws NonFatalException {
+        // Arrange
+        when(matchResultRepository.findMatchIdsWithoutDateCalculated()).thenReturn(List.of(1L, 2L));
+        when(shooterLogOverallRepository.findShooterLogIdsWithoutDateCalculated()).thenReturn(List.of(7L));
+        doThrow(new IllegalStateException("boom")).when(ipscMatchResultService).calculateMatchResults(1L);
+
+        // Act & Assert
+        assertDoesNotThrow(() -> runner.recalculate());
+        verify(ipscMatchResultService).calculateMatchResults(2L);
+        verify(ipscShooterLogOverallService).calculateShooterLogOverall(7L);
     }
 
     @Test
@@ -110,7 +150,7 @@ class StartupRecalculationRunnerTest {
 
         // Act & Assert
         assertDoesNotThrow(() -> runner.recalculate());
-        verifyNoInteractions(ipscShooterResultService, ipscShooterLogOverallService);
+        verifyNoInteractions(ipscShooterResultService, ipscMatchResultService, ipscShooterLogOverallService);
     }
 
     @Test

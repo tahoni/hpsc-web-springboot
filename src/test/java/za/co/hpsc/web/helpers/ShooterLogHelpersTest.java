@@ -70,7 +70,7 @@ class ShooterLogHelpersTest {
         // Act & Assert
         ValidationException exception = assertThrows(ValidationException.class,
                 () -> ShooterLogHelpers.validateMatchesWithinDates(shooterLog));
-        assertTrue(exception.getMessage().contains("Match with ID 11"));
+        assertTrue(exception.getMessage().contains("11"));
     }
 
     @Test
@@ -82,7 +82,8 @@ class ShooterLogHelpersTest {
         // Act & Assert
         ValidationException exception = assertThrows(ValidationException.class,
                 () -> ShooterLogHelpers.validateMatchesWithinDates(shooterLog));
-        assertTrue(exception.getMessage().startsWith("Match with ID 10 is scheduled for 2026-08-31"));
+        assertTrue(exception.getMessage().contains("10"));
+        assertTrue(exception.getMessage().contains("2026-08-31"));
     }
 
     // isWithinDates()

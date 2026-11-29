@@ -12,7 +12,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 ### Table of Contents
 
 - [🧪 Unreleased](#-unreleased)
-- [🧾 Version 18.2.0](#-1820---2026-11-26) ← Current
+- [🧾 Version 18.3.0](#-1830---2026-11-29) ← Current
+- [🧾 Version 18.2.0](#-1820---2026-11-26)
 - [🧾 Version 18.1.0](#-1810---2026-11-15)
 - [🧾 Version 18.0.0](#-1800---2026-11-14)
 - [🧾 Version 17.0.0](#-1700---2026-11-12)
@@ -29,6 +30,80 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 ---
 
 ### 🧪 [Unreleased]
+
+---
+
+### 🧾 [18.3.0] - 2026-11-29
+
+#### ➕ Added
+
+##### Database
+
+- Migration `V11_16_0__mark_results_for_recalculation.sql` clears `date_calculated` on `shooter_result`,
+  `match_result` and `shooter_log_overall`, so each match and shooter log is calculated again, now including unverified
+  competitors and calculating overalls from match competitors, the next time it is calculated, instead of its old
+  results being returned as up to date
+
+##### Services
+
+- **`IpscMatchResultServiceImpl.calculateMatchResults`:** Refuses a calculation while the startup recalculation runs, as
+  the shooter result and shooter log overall calculations do, so `POST /ipsc/match-results/matches/{matchId}` answers
+  `409 Conflict` instead of writing the same results as the runner, and the `409` is in the endpoint's OpenAPI
+  description
+
+#### 🔄 Changed
+
+##### Services
+
+- **`IpscShooterLogOverallServiceImpl`:** Calculates a competitor's overall from their `match_competitor` rows in the
+  log's matches, using `MatchCompetitor.percentage`, instead of from `shooter_result` — it no longer recalculates each
+  match's shooter results first, and still counts only competitors who scored, as `shooter_result` did
+- **`IpscShooterLogOverallServiceImpl`:** Recalculates a shooter log's overall results when its match competitors, its
+  matches or the log itself were updated at least five minutes after the oldest overall was calculated — the same
+  `RECALCULATION_THRESHOLD` rule `IpscShooterResultServiceImpl` uses — instead of when any `date_calculated` was later,
+  which no longer applies now that `match_competitor` is the source
+- **`IpscShooterResultServiceImpl`, `IpscMatchResultServiceImpl` and `IpscShooterLogOverallServiceImpl`:** Calculate
+  results for every competitor who scored, whether or not the competitor is verified — previously only verified
+  competitors were included, and an unverified competitor's existing result or overall was removed
+- **`IpscMatchCompetitorServiceImpl.createMatchCompetitors`:** No longer adds a message to the row of an unverified
+  competitor saying its entry is left out of results, as it no longer is
+- **`StartupRecalculationRunner`:** Also recalculates, between the shooter results and the overall results, the match
+  results of every match with a `match_result` row whose `date_calculated` is `null`
+
+##### Repositories
+
+- **`MatchCompetitorRepository.findAllByMatchIdInWithCompetitorAndMatch`:** New query fetch-joining the competitor and
+  match of the match competitors of several matches, as a shooter log's calculation needs
+- **`MatchResultRepository.findMatchIdsWithoutDateCalculated`:** New query for the matches that have a match result
+  which was never calculated, or was marked for recalculation, as the startup runner needs
+
+##### Configuration
+
+- **`pom.xml`:** Drops the `h2.version` override and the pinned `mysql-connector-j` version, as Spring Boot 4.2.0 now
+  manages the same `2.5.252` and `26.10.0` they pinned
+
+##### Documentation
+
+- **Javadoc and OpenAPI text:** `IpscShooterResultService`, `IpscMatchResultService`, `IpscShooterLogOverallService`
+  and their controllers no longer say only verified competitors are included, and the shooter log overall describes its
+  calculation from match competitors and its five-minute update threshold; `IpscCompetitorController`'s
+  `Verify competitors` description no longer claims verification adds a competitor to shooter results, and
+  `IpscMatchCompetitorController` and `MatchCompetitorBulkResponse` drop the warning for an unverified competitor
+- **`README.md` and `ARCHITECTURE.md`:** Say results and overalls include unverified competitors, that the shooter log
+  overall is calculated from match competitors, and that an unverified competitor's imported entry carries no message
+- **`improvement-plan.md` and `improvement-plan-tasks.md`:** Record Gap #58, the `ARCHITECTURE.md` row that still said
+  overall results came from shooter results, as closed, and drop the `h2.version` override from the Ongoing row
+
+##### Tests
+
+- **Message assertions:** Request validation, helper and service tests no longer assert the exact wording of generated
+  messages, checking that a message is present or the IDs and dates it names instead
+- **Test sources:** Removes unused imports and `@Slf4j` from `AwardControllerTest`, `ImageControllerTest`,
+  `IpscShooterLogControllerTest`, `ResponseTest`, `AwardServiceIntegrationTest` and `ImageServiceIntegrationTest`
+- **Startup recalculation tests:** `StartupRecalculationRunnerTest` covers match results being recalculated, and
+  `IpscMatchResultServiceTest` the refusal while it runs; `MatchResultRepositoryIntegrationTest` covers the new query
+- **Shooter log overall and result tests:** Cover match competitors as the source, the five-minute threshold, and
+  unverified competitors being included
 
 ---
 
@@ -465,7 +540,8 @@ For issues, feature requests or questions:
 
 **Last Updated:** 2026-08-25
 
-[Unreleased]: https://github.com/tahoni/hpsc-web-springboot/compare/v18.2.0...HEAD
+[Unreleased]: https://github.com/tahoni/hpsc-web-springboot/compare/v18.3.0...HEAD
+[18.3.0]: https://github.com/tahoni/hpsc-web-springboot/compare/v18.2.0...v18.3.0
 [18.2.0]: https://github.com/tahoni/hpsc-web-springboot/compare/v18.1.0...v18.2.0
 [18.1.0]: https://github.com/tahoni/hpsc-web-springboot/compare/v18.0.0...v18.1.0
 [18.0.0]: https://github.com/tahoni/hpsc-web-springboot/compare/v17.0.0...v18.0.0

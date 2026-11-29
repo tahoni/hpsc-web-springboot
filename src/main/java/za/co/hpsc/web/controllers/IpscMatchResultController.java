@@ -26,7 +26,7 @@ import java.util.List;
  * Controller responsible for handling IPSC match result API endpoints.
  *
  * <p>
- * Provides endpoints for calculating each verified competitor's result in a match, and for retrieving them for a
+ * Provides endpoints for calculating each competitor's result in a match, and for retrieving them for a
  * match, or for every match.
  * </p>
  *
@@ -43,26 +43,32 @@ public class IpscMatchResultController {
     }
 
     /**
-     * Calculates the match results for one match, creating or updating one for each of its verified competitors with
-     * points above zero.
+     * Calculates the match results for one match, creating or updating one for each of its competitors with points
+     * above zero.
      *
      * @param matchId the identifier of the match to calculate results for.
      * @return the {@link MatchResultResponseHolder} linking the match to its freshly calculated match results.
-     * @throws NonFatalException if no match with {@code matchId} exists.
+     * @throws NonFatalException if no match with {@code matchId} exists, or the application is still
+     *                           recalculating results after it started.
      * @since 18.1.0
      */
     @PostMapping(value = "/matches/{matchId}", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Calculate match results for match", description = "Calculate the result of "
-            + "every verified competitor with points above zero in a match: each is ranked by match points "
+            + "every competitor with points above zero in a match: each is ranked by match points "
             + "across the whole match, regardless of firearm type, division or competitor category, with their "
-            + "percentage set relative to the match winner. Competitors who are not verified, or have no points, get "
-            + "no result. Calculating again updates the existing results and removes those of competitors who no "
+            + "percentage set relative to the match winner. Competitors with no points get "
+            + "no result, whether or not they are verified. Calculating again updates the existing results and removes "
+            + "those of competitors who no "
             + "longer qualify.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Match results calculated.",
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = MatchResultResponseHolder.class))),
             @ApiResponse(responseCode = "404", description = "No match with this ID could be found.",
+                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = ControllerResponse.class))),
+            @ApiResponse(responseCode = "409", description = "The application is still recalculating results after "
+                    + "it started; try again shortly.",
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = ControllerResponse.class)))
     })
