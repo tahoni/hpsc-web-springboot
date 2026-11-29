@@ -38,6 +38,11 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 - **`IpscConstants.SHOOTER_LOG_BEST_MATCHES`:** Raised from 4 to 6, so a competitor's overall in a shooter log averages
   their best six match percentages instead of their best four
 
+##### Utilities
+
+- **`NumberUtil.formatBigDecimal`:** Rounds down with `RoundingMode.FLOOR` instead of half up, so a formatted percentage
+  or points value is cut off at its scale and never rounded up, such as `99.995` as `99.99` rather than `100.00`
+
 ##### Documentation
 
 - **`IpscShooterLogOverallController`:** The OpenAPI description of the calculation endpoint states the number of best
@@ -46,6 +51,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 
 ##### Tests
 
+- **`NumberUtilTest`:** Expects `formatBigDecimal` to round down, with tests that dropped digits such as 9s never round
+  up, and that a value needing no rounding keeps its digits and is padded with zeros
 - **`IpscShooterLogOverallServiceTest` and `IpscShooterLogOverallServiceIntegrationTest`:** Build one more match than
   `IpscConstants.SHOOTER_LOG_BEST_MATCHES` counts and derive the expected averages, matches and rows from it, instead of
   assuming four

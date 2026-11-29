@@ -146,7 +146,7 @@ public class NumberUtilTest {
         // Arrange
         BigDecimal value = new BigDecimal("123.456");
         int scale = 2;
-        String expected = "123.46";
+        String expected = "123.45";
 
         // Act
         String result = NumberUtil.formatBigDecimal(value, scale);
@@ -160,7 +160,7 @@ public class NumberUtilTest {
         // Arrange
         BigDecimal value = new BigDecimal("99.995");
         int scale = 2;
-        String expected = "100.00";
+        String expected = "99.99";
 
         // Act
         String result = NumberUtil.formatBigDecimal(value, scale);
@@ -184,17 +184,27 @@ public class NumberUtilTest {
     }
 
     @Test
-    void testFormatBigDecimal_whenZeroScale_thenReturnsIntegerString() {
+    void testFormatBigDecimal_whenDroppedDigitsWouldRoundUp_thenAlwaysRoundsDown() {
         // Arrange
-        BigDecimal value = new BigDecimal("123.5");
-        int scale = 0;
-        String expected = "124";
+        int scale = 2;
 
-        // Act
-        String result = NumberUtil.formatBigDecimal(value, scale);
+        // Act & Assert
+        // Whatever the dropped digits are, even 9s that would carry into the last kept digit, the value is cut off
+        assertEquals("1.23", NumberUtil.formatBigDecimal(new BigDecimal("1.239"), scale));
+        assertEquals("1.23", NumberUtil.formatBigDecimal(new BigDecimal("1.235"), scale));
+        assertEquals("1.23", NumberUtil.formatBigDecimal(new BigDecimal("1.2399999999"), scale));
+        assertEquals("0.99", NumberUtil.formatBigDecimal(new BigDecimal("0.999"), scale));
+        assertEquals("99.99", NumberUtil.formatBigDecimal(new BigDecimal("99.9999"), scale));
+        assertEquals("0", NumberUtil.formatBigDecimal(new BigDecimal("0.99"), 0));
+        assertEquals("123", NumberUtil.formatBigDecimal(new BigDecimal("123.99"), 0));
+    }
 
-        // Assert
-        assertEquals(expected, result);
+    @Test
+    void testFormatBigDecimal_whenValueNeedsNoRounding_thenKeepsItsDigitsAndPadsWithZeros() {
+        // Act & Assert
+        assertEquals("1.20", NumberUtil.formatBigDecimal(new BigDecimal("1.2"), 2));
+        assertEquals("1.23", NumberUtil.formatBigDecimal(new BigDecimal("1.23"), 2));
+        assertEquals("100.00", NumberUtil.formatBigDecimal(new BigDecimal("100"), 2));
     }
 
     @Test
