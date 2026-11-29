@@ -238,7 +238,7 @@ Phases 51 to 60 (versions 14.0.0 to 16.4.1) are archived, unchanged, in
 
 ---
 
-### Phase 65: Calculating From Match Competitors, For Everyone Who Scored (v18.2.1)
+### Phase 65: Calculating From Match Competitors, For Everyone Who Scored (v18.3.0)
 
 **Services**
 
@@ -273,12 +273,12 @@ Phases 51 to 60 (versions 14.0.0 to 16.4.1) are archived, unchanged, in
 **Build & Metadata**
 
 - Improvement plan: Gap #58 is added and closed, leaving all 58 gaps closed and none open
-- Project version bumped to 18.2.1 in `pom.xml` and the `@OpenAPIDefinition` annotation in `HpscWebApplication.java`
+- Project version bumped to 18.3.0 in `pom.xml` and the `@OpenAPIDefinition` annotation in `HpscWebApplication.java`
 
 **Technical Focus:**
 
 - Making an overall depend only on match competitors, and ranking everyone who scored, and scoping the release as a
-  PATCH because no request or response field changes
+  MINOR because the match result calculation gains a `409` response, though no request or response field changes
 
 **Test Coverage:**
 

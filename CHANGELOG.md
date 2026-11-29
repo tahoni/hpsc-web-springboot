@@ -12,7 +12,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 ### Table of Contents
 
 - [🧪 Unreleased](#-unreleased)
-- [🧾 Version 18.2.1](#-1821---2026-11-29) ← Current
+- [🧾 Version 18.3.0](#-1830---2026-11-29) ← Current
 - [🧾 Version 18.2.0](#-1820---2026-11-26)
 - [🧾 Version 18.1.0](#-1810---2026-11-15)
 - [🧾 Version 18.0.0](#-1800---2026-11-14)
@@ -33,7 +33,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 
 ---
 
-### 🧾 [18.2.1] - 2026-11-29
+### 🧾 [18.3.0] - 2026-11-29
 
 #### ➕ Added
 
@@ -43,6 +43,13 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
   `match_result` and `shooter_log_overall`, so each match and shooter log is calculated again, now including unverified
   competitors and calculating overalls from match competitors, the next time it is calculated, instead of its old
   results being returned as up to date
+
+##### Services
+
+- **`IpscMatchResultServiceImpl.calculateMatchResults`:** Refuses a calculation while the startup recalculation runs, as
+  the shooter result and shooter log overall calculations do, so `POST /ipsc/match-results/matches/{matchId}` answers
+  `409 Conflict` instead of writing the same results as the runner, and the `409` is in the endpoint's OpenAPI
+  description
 
 #### 🔄 Changed
 
@@ -62,9 +69,6 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
   competitor saying its entry is left out of results, as it no longer is
 - **`StartupRecalculationRunner`:** Also recalculates, between the shooter results and the overall results, the match
   results of every match with a `match_result` row whose `date_calculated` is `null`
-- **`IpscMatchResultServiceImpl.calculateMatchResults`:** Refuses a calculation while the startup recalculation runs, as
-  the shooter result and shooter log overall calculations do, so `POST /ipsc/match-results/matches/{matchId}` answers
-  `409 Conflict` instead of writing the same results as the runner
 
 ##### Repositories
 
@@ -536,8 +540,8 @@ For issues, feature requests or questions:
 
 **Last Updated:** 2026-08-25
 
-[Unreleased]: https://github.com/tahoni/hpsc-web-springboot/compare/v18.2.1...HEAD
-[18.2.1]: https://github.com/tahoni/hpsc-web-springboot/compare/v18.2.0...v18.2.1
+[Unreleased]: https://github.com/tahoni/hpsc-web-springboot/compare/v18.3.0...HEAD
+[18.3.0]: https://github.com/tahoni/hpsc-web-springboot/compare/v18.2.0...v18.3.0
 [18.2.0]: https://github.com/tahoni/hpsc-web-springboot/compare/v18.1.0...v18.2.0
 [18.1.0]: https://github.com/tahoni/hpsc-web-springboot/compare/v18.0.0...v18.1.0
 [18.0.0]: https://github.com/tahoni/hpsc-web-springboot/compare/v17.0.0...v18.0.0

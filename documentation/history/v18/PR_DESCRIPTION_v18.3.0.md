@@ -7,7 +7,8 @@
   verified, so the bulk match competitor import no longer warns about an unverified competitor
 - A migration marks every stored result for recalculation, and the startup runner now recalculates match results too,
   so existing data includes unverified competitors without a request
-- A PATCH release: no request or response field is added, removed or changed and nothing is deprecated
+- A MINOR release: no request or response field is added, removed or changed, but the match result calculation
+  endpoint gains a `409 Conflict` response while the startup recalculation runs, an externally visible addition
 - Two `pom.xml` version pins that Spring Boot 4.2.0 now manages at the same version are dropped
 
 ## 📦 Key Changes
@@ -24,15 +25,15 @@
 - **Tests:** overall tests cover match competitors and the threshold, result tests expect unverified competitors to be
   ranked, and message assertions check IDs and dates instead of exact wording
 - **Documentation:** the Javadoc and OpenAPI text, `README.md` and `ARCHITECTURE.md` describe the new behaviour;
-  `CHANGELOG.md`, `HISTORY.md`, `EVOLUTION_OVERVIEW.md` and `RELEASE_NOTES.md` cover 18.2.1; improvement plan Gap #58 is
+  `CHANGELOG.md`, `HISTORY.md`, `EVOLUTION_OVERVIEW.md` and `RELEASE_NOTES.md` cover 18.3.0; improvement plan Gap #58 is
   added and closed
-- **Build:** project version bumped to 18.2.1 in `pom.xml` and the OpenAPI annotation
+- **Build:** project version bumped to 18.3.0 in `pom.xml` and the OpenAPI annotation
 
 ## 🧪 Test Plan
 
 - [x] `./mvnw clean verify -Pcoverage` passes: 1,559 tests, no failures or errors, 3 skipped unless `FLYWAY_MYSQL_URL`
   is set, meeting the 97% line and branch minimums at 98.6% line and 99.5% branch coverage
-- [x] `CHANGELOG.md`'s `[Unreleased]` section synced against the branch and renamed to `[18.2.1]`
+- [x] `CHANGELOG.md`'s `[Unreleased]` section synced against the branch and renamed to `[18.3.0]`
 - [x] `./mvnw dependency:list` still resolves `h2` to 2.5.252 and `mysql-connector-j` to 26.10.0
 - [ ] Run the migrations against MySQL, with `FLYWAY_MYSQL_URL` set, and confirm `V11_16_0` applies
 - [ ] Start the application against data calculated before this release and confirm the log reports the recalculation,

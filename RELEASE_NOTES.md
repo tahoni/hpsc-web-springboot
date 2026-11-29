@@ -1,4 +1,4 @@
-# Release Notes – Version 18.2.1
+# Release Notes – Version 18.3.0
 
 **Release Date:** November 29, 2026 **Status:** ✨ Stable
 
@@ -8,7 +8,7 @@
 
 **Calculating From Match Competitors, For Everyone Who Scored**
 
-Version 18.2.1 is a patch release. A shooter log's overall results were built from each match's shooter results, which
+Version 18.3.0 is a minor release. A shooter log's overall results were built from each match's shooter results, which
 meant every match's shooter results had to be calculated first, and shooter results, match results and overall results
 left out any competitor who was not verified. An overall is now calculated straight from the log's matches' match
 competitors, using their match percentage, and is recalculated by the same five-minute update rule the other results
@@ -16,7 +16,8 @@ use. Shooter results, match results and overall results now include every compet
 are verified, so the bulk match competitor import no longer warns that an unverified competitor's entry is left out.
 A new migration marks every stored result as not yet calculated, so existing data is calculated again the next time it
 is requested. The release also drops two `pom.xml` version pins that Spring Boot 4.2.0 now manages at the same version.
-No request field or response field changes and nothing is added to the API or deprecated, so it is a patch release.
+No request field or response field changes, but the match result calculation endpoint can now answer `409 Conflict`
+while the startup recalculation runs, an externally visible addition, so it is a minor release.
 
 ---
 
@@ -68,6 +69,9 @@ No request field or response field changes and nothing is added to the API or de
 
 ### Added
 
+- **`IpscMatchResultServiceImpl.calculateMatchResults`:** Refuses a calculation while the startup recalculation runs, so
+  `POST /ipsc/match-results/matches/{matchId}` answers `409 Conflict`, as the shooter result and shooter log overall
+  calculations do. The `409` is in the endpoint's OpenAPI description.
 - **`V11_16_0__mark_results_for_recalculation.sql`:** Clears `date_calculated` on `shooter_result`, `match_result`
   and `shooter_log_overall`, so each match and shooter log is calculated again the next time it is calculated.
 
@@ -83,9 +87,6 @@ No request field or response field changes and nothing is added to the API or de
   competitor.
 - **`StartupRecalculationRunner`:** Also recalculates the match results of every match with a `match_result` row
   whose `date_calculated` is `null`, using the new `MatchResultRepository.findMatchIdsWithoutDateCalculated`.
-- **`IpscMatchResultServiceImpl.calculateMatchResults`:** Refuses a calculation while the startup recalculation runs, so
-  `POST /ipsc/match-results/matches/{matchId}` answers `409 Conflict`, as the shooter result and shooter log overall
-  calculations do. The `409` is in the endpoint's OpenAPI description.
 - **`MatchCompetitorRepository.findAllByMatchIdInWithCompetitorAndMatch`:** New query fetch-joining the competitor and
   match of the match competitors of several matches.
 - **`pom.xml`:** Drops the `h2.version` override and the pinned `mysql-connector-j` version, as Spring Boot 4.2.0
@@ -108,7 +109,7 @@ Nothing is removed.
 ## 🚀 Migration Guide
 
 No endpoint, request field or response field changes, and nothing is removed. Deployments and clients can adopt the
-release without changes:
+release without changes, apart from retrying a refused calculation:
 
 1. **Let Flyway apply `V11_16_0`, then let the service start.** The migration runs at startup and clears
    `date_calculated` on every `shooter_result`, `match_result` and `shooter_log_overall` row, and
@@ -149,9 +150,10 @@ release without changes:
   duplicated in SQL and the services recalculate each match and log with the current code.
 - **Verification does not decide who is ranked.** A competitor who scored is ranked; `isVerified` stays on the
   competitor, set through the competitor endpoints, but no longer changes a result.
-- **A PATCH.** No request or response field is added, removed or changed and nothing is deprecated, and the migration
-  is data-only, which `AGENTS.md`'s Semantic Versioning rules classify as a patch; the results clients see differ
-  only in including unverified competitors.
+- **A MINOR.** No request or response field is added, removed or changed, but the match result calculation endpoint
+  gains a `409 Conflict` response while the startup recalculation runs, which `AGENTS.md`'s Semantic Versioning rules
+  classify as an externally visible addition, and so a minor; the results clients see also differ in including
+  unverified competitors.
 
 ---
 
@@ -198,7 +200,7 @@ release without changes:
 
 ## 📝 Notes
 
-Version 18.2.1 calculates a shooter log's overall results from match competitors, recalculates them by the
+Version 18.3.0 calculates a shooter log's overall results from match competitors, recalculates them by the
 five-minute update rule, includes every competitor who scored whether or not they are verified, marks stored results for
 recalculation, and drops two version pins Spring Boot now manages. It leaves the improvement plan with all 58 gaps
 closed and none open.
