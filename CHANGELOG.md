@@ -32,6 +32,33 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 
 ### 🧪 [Unreleased]
 
+#### 🗑️ Removed
+
+##### Database
+
+- Migration `V11_18_0__drop_match_result.sql` drops the `match_result` table, which `V11_14_0` created. Its rows are
+  not kept.
+
+##### Domain
+
+- **`MatchResult`:** Removed, with its `MatchResultRepository`, which only it was used by.
+
+##### Services
+
+- **`IpscMatchResultService`:** Removed with `IpscMatchResultServiceImpl` and `TransactionService.replaceMatchResults`.
+  `StartupRecalculationRunner` no longer recalculates match results.
+
+##### Controllers
+
+- **`IpscMatchResultController`:** Removed, together with its `/ipsc/match-results` endpoints, which were
+  `POST /ipsc/match-results/matches/{matchId}`, `GET /ipsc/match-results/matches/{matchId}` and
+  `GET /ipsc/match-results`.
+
+##### Models
+
+- **`MatchResultResponse`, `MatchResultMatchResponse` and `MatchResultResponseHolder`:** Removed with the
+  `models/ipsc/matchresult/response` package, and their tests.
+
 ---
 
 ### 🧾 [18.3.1] - 2026-11-29
