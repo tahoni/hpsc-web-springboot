@@ -58,6 +58,8 @@ so it is a major release.
 - `getCompetitorResults`, `getAllCompetitorResults`, `getCompetitorLogResults` and `getAllCompetitorLogResults`
   calculate first, which returns stored results as they are when they are up to date
 - They throw `RecalculationInProgressException` during the startup recalculation, so the `GET` endpoints return `409`
+- A calculation for a shooter log period with a match outside its dates is refused and deletes the period's competitor
+  logs, so a retrieve returns none instead of logs calculated before the match moved
 - `V11_25_0` marks every stored result for recalculation by the new rules
 
 ---
@@ -87,6 +89,8 @@ so it is a major release.
 - **`CompetitorLogRepository` and `CompetitorResultRepository`:** Queries follow the new rules;
   `findMatchIdsWithoutResultForScoringCompetitor` is now `findMatchIdsWithoutResultForMatchCompetitor`.
 - **`CompetitorLog`:** Its unique constraint includes `division`.
+- **`IpscCompetitorLogServiceImpl`:** Deletes a shooter log period's competitor logs when a calculation finds a match
+  outside the period's dates, and still refuses it.
 - **`flyway-migration-versioning.md`:** Adds `V11_18_0` to `V11_25_0` to the Current State table.
 - **`documentation/archive/v17-v18/`:** Archives the 17.0.0 to 18.3.1 changelog, history and evolution entries and
   those versions' release notes and pull request descriptions, so `documentation/history/` starts at 19.0.0.
@@ -170,8 +174,6 @@ Nothing is fixed.
 - The startup recalculation runs in the background, so the calculation `POST`s and the result `GET`s are refused with
   `409 Conflict` until it finishes; stopping the application during it leaves the rest marked, to be recalculated on
   the next start.
-- A competitor log is returned as stored when its shooter log period has a match outside its dates, as it cannot be
-  calculated.
 - `pom.xml` still overrides `tomcat.version`, `logback.version` and the Jackson BOM properties, set above Spring Boot's
   managed versions.
 
