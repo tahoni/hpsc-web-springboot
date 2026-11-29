@@ -30,6 +30,19 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 
 ### 🧪 [Unreleased]
 
+#### 🔄 Changed
+
+##### Services
+
+- **`IpscShooterLogOverallServiceImpl`:** Calculates a competitor's overall from their `match_competitor` rows in the
+  log's matches, using `MatchCompetitor.percentage`, instead of from `shooter_result` — it no longer recalculates each
+  match's shooter results first, and still counts only verified competitors who scored, as `shooter_result` did
+
+##### Repositories
+
+- **`MatchCompetitorRepository.findAllByMatchIdInWithCompetitorAndMatch`:** New query fetch-joining the competitor and
+  match of the match competitors of several matches, as a shooter log's calculation needs
+
 ---
 
 ### 🧾 [18.2.0] - 2026-11-26
