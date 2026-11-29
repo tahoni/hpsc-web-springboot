@@ -60,11 +60,18 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
   competitors were included, and an unverified competitor's existing result or overall was removed
 - **`IpscMatchCompetitorServiceImpl.createMatchCompetitors`:** No longer adds a message to the row of an unverified
   competitor saying its entry is left out of results, as it no longer is
+- **`StartupRecalculationRunner`:** Also recalculates, between the shooter results and the overall results, the match
+  results of every match with a `match_result` row whose `date_calculated` is `null`
+- **`IpscMatchResultServiceImpl.calculateMatchResults`:** Refuses a calculation while the startup recalculation runs, as
+  the shooter result and shooter log overall calculations do, so `POST /ipsc/match-results/matches/{matchId}` answers
+  `409 Conflict` instead of writing the same results as the runner
 
 ##### Repositories
 
 - **`MatchCompetitorRepository.findAllByMatchIdInWithCompetitorAndMatch`:** New query fetch-joining the competitor and
   match of the match competitors of several matches, as a shooter log's calculation needs
+- **`MatchResultRepository.findMatchIdsWithoutDateCalculated`:** New query for the matches that have a match result
+  which was never calculated, or was marked for recalculation, as the startup runner needs
 
 ##### Configuration
 
@@ -89,6 +96,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
   messages, checking that a message is present or the IDs and dates it names instead
 - **Test sources:** Removes unused imports and `@Slf4j` from `AwardControllerTest`, `ImageControllerTest`,
   `IpscShooterLogControllerTest`, `ResponseTest`, `AwardServiceIntegrationTest` and `ImageServiceIntegrationTest`
+- **Startup recalculation tests:** `StartupRecalculationRunnerTest` covers match results being recalculated, and
+  `IpscMatchResultServiceTest` the refusal while it runs; `MatchResultRepositoryIntegrationTest` covers the new query
 - **Shooter log overall and result tests:** Cover match competitors as the source, the five-minute threshold, and
   unverified competitors being included
 
