@@ -210,11 +210,12 @@ public class NumberUtilTest {
     }
 
     @Test
-    void testFormatBigDecimal_whenValueIsNegative_thenRoundsTowardsNegativeInfinity() {
+    void testFormatBigDecimal_whenValueIsNegative_thenCutsOffTheDigitsTowardsZero() {
         // Act & Assert
-        // FLOOR rounds down on the number line, so a negative value moves away from zero rather than being cut off
-        assertEquals("-1.24", NumberUtil.formatBigDecimal(new BigDecimal("-1.231"), 2));
-        assertEquals("-0.01", NumberUtil.formatBigDecimal(new BigDecimal("-0.001"), 2));
+        // DOWN truncates, so a negative value is cut off at its scale like a positive one, towards zero
+        assertEquals("-1.23", NumberUtil.formatBigDecimal(new BigDecimal("-1.231"), 2));
+        assertEquals("-1.23", NumberUtil.formatBigDecimal(new BigDecimal("-1.239"), 2));
+        assertEquals("0.00", NumberUtil.formatBigDecimal(new BigDecimal("-0.001"), 2));
         assertEquals("-1.23", NumberUtil.formatBigDecimal(new BigDecimal("-1.23"), 2));
     }
 

@@ -40,8 +40,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 
 ##### Utilities
 
-- **`NumberUtil.formatBigDecimal`:** Rounds down with `RoundingMode.FLOOR` instead of half up, so a formatted percentage
-  or points value is cut off at its scale and never rounded up, such as `99.995` as `99.99` rather than `100.00`
+- **`NumberUtil.formatBigDecimal`:** Rounds down with `RoundingMode.DOWN` instead of half up, so a formatted percentage
+  or points value is cut off at its scale towards zero and never rounded up, such as `99.995` as `99.99` rather than
+  `100.00`
 
 ##### Documentation
 

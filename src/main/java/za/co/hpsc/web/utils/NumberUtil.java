@@ -47,7 +47,8 @@ public final class NumberUtil {
     }
 
     /**
-     * Formats a {@code BigDecimal} value to a specified scale using {@code RoundingMode.FLOOR}.
+     * Formats a {@code BigDecimal} value to a specified scale using {@code RoundingMode.DOWN}, so the
+     * digits beyond the scale are cut off and the value is never rounded up, whether it is positive or negative.
      * If the input value is null, the method uses {@code BigDecimal.ZERO} as the default value.
      *
      * @param value the {@code BigDecimal} value to format.
@@ -59,6 +60,6 @@ public final class NumberUtil {
     public static String formatBigDecimal(BigDecimal value, int scale) {
         BigDecimal result = ValueUtil.nullAsDefault(value, BigDecimal.ZERO);
         // Scales the result to the given scale
-        return result.setScale(scale, RoundingMode.FLOOR).toString();
+        return result.setScale(scale, RoundingMode.DOWN).toString();
     }
 }
