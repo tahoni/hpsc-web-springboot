@@ -1,64 +1,54 @@
-# Release Notes – Version 18.2.0
+# Release Notes – Version 18.2.1
 
-**Release Date:** November 26, 2026 **Status:** ✨ Stable
+**Release Date:** November 29, 2026 **Status:** ✨ Stable
 
 ---
 
 ## 🎯 Theme
 
-**Ranking Competitors Within Their Division**
+**Calculating From Match Competitors, For Everyone Who Scored**
 
-Version 18.2.0 is a minor release. Shooter results ranked a competitor only against the others in their firearm type,
-division and competitor category, and a shooter log's overall results only against those in their division and
-category, so a junior and a senior in the same division never appeared in one ranking. Shooter results are now ranked
-within a firearm type and division, and overall results within a division, whatever the competitor category. The
-category is still stored on every row, a new migration marks every stored result as not yet calculated, and the
-application recalculates those results in the background when it starts, so existing data is ranked again without a
-request. The release also pins `tomcat.version` above the version Spring Boot manages, after that version was found to
-have a known vulnerability. No request field or response field changes, but the calculation endpoints can now answer
-`409 Conflict` while the recalculation runs, an externally visible addition, so it is a minor release.
+Version 18.2.1 is a patch release. A shooter log's overall results were built from each match's shooter results, which
+meant every match's shooter results had to be calculated first, and shooter results, match results and overall results
+left out any competitor who was not verified. An overall is now calculated straight from the log's matches' match
+competitors, using their match percentage, and is recalculated by the same five-minute update rule the other results
+use. Shooter results, match results and overall results now include every competitor who scored, whether or not they
+are verified, so the bulk match competitor import no longer warns that an unverified competitor's entry is left out.
+The release also drops two `pom.xml` version pins that Spring Boot 4.2.0 now manages at the same version. No request
+field or response field changes and nothing is added or deprecated, so it is a patch release.
 
 ---
 
 ## ⭐ Key Highlights
 
-### 🏁 One Ranking per Division
+### 🧮 Overalls From Match Competitors
 
-- `IpscShooterResultServiceImpl` groups a match's verified competitors by firearm type and division, where it also
-  grouped them by competitor category
-- `IpscShooterLogOverallServiceImpl` groups a shooter log's overall results by division, where it also grouped them by
-  competitor category
-- Each competitor's `competitorCategory` is still saved and returned; it no longer affects `rankInLog` or
-  `percentageInLog`
+- `IpscShooterLogOverallServiceImpl` reads the `match_competitor` rows of a log's matches, through the new
+  `MatchCompetitorRepository.findAllByMatchIdInWithCompetitorAndMatch`, instead of the `shooter_result` rows
+- A competitor's best matches, average and rank use `MatchCompetitor.percentage`, and the service no longer calculates
+  each match's shooter results first, so it no longer depends on `IpscShooterResultService` or
+  `ShooterResultRepository`
 
-### 🔄 Existing Results Marked for Recalculation
+### 🔄 Recalculated by the Five-Minute Rule
 
-- `V11_15_0__mark_shooter_results_for_recalculation.sql` clears `date_calculated` on `shooter_result` and
-  `shooter_log_overall`, which the services treat as out of date, so the next calculation of a match or shooter log
-  ranks it again instead of returning its old results as they are
-- No row is deleted, so the old ranks are still returned until each is recalculated
+- An overall is recalculated when a match competitor, a match or the shooter log was updated at least five minutes
+  after the oldest overall was calculated, the rule `IpscShooterResultServiceImpl` and `IpscMatchResultServiceImpl`
+  already use
+- A missing overall, a competitor with none, or an overall calculated from other matches still forces a recalculation
 
-### 🚀 Recalculated When the Service Starts
+### 👥 Everyone Who Scored Is Included
 
-- `StartupRecalculationRunner` finds every match with a shooter result, and every shooter log with an overall result,
-  whose `date_calculated` is `null`, and calculates the matches first and then the logs
-- It runs in a background thread, so startup is not delayed and the application serves requests while it works
-- A match or log that fails is logged and skipped, so one bad record neither stops the others nor prevents startup, and
-  it is tried again on the next start
-- While it works, `POST /ipsc/shooter-results/matches/{matchId}` and
-  `POST /ipsc/shooter-log-overall-results/logs/{shooterLogId}` answer `409 Conflict`, so a request never writes the same
-  results as the runner; the runner's own thread is exempt, and the request can be repeated once it has finished
-
-### 🛡️ A Safer Tomcat
-
-- `tomcat.version` is pinned to `11.0.29`, since the `11.0.27` Spring Boot manages has a known vulnerability, and the
-  pin stays until the parent manages a fixed release
+- Shooter results, match results and overall results no longer filter on a competitor being verified; a competitor with
+  points above zero is ranked whether or not they are verified, and a result is stale only once its competitor has no
+  points
+- `IpscMatchCompetitorServiceImpl.createMatchCompetitors` returns an empty message for an unverified competitor's row,
+  as its entry is no longer left out of results
 
 ### 📚 Documentation That Keeps Up
 
-- The Javadoc and OpenAPI text of both services and controllers, `ARCHITECTURE.md` and `README.md` no longer say
-  results are ranked per competitor category
-- Improvement plan Gap #57 is added and closed, leaving all 57 gaps closed
+- The Javadoc and OpenAPI text of the services and controllers, `README.md` and `ARCHITECTURE.md` describe the new
+  behaviour, and tests stop asserting the exact wording of generated messages
+- Improvement plan Gap #58 is added and closed, leaving all 58 gaps closed
 
 ---
 
@@ -66,34 +56,26 @@ have a known vulnerability. No request field or response field changes, but the 
 
 ### Added
 
-- **`V11_15_0__mark_shooter_results_for_recalculation.sql`:** Clears `date_calculated` on `shooter_result` and
-  `shooter_log_overall`, so each match and shooter log is ranked again, without competitor category, the next time it
-  is calculated.
-- **`StartupRecalculationStatus` and `RecalculationInProgressException`:** The status records whether the startup
-  recalculation is running, and the shooter result and shooter log overall calculations throw the exception, which
-  `ControllerAdvice` maps to `409 Conflict`, while it is. The `409` is in the OpenAPI description of both `POST`
-  endpoints.
-- **`StartupRecalculationRunner`:** Calculates, in a background thread when the application starts, the shooter results
-  of every match, and then the overall results of every shooter log, that has a row whose `date_calculated` is `null`,
-  using `ShooterResultRepository.findMatchIdsWithoutDateCalculated` and
-  `ShooterLogOverallRepository.findShooterLogIdsWithoutDateCalculated`.
+Nothing is added.
 
 ### Changed
 
-- **Shooter results and shooter log overall results:** Shooter results are ranked within their firearm type and
-  division, and overall results within their division, instead of also within their competitor category. Competitors
-  who were ranked in separate category groups now share one ranking, so their ranks and percentages change when
-  their match or shooter log is next calculated.
-- **Javadoc and OpenAPI text:** `IpscShooterResultService`, `IpscShooterLogOverallService`, their implementations and
-  controllers describe the new ranking.
-- **`pom.xml`:** `tomcat.version` is pinned to `11.0.29`, overriding the `11.0.27` Spring Boot manages, which has a
-  known security vulnerability.
-- **`StartupRecalculationRunner.run`:** The `ApplicationArguments` parameter is annotated `@NonNull` (JSpecify), as the
-  `ApplicationRunner` contract requires; behaviour is unchanged.
-- **`ARCHITECTURE.md` and `README.md`:** Say results are ranked per firearm type and division, and overall results per
-  division, whatever the competitor category. Closes improvement plan Gap #57.
-- **Tests:** `IpscShooterResultServiceTest` expects competitors in different categories to be ranked together, and
-  `IpscShooterLogOverallServiceTest` has a new test that does the same for overall results.
+- **`IpscShooterLogOverallServiceImpl`:** Calculates a competitor's overall from their `match_competitor` rows,
+  averaging `MatchCompetitor.percentage`, instead of from `shooter_result`, and recalculates it when a match competitor,
+  a match or the log was updated at least five minutes after the oldest overall was calculated.
+- **`IpscShooterResultServiceImpl`, `IpscMatchResultServiceImpl` and `IpscShooterLogOverallServiceImpl`:** Calculate
+  results for every competitor who scored, whether or not the competitor is verified. An unverified competitor's
+  existing result or overall is no longer removed.
+- **`IpscMatchCompetitorServiceImpl.createMatchCompetitors`:** No longer adds a message to the row of an unverified
+  competitor.
+- **`MatchCompetitorRepository.findAllByMatchIdInWithCompetitorAndMatch`:** New query fetch-joining the competitor and
+  match of the match competitors of several matches.
+- **`pom.xml`:** Drops the `h2.version` override and the pinned `mysql-connector-j` version, as Spring Boot 4.2.0
+  manages the same `2.5.252` and `26.10.0`.
+- **Javadoc, OpenAPI text, `README.md` and `ARCHITECTURE.md`:** Describe the new behaviour. Closes improvement plan
+  Gap #58.
+- **Tests:** Request validation, helper and service tests check that a message is present, or the IDs and dates it
+  names, instead of its exact wording, and unused imports and `@Slf4j` are removed from six test classes.
 
 ### Fixed
 
@@ -108,65 +90,55 @@ Nothing is removed.
 ## 🚀 Migration Guide
 
 No endpoint, request field or response field changes, and nothing is removed. Deployments and clients can adopt the
-release without changes, apart from retrying a refused calculation:
+release without changes:
 
-1. **Let Flyway apply `V11_15_0`, then let the service start.** The migration runs at startup and clears
-   `date_calculated` on every `shooter_result` and `shooter_log_overall` row, and `StartupRecalculationRunner` then
-   calculates every match and shooter log with such a row in a background thread. Startup is not delayed, but a match
-   or shooter log returns its old per-category ranks until it has been recalculated; the log reports how many are being
-   recalculated and names any that could not be, which are tried again on the next start.
-   A calculation requested while it runs, with `POST /ipsc/shooter-results/matches/{matchId}` or
-   `POST /ipsc/shooter-log-overall-results/logs/{shooterLogId}`, is refused with `409 Conflict`, so a client should try
-   again shortly.
-2. **Expect shared rankings.** A client that showed a separate league table per competitor category should group by
-   `competitorCategory` itself, which each response still carries.
+1. **Expect unverified competitors in results.** A match's shooter results, match results and a log's overall results
+   now include competitors who are not verified, once each is next calculated with
+   `POST /ipsc/shooter-results/matches/{matchId}`, `POST /ipsc/match-results/matches/{matchId}` or
+   `POST /ipsc/shooter-log-overall-results/logs/{shooterLogId}`. No migration marks existing rows, so a read returns the
+   old results until then.
+2. **Expect overall percentages from match percentages.** An overall is now the average of a competitor's best match
+   percentages from `match_competitor`, so a value can differ from before once it is next calculated.
+3. **Expect no warning for an unverified competitor.** A client that read the bulk match competitor import's `message`
+   for "is not verified" will no longer see it.
 
 ---
 
 ## 📊 Statistics
 
-- **Files Changed:** 28 against `main` before this release's history and release notes; 853 insertions and 49
+- **Files Changed:** 44 against `main` before this release's history and release notes; 369 insertions and 369
   deletions
-- **New Source Files:** 4 (`V11_15_0__mark_shooter_results_for_recalculation.sql`, `StartupRecalculationRunner`,
-  `StartupRecalculationStatus` and `RecalculationInProgressException`)
-- **New Test Files:** 3 (`StartupRecalculationRunnerTest`, `StartupRecalculationStatusTest` and
-  `ShooterResultRepositoryIntegrationTest`)
+- **New Source Files:** 0
+- **New Test Files:** 0
 - **Deleted Test Files:** 0
 - **New Dependencies:** 0
-- **Improvement Plan:** Gap #57 added and closed, leaving all 57 closed
+- **Improvement Plan:** Gap #58 added and closed, leaving all 58 closed
 
 ---
 
 ## 🧭 Design Notes
 
-- **Rank within the division.** One ranking per division, with the category kept as a label, answers who won the
-  division, where a ranking per category could not.
-- **Keep the category stored.** `competitor_category` is NOT NULL on `shooter_result` and `shooter_log_overall` and is
-  still returned, so a client can group by it without a schema change or migration.
-- **Refuse, don't wait.** A calculation requested during the recalculation fails at once with a `409`, since waiting
-  could hold a request for as long as a large database takes, and the data it would write is about to be written anyway.
-  The runner's thread is the one exempt, so the same services do the work either way.
-- **Refresh what the migration marks, off the startup path.** The migration only marks rows, and the runner finds them
-  by that mark, so a failed recalculation leaves its rows marked and is retried on the next start without any extra
-  state.
-- **Pin what is vulnerable, and say why.** `tomcat.version` is overridden because the managed version has a known
-  vulnerability, and the pin stays until the Spring Boot parent manages a fixed release.
-- **A MINOR.** The release changes no request or response field, but it adds a startup recalculation and a `409`
-  response the calculation endpoints did not have, which `AGENTS.md`'s Semantic Versioning rules classify as MINOR
-  since they are externally visible additions; the rank values clients see can also differ.
+- **Read the source, not a derived table.** An overall averages match percentages, which `match_competitor` already
+  holds, so reading it removes the need for every match's shooter results to be calculated first and one more thing
+  that can be out of date.
+- **One staleness rule.** The overall now uses the five-minute update threshold the shooter and match results use,
+  rather than comparing calculation dates, so all three decide in the same way when to recalculate.
+- **Verification does not decide who is ranked.** A competitor who scored is ranked; `isVerified` stays on the
+  competitor, set through the competitor endpoints, but no longer changes a result.
+- **A PATCH.** No request or response field is added, removed or changed and nothing is deprecated, which `AGENTS.md`'s
+  Semantic Versioning rules classify as a patch; the results clients see differ only in including unverified
+  competitors.
 
 ---
 
 ## 🧪 Testing
 
-- `./mvnw test` passes: 1,558 tests with no failures or errors, 3 of them skipped because `FlywayMysqlMigrationTest`
+- `./mvnw test` passes: 1,555 tests with no failures or errors, 3 of them skipped because `FlywayMysqlMigrationTest`
   runs only where `FLYWAY_MYSQL_URL` is set; `./mvnw clean verify -Pcoverage` meets the 97% line and branch minimums, at
-  98.6% line and 99.9% branch coverage.
-- The shooter result test for several categories now expects one ranking, and a new overall test covers competitors in
-  different categories.
-- New tests cover the startup runner, including a match or log that fails, a failing query and the background thread,
-  the status that refuses calculations while it runs, the `409` mapping and both services' refusal, and the two
-  queries it uses.
+  98.6% line and 99.5% branch coverage.
+- The overall tests read match competitors and cover the five-minute threshold, and the shooter result, match result
+  and overall tests expect unverified competitors to be included and ranked.
+- Message assertions in the request validation, helper and service tests no longer pin generated wording.
 
 ---
 
@@ -174,21 +146,23 @@ release without changes, apart from retrying a refused calculation:
 
 - A bulk competitor row without a club number always creates a competitor, so re-importing a file of such rows, as
   every row for a home club other than HPSC's is, creates them again.
-- A match or shooter log that cannot be recalculated at startup keeps its old per-category ranks, with a warning in the
-  log, until it is recalculated by a later start or a calculation request.
-- The recalculation runs in the background, so reads made while it works can still return old per-category ranks, and
-  the two calculation `POST`s are refused with `409 Conflict` until it finishes, which on a large database takes a
-  while; stopping the application during it leaves the rest marked, to be recalculated on the next start.
-- `pom.xml` still overrides `tomcat.version`, `logback.version`, `h2.version`, the Jackson BOM properties and
-  `mysql-connector-j`, set above Spring Boot's managed versions.
+- A match or shooter log that cannot be recalculated at startup keeps its old results, with a warning in the log, until
+  it is recalculated by a later start or a calculation request.
+- The startup recalculation runs in the background, so reads made while it works can still return old ranks, and the
+  two calculation `POST`s are refused with `409 Conflict` until it finishes; stopping the application during it leaves
+  the rest marked, to be recalculated on the next start.
+- Existing shooter results, match results and overalls are not marked for recalculation, so an unverified competitor
+  appears in each only once its match or log is next calculated.
+- `pom.xml` still overrides `tomcat.version`, `logback.version` and the Jackson BOM properties, set above Spring Boot's
+  managed versions.
 
 ---
 
 ## 🔮 Future Enhancements
 
 - Drop the remaining dependency pins once Spring Boot manages versions at least as new.
-- Consider reporting the recalculation's progress, such as through a health indicator, so a deployment can tell when it
-  has finished.
+- Consider a migration that marks existing results for recalculation, so unverified competitors appear without waiting
+  for each match or log to be calculated again.
 - Consider a safer key than the club number for matching non-HPSC competitor rows, if re-importing them proves a
   problem.
 
@@ -202,7 +176,6 @@ release without changes, apart from retrying a refused calculation:
 
 ## 📝 Notes
 
-Version 18.2.0 ranks shooter results within a firearm type and division, and shooter log overall results within a
-division, whatever the competitor category, marks the stored results for recalculation and recalculates them at startup,
-and pins `tomcat.version` above a vulnerable managed version. It leaves the improvement plan with all 57 gaps closed
-and none open.
+Version 18.2.1 calculates a shooter log's overall results from match competitors, recalculates them by the
+five-minute update rule, includes every competitor who scored whether or not they are verified, and drops two version
+pins Spring Boot now manages. It leaves the improvement plan with all 58 gaps closed and none open.

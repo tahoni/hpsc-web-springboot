@@ -12,7 +12,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 ### Table of Contents
 
 - [🧪 Unreleased](#-unreleased)
-- [🧾 Version 18.2.0](#-1820---2026-11-26) ← Current
+- [🧾 Version 18.2.1](#-1821---2026-11-29) ← Current
+- [🧾 Version 18.2.0](#-1820---2026-11-26)
 - [🧾 Version 18.1.0](#-1810---2026-11-15)
 - [🧾 Version 18.0.0](#-1800---2026-11-14)
 - [🧾 Version 17.0.0](#-1700---2026-11-12)
@@ -29,6 +30,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 ---
 
 ### 🧪 [Unreleased]
+
+---
+
+### 🧾 [18.2.1] - 2026-11-29
 
 #### 🔄 Changed
 
@@ -51,6 +56,32 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 
 - **`MatchCompetitorRepository.findAllByMatchIdInWithCompetitorAndMatch`:** New query fetch-joining the competitor and
   match of the match competitors of several matches, as a shooter log's calculation needs
+
+##### Configuration
+
+- **`pom.xml`:** Drops the `h2.version` override and the pinned `mysql-connector-j` version, as Spring Boot 4.2.0 now
+  manages the same `2.5.252` and `26.10.0` they pinned
+
+##### Documentation
+
+- **Javadoc and OpenAPI text:** `IpscShooterResultService`, `IpscMatchResultService`, `IpscShooterLogOverallService`
+  and their controllers no longer say only verified competitors are included, and the shooter log overall describes its
+  calculation from match competitors and its five-minute update threshold; `IpscCompetitorController`'s
+  `Verify competitors` description no longer claims verification adds a competitor to shooter results, and
+  `IpscMatchCompetitorController` and `MatchCompetitorBulkResponse` drop the warning for an unverified competitor
+- **`README.md` and `ARCHITECTURE.md`:** Say results and overalls include unverified competitors, that the shooter log
+  overall is calculated from match competitors, and that an unverified competitor's imported entry carries no message
+- **`improvement-plan.md` and `improvement-plan-tasks.md`:** Record Gap #58, the `ARCHITECTURE.md` row that still said
+  overall results came from shooter results, as closed, and drop the `h2.version` override from the Ongoing row
+
+##### Tests
+
+- **Message assertions:** Request validation, helper and service tests no longer assert the exact wording of generated
+  messages, checking that a message is present or the IDs and dates it names instead
+- **Test sources:** Removes unused imports and `@Slf4j` from `AwardControllerTest`, `ImageControllerTest`,
+  `IpscShooterLogControllerTest`, `ResponseTest`, `AwardServiceIntegrationTest` and `ImageServiceIntegrationTest`
+- **Shooter log overall and result tests:** Cover match competitors as the source, the five-minute threshold, and
+  unverified competitors being included
 
 ---
 
@@ -487,7 +518,8 @@ For issues, feature requests or questions:
 
 **Last Updated:** 2026-08-25
 
-[Unreleased]: https://github.com/tahoni/hpsc-web-springboot/compare/v18.2.0...HEAD
+[Unreleased]: https://github.com/tahoni/hpsc-web-springboot/compare/v18.2.1...HEAD
+[18.2.1]: https://github.com/tahoni/hpsc-web-springboot/compare/v18.2.0...v18.2.1
 [18.2.0]: https://github.com/tahoni/hpsc-web-springboot/compare/v18.1.0...v18.2.0
 [18.1.0]: https://github.com/tahoni/hpsc-web-springboot/compare/v18.0.0...v18.1.0
 [18.0.0]: https://github.com/tahoni/hpsc-web-springboot/compare/v17.0.0...v18.0.0

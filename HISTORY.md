@@ -21,6 +21,31 @@ evolution of architecture, features and design philosophy across all versions.
 
 ## 📅 Historical Timeline
 
+### Version 18.2.1 (November 29, 2026)
+
+**Theme:** Calculating From Match Competitors, For Everyone Who Scored
+
+**Key Focus:**
+
+- `IpscShooterLogOverallServiceImpl` calculates a competitor's overall from their `match_competitor` rows in the log's
+  matches, averaging `MatchCompetitor.percentage`, instead of from `shooter_result`, so it no longer needs each match's
+  shooter results to be calculated first; `MatchCompetitorRepository.findAllByMatchIdInWithCompetitorAndMatch` loads
+  them
+- A shooter log's overall results are recalculated when a match competitor, a match or the log was updated at least
+  five minutes after the oldest overall was calculated, the same rule the shooter and match results use
+- Shooter results, match results and shooter log overall results include every competitor who scored, whether or not
+  the competitor is verified, so verification no longer decides who is ranked; the bulk match competitor import stops
+  warning that an unverified competitor's entry is left out
+- The Javadoc and OpenAPI text, `README.md` and `ARCHITECTURE.md` describe the new behaviour, and tests stop asserting
+  the exact wording of generated messages
+- `pom.xml` drops the `h2.version` override and the pinned `mysql-connector-j` version, which Spring Boot 4.2.0 now
+  manages at the same `2.5.252` and `26.10.0`
+- Scoped as `v18.2.1` **PATCH**: no endpoint, request field or response field is added, removed or changed, and nothing
+  is newly deprecated; the results clients see differ only in including unverified competitors
+- Improvement plan: Gap #58 is added and closed, leaving all 58 gaps closed and none open
+- The suite stands at 1,555 tests, three of which are skipped unless `FLYWAY_MYSQL_URL` is set
+- Project version bumped to 18.2.1 in `pom.xml` and the `@OpenAPIDefinition` annotation in `HpscWebApplication.java`
+
 ### Version 18.2.0 (November 26, 2026)
 
 **Theme:** Ranking Competitors Within Their Division
@@ -216,6 +241,15 @@ Milestones 51 to 60 (versions 14.0.0 to 16.4.1) are archived, unchanged, in
   additions, so the release is a MINOR
 - `tomcat.version` is pinned above the version Spring Boot manages, for a known vulnerability
 - Improvement plan Gap #57 is added and closed, so every tracked gap stays closed
+
+### Milestone 65: Calculating From Match Competitors, For Everyone Who Scored (v18.2.1)
+
+- A shooter log's overall results are calculated from match competitors rather than shooter results, and recalculated
+  by the same five-minute update rule as the other results
+- Shooter results, match results and overall results include unverified competitors who scored
+- No request or response field changes, so the release is a PATCH
+- `h2.version` and the pinned `mysql-connector-j` version are dropped, as Spring Boot 4.2.0 manages the same versions
+- Improvement plan Gap #58 is added and closed, so every tracked gap stays closed
 
 ---
 
@@ -511,7 +545,7 @@ The entries for versions 10.0.0 to 13.3.0 are archived, unchanged, in
   Because that changes what the match import answers, what a bad row does to the request and the name of a response
   field, v17.0.0 is the project's ninth consecutive major version, with each breaking change flagged in `CHANGELOG.md`
   as it landed.
-- **Version 18.x (v18.0.0 – v18.2.0):** Make a shooter log overall say which matches it was calculated from — each competitor's
+- **Version 18.x (v18.0.0 – v18.2.1):** Make a shooter log overall say which matches it was calculated from — each competitor's
   best matches in the log — and keep that reliable once the persistence session has closed, while taking the OpenAPI
   document and Swagger UI off by default so a deployment serves them only on purpose. Because that changes what a
   running deployment serves, v18.0.0 is the project's tenth consecutive major version, with the breaking change flagged
@@ -521,6 +555,9 @@ The entries for versions 10.0.0 to 13.3.0 are archived, unchanged, in
   v18.2.0 then stops splitting shooter results and overall results by competitor category, ranking them within a
   firearm type and division, and a division, and is a MINOR because it adds a startup recalculation and
   a `409` response, though it changes no request or response field.
+  v18.2.1 then calculates a shooter log's overall from match competitors rather than shooter results, and includes
+  every competitor who scored whether or not they are verified, and is a PATCH because it changes no request or
+  response field and adds nothing.
 
 ### Initial Phase (v1.0.0)
 
@@ -819,7 +856,7 @@ The entries for versions 10.0.0 to 13.3.0 are archived, unchanged, in
 
 ## 🛤️ Future Roadmap Implications
 
-Based on the evolution to v18.2.0, the following areas are identified for future enhancement:
+Based on the evolution to v18.2.1, the following areas are identified for future enhancement:
 
 The completed-work logs for versions 5.4.0 and earlier up to 7.2.0 are archived, unchanged, in
 [`documentation/archive/v5-v7/HISTORY_v5-v7.md`](/documentation/archive/v5-v7/HISTORY_v5-v7.md).
@@ -833,7 +870,19 @@ The completed-work logs for versions 10.0.0 to 13.3.0 are archived, unchanged, i
 The completed-work logs for versions 14.0.0 to 16.4.1 are archived, unchanged, in
 [`documentation/archive/v14-v16/HISTORY_v14-v16.md`](/documentation/archive/v14-v16/HISTORY_v14-v16.md).
 
-### Recently Completed (v18.2.0)
+### Recently Completed (v18.2.1)
+
+- `IpscShooterLogOverallServiceImpl` calculates overalls from match competitors and their `percentage` instead of from
+  shooter results, and recalculates them by the five-minute update rule the other results use
+- Shooter results, match results and overall results include every competitor who scored, verified or not, and the bulk
+  match competitor import no longer warns about an unverified competitor
+- The Javadoc and OpenAPI text, `README.md` and `ARCHITECTURE.md` describe the new behaviour
+- `h2.version` and the pinned `mysql-connector-j` version are removed from `pom.xml`, as the parent manages the same
+  versions
+- Improvement plan: Gap #58 is added and closed, leaving all 58 gaps closed and none open
+- Project version bumped to 18.2.1 in `pom.xml` and the `@OpenAPIDefinition` annotation
+
+### Previously Completed (v18.2.0)
 
 - `IpscShooterResultServiceImpl` ranks a match's verified competitors with points within their firearm type and
   division, and `IpscShooterLogOverallServiceImpl` ranks a shooter log's overalls within their division, both whatever
