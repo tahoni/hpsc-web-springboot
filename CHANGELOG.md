@@ -31,6 +31,20 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 
 ### 🧪 [Unreleased]
 
+#### 🔄 Changed
+
+##### Documentation
+
+- **`IpscShooterLogOverallController`:** The OpenAPI description of the calculation endpoint states the number of best
+  match percentages from `IpscConstants.SHOOTER_LOG_BEST_MATCHES` instead of a hardcoded "four", so it stays true when
+  the constant changes
+
+##### Tests
+
+- **`IpscShooterLogOverallServiceTest` and `IpscShooterLogOverallServiceIntegrationTest`:** Build one more match than
+  `IpscConstants.SHOOTER_LOG_BEST_MATCHES` counts and derive the expected averages, matches and rows from it, instead of
+  assuming four
+
 ---
 
 ### 🧾 [18.3.0] - 2026-11-29
