@@ -650,7 +650,14 @@ A gap moves here once at least one of its items is checked, but the block as a w
 matching `improvement-plan.md`'s "🟡 Partially Completed" section — and moves on to ✅ Completed once every item is
 checked and the gap's own header there carries a "✅ Closed" suffix.
 
-*No gaps are currently partially completed.*
+**Shooter log overall source docs** *(improvement-plan.md → Gap #58)* — 🟡 Partially completed in v18.2.0+
+
+- [x] Reword the **Shooter Logs** row of `ARCHITECTURE.md`'s System Overview to say overall results are calculated from
+  the log's matches' match competitors, not their shooter results — done
+- [x] Check `README.md`'s **IPSC Shooter Log Overall Results** bullet still reads correctly once the row is
+  reworded — done, it names no source and needed no change
+- [ ] Check the Release Checklist's reverse-sync carries the wording into the release's documentation when the version
+  that ships this change is cut
 
 ---
 

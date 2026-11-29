@@ -165,8 +165,9 @@ number or a newly met precondition on an existing gap — see the `update-improv
     migration documented)
   - #57 `ARCHITECTURE.md` and `README.md` still say shooter results and overall results are ranked per competitor
     category, which the ranking no longer does — closed in v18.2.0 (System Overview rows and feature bullet reworded)
-- **🟡 Partially Completed (0):**
-  - *No gaps are currently partially completed.*
+- **🟡 Partially Completed (1):**
+  - #58 `ARCHITECTURE.md` still says shooter log overall results are calculated from shooter results — partially
+    completed in v18.2.0+ (System Overview row reworded; release reverse-sync still to confirm)
 - **⚪ Open (0):**
   - *No gaps are currently open.*
 
@@ -1878,7 +1879,30 @@ A gap moves here when it has at least one **Progress** paragraph (per
 `update-improvement-plan-gaps`'/`sync-improvement-plan-gaps`' "— 🟡 Partially completed in vX.Y.Z" header suffix)
 but hasn't yet reached a final **Outcome** — it moves on to ✅ Completed once it does.
 
-*No gaps are currently partially completed.*
+#### 58. `ARCHITECTURE.md` still says shooter log overall results are calculated from shooter results — 🟡 Partially completed in v18.2.0+
+
+**Evidence:** `IpscShooterLogOverallServiceImpl` now calculates a competitor's overall from the `match_competitor` rows
+of the log's matches, averaging `MatchCompetitor.percentage`, and no longer reads `shooter_result` or calculates each
+match's shooter results first; it recalculates when a match competitor, a match or the log was updated at least five
+minutes after the oldest overall was calculated, and counts every competitor with points above zero whether or not they
+are verified. The **Shooter Logs** row of `ARCHITECTURE.md`'s System Overview (line 136) still said the overall rank and
+percentage are calculated "from the log's matches' shooter results". Its service table (line 198), the Javadoc and
+OpenAPI text of the service and controller, and the `[Unreleased]` section of `CHANGELOG.md` already described the new
+behaviour.
+
+**Why it matters:** The same shape as Gaps #34, #51, #54, #56 and #57: an evergreen doc describing the system as it was
+before the latest work. A contributor would expect a log's overall to need up-to-date shooter results, and would look
+in the wrong table when a percentage looks wrong. The release checklist reverse-syncs `ARCHITECTURE.md` only when a
+release is cut, so the drift stays until then unless it is tracked.
+
+**Proposed improvement:** Reword the **Shooter Logs** row to say overall results are calculated from the log's matches'
+match competitors, not their shooter results. Check `README.md`'s **IPSC Shooter Log Overall Results** bullet and the
+Release Checklist's reverse-sync pick the wording up when the version that ships this change is cut.
+
+**Progress:** `ARCHITECTURE.md`'s **Shooter Logs** row now says overall rank and percentage are calculated from the
+log's matches' match competitors, and `README.md`'s **IPSC Shooter Log Overall Results** bullet, which names no source,
+still reads correctly. Still open: confirm the Release Checklist's reverse-sync carries the wording into the release's
+documentation when the version that ships this change is cut, and close the gap in that version.
 
 ### ⚪ Open
 
@@ -1890,7 +1914,7 @@ but hasn't yet reached a final **Outcome** — it moves on to ✅ Completed once
 
 | Phase       | Focus                                                                                                                                                                                                                                                                                                                                                                                                      |
 |-------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **Now**     | No items currently scoped — #57 closed in v18.2.0, #56 closed in v18.1.0, #53, #54 and #55 closed in v18.0.0, #51 and #52 closed in v17.0.0, #48, #49 and #50 closed in v16.4.0, #47 in v16.3.0, #46 in v16.2.0, #45 in v16.1.2, #43 and #44 in v16.1.1, #6 and #42 in v16.1.0 after the match competitor half shipped in v9.1.0 and grew in v10.0.0 and v15.0.0                                                                                         |
+| **Now**     | #58 — confirm the release's reverse-sync carries the reworded `ARCHITECTURE.md` Shooter Logs row. Otherwise no items currently scoped — #57 closed in v18.2.0, #56 closed in v18.1.0, #53, #54 and #55 closed in v18.0.0, #51 and #52 closed in v17.0.0, #48, #49 and #50 closed in v16.4.0, #47 in v16.3.0, #46 in v16.2.0, #45 in v16.1.2, #43 and #44 in v16.1.1, #6 and #42 in v16.1.0 after the match competitor half shipped in v9.1.0 and grew in v10.0.0 and v15.0.0                                                                                         |
 | **Next**    | No items currently scoped — #36 and #37 closed in v12.0.0, #38, #39 and #40 in v14.0.0, #41 in v16.1.0                                                                                                                                                                                                                                                                                                     |
 | **Later**   | No items currently scoped — #23 (not applicable) and #24 closed in v8.9.0                                                                                                                                                                                                                                                                                                                                  |
 | **Ongoing** | #5's overrides are gone as of v8.1.1, but `tomcat.version` was pinned from v8.3.1 until v16.0.0 (#26, closed) and is pinned again from v18.2.0 for a vulnerability in the version Spring Boot manages, and `asm.version` from v15.0.0 until `json-smart` was excluded from the test classpath, and `flyway-mysql` until v16.4.0 (#50, closed), and `logback.version` and `h2.version` are set above the 1.5.38 and 2.4.240 Spring Boot 4.1.2 manages (`h2.version` for a vulnerability in 2.4.240); re-check each release whether the parent's managed version has caught up, and drop any override that has become redundant per the Release Checklist |
@@ -2031,6 +2055,9 @@ but hasn't yet reached a final **Outcome** — it moves on to ✅ Completed once
 - ✅ Met in v18.2.0: `ARCHITECTURE.md` and `README.md` say shooter results are ranked per firearm type and division,
   and shooter log overall results per division, regardless of competitor category, as the services rank them, closing
   Gap #57.
+- 🟡 Partly met: `ARCHITECTURE.md`'s Shooter Logs row says shooter log overall results are calculated from the
+  log's matches' match competitors, as `IpscShooterLogOverallServiceImpl` does; Gap #58 closes once the release's
+  reverse-sync is confirmed to carry it.
 - This document's Gaps section shrinks over time as items close — closed items should move into `HISTORY.md`'s
   Future Roadmap Implications section (or its Historical Timeline entries) rather than being deleted silently from
   here.
