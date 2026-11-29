@@ -51,8 +51,10 @@ No request field or response field changes and nothing is added to the API or de
   `shooter_log_overall`, which the services treat as out of date, so the next calculation of a match or shooter log
   includes unverified competitors and, for an overall, reads match competitors
 - No row is deleted, so the old results are still returned until each is recalculated, and
-  `StartupRecalculationRunner` recalculates every match's shooter results and every shooter log's overall results in the
-  background when the application starts
+  `StartupRecalculationRunner` recalculates every match's shooter results and match results, and every shooter log's
+  overall results, in the background when the application starts
+- `POST /ipsc/match-results/matches/{matchId}` answers `409 Conflict` while it runs, as the other two calculation
+  endpoints already did, so a request never writes the same results as the runner
 
 ### 📚 Documentation That Keeps Up
 
@@ -79,6 +81,11 @@ No request field or response field changes and nothing is added to the API or de
   existing result or overall is no longer removed.
 - **`IpscMatchCompetitorServiceImpl.createMatchCompetitors`:** No longer adds a message to the row of an unverified
   competitor.
+- **`StartupRecalculationRunner`:** Also recalculates the match results of every match with a `match_result` row
+  whose `date_calculated` is `null`, using the new `MatchResultRepository.findMatchIdsWithoutDateCalculated`.
+- **`IpscMatchResultServiceImpl.calculateMatchResults`:** Refuses a calculation while the startup recalculation runs, so
+  `POST /ipsc/match-results/matches/{matchId}` answers `409 Conflict`, as the shooter result and shooter log overall
+  calculations do. The `409` is in the endpoint's OpenAPI description.
 - **`MatchCompetitorRepository.findAllByMatchIdInWithCompetitorAndMatch`:** New query fetch-joining the competitor and
   match of the match competitors of several matches.
 - **`pom.xml`:** Drops the `h2.version` override and the pinned `mysql-connector-j` version, as Spring Boot 4.2.0
@@ -105,12 +112,13 @@ release without changes:
 
 1. **Let Flyway apply `V11_16_0`, then let the service start.** The migration runs at startup and clears
    `date_calculated` on every `shooter_result`, `match_result` and `shooter_log_overall` row, and
-   `StartupRecalculationRunner` then calculates every match's shooter results and every shooter log's overall results in
-   a background thread. Startup is not delayed, but a read returns the old results until each has been recalculated; a
-   match result is recalculated by its next `POST /ipsc/match-results/matches/{matchId}`, as the runner does not cover
-   them. A calculation requested while the runner works is refused with `409 Conflict`, so a client should try again
-   shortly.
-   Unverified competitors then appear in each match's shooter results, match results and each log's overall results.
+   `StartupRecalculationRunner` then calculates every match's shooter results and match results, and every shooter log's
+   overall results, in a background thread. Startup is not delayed, but a read returns the old results until each has
+   been recalculated. A calculation requested while the runner works, with
+   `POST /ipsc/shooter-results/matches/{matchId}`, `POST /ipsc/match-results/matches/{matchId}` or
+   `POST /ipsc/shooter-log-overall-results/logs/{shooterLogId}`, is refused with `409 Conflict`, so a client should try
+   again shortly. Unverified competitors then appear in each match's shooter results and match results and each log's
+   overall results.
 2. **Expect overall percentages from match percentages.** An overall is now the average of a competitor's best match
    percentages from `match_competitor`, so a value can differ from before once it is next calculated.
 3. **Expect no warning for an unverified competitor.** A client that read the bulk match competitor import's `message`
@@ -123,7 +131,7 @@ release without changes:
 - **Files Changed:** 44 against `main` before this release's history and release notes; 369 insertions and 369
   deletions
 - **New Source Files:** 1 (`V11_16_0__mark_results_for_recalculation.sql`)
-- **New Test Files:** 0
+- **New Test Files:** 1 (`MatchResultRepositoryIntegrationTest`)
 - **Deleted Test Files:** 0
 - **New Dependencies:** 0
 - **Improvement Plan:** Gap #58 added and closed, leaving all 58 closed
@@ -149,12 +157,14 @@ release without changes:
 
 ## 🧪 Testing
 
-- `./mvnw test` passes: 1,555 tests with no failures or errors, 3 of them skipped because `FlywayMysqlMigrationTest`
+- `./mvnw test` passes: 1,559 tests with no failures or errors, 3 of them skipped because `FlywayMysqlMigrationTest`
   runs only where `FLYWAY_MYSQL_URL` is set; `./mvnw clean verify -Pcoverage` meets the 97% line and branch minimums, at
   98.6% line and 99.5% branch coverage.
 - The overall tests read match competitors and cover the five-minute threshold, and the shooter result, match result
   and overall tests expect unverified competitors to be included and ranked.
 - Message assertions in the request validation, helper and service tests no longer pin generated wording.
+- New tests cover the startup runner recalculating match results, the match result calculation's refusal while it runs,
+  and the query that finds the matches to recalculate.
 
 ---
 
@@ -167,8 +177,6 @@ release without changes:
 - The startup recalculation runs in the background, so reads made while it works can still return old ranks, and the
   two calculation `POST`s are refused with `409 Conflict` until it finishes; stopping the application during it leaves
   the rest marked, to be recalculated on the next start.
-- `StartupRecalculationRunner` does not recalculate match results, so a match's results still include no unverified
-  competitor until its `POST /ipsc/match-results/matches/{matchId}` is next called.
 - `pom.xml` still overrides `tomcat.version`, `logback.version` and the Jackson BOM properties, set above Spring Boot's
   managed versions.
 
@@ -177,8 +185,6 @@ release without changes:
 ## 🔮 Future Enhancements
 
 - Drop the remaining dependency pins once Spring Boot manages versions at least as new.
-- Consider having `StartupRecalculationRunner` recalculate match results too, so unverified competitors appear in them
-  without a request.
 - Consider a safer key than the club number for matching non-HPSC competitor rows, if re-importing them proves a
   problem.
 

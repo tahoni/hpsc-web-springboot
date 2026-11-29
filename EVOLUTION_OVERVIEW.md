@@ -251,6 +251,8 @@ Phases 51 to 60 (versions 14.0.0 to 16.4.1) are archived, unchanged, in
 - `IpscShooterResultServiceImpl`, `IpscMatchResultServiceImpl` and `IpscShooterLogOverallServiceImpl` no longer filter
   on a competitor being verified, so a result is stale only once its competitor has no points, and
   `IpscMatchCompetitorServiceImpl.createMatchCompetitors` no longer adds a message for an unverified competitor
+- `StartupRecalculationRunner` also recalculates match results, using `MatchResultRepository`'s new
+  `findMatchIdsWithoutDateCalculated`, and `IpscMatchResultServiceImpl` refuses a calculation with a `409` while it runs
 
 **Database**
 
@@ -280,6 +282,6 @@ Phases 51 to 60 (versions 14.0.0 to 16.4.1) are archived, unchanged, in
 
 **Test Coverage:**
 
-- The suite stands at 1,555 tests, three skipped unless `FLYWAY_MYSQL_URL` is set, with line coverage at 98.6% and
+- The suite stands at 1,559 tests, three skipped unless `FLYWAY_MYSQL_URL` is set, with line coverage at 98.6% and
   branch coverage at 99.5%; the overall tests now read match competitors and the threshold, the result tests expect
   unverified competitors to be ranked, and message assertions check IDs and dates rather than wording
