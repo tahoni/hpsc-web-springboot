@@ -228,7 +228,7 @@ public class IpscCompetitorServiceImpl implements IpscCompetitorService {
         }
         if (competitorLogRepository.existsByCompetitorId(competitorId)) {
             throw new ValidationException("Competitor with ID " + competitorId
-                    + " cannot be deleted: they have shooter logs.");
+                    + " cannot be deleted: they have shooter log periods.");
         }
 
         // TransactionService flushes the delete before committing, so a reference added by another

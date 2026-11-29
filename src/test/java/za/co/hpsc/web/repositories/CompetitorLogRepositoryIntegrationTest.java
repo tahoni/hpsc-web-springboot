@@ -9,7 +9,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 import za.co.hpsc.web.domain.Competitor;
 import za.co.hpsc.web.domain.IpscMatch;
-import za.co.hpsc.web.domain.ShooterLog;
+import za.co.hpsc.web.domain.ShooterLogPeriod;
 import za.co.hpsc.web.domain.CompetitorLog;
 import za.co.hpsc.web.enums.CompetitorCategory;
 import za.co.hpsc.web.enums.Division;
@@ -63,40 +63,40 @@ class CompetitorLogRepositoryIntegrationTest {
         assertFalse(competitorLogRepository.existsByCompetitorId(competitor.getId()));
     }
 
-    // findAllByShooterLogIdWithDetails()
+    // findAllByShooterLogPeriodIdWithDetails()
     @Test
-    void testFindAllByShooterLogIdWithDetails_whenOverallHasMatches_thenFetchesThemOnceWithTheLogAndCompetitor() {
+    void testFindAllByShooterLogPeriodIdWithDetails_whenOverallHasMatches_thenFetchesThemOnceWithTheLogAndCompetitor() {
         // Arrange
-        ShooterLog shooterLog = ScoringFixtures.shooterLog(entityManager);
+        ShooterLogPeriod shooterLogPeriod = ScoringFixtures.shooterLogPeriod(entityManager);
         IpscMatch first = ScoringFixtures.match(entityManager, "Match A");
         IpscMatch second = ScoringFixtures.match(entityManager, "Match B");
-        persistOverall(shooterLog, ScoringFixtures.competitor(entityManager, "Jane"), first, second);
+        persistOverall(shooterLogPeriod, ScoringFixtures.competitor(entityManager, "Jane"), first, second);
         flushAndClear();
 
         // Act
         List<CompetitorLog> found =
-                competitorLogRepository.findAllByShooterLogIdWithDetails(shooterLog.getId());
+                competitorLogRepository.findAllByShooterLogPeriodIdWithDetails(shooterLogPeriod.getId());
 
         // Assert
         // The matches are joined one row each, so the overall must still come back once
         assertEquals(1, found.size());
         CompetitorLog overall = found.getFirst();
-        assertTrue(Hibernate.isInitialized(overall.getShooterLog()));
+        assertTrue(Hibernate.isInitialized(overall.getShooterLogPeriod()));
         assertTrue(Hibernate.isInitialized(overall.getCompetitor()));
         assertTrue(Hibernate.isInitialized(overall.getMatches()));
         assertEquals(Set.of(first.getId(), second.getId()), matchIdsOf(overall));
     }
 
     @Test
-    void testFindAllByShooterLogIdWithDetails_whenOverallHasNoMatches_thenStillReturnsItWithEmptyMatches() {
+    void testFindAllByShooterLogPeriodIdWithDetails_whenOverallHasNoMatches_thenStillReturnsItWithEmptyMatches() {
         // Arrange
-        ShooterLog shooterLog = ScoringFixtures.shooterLog(entityManager);
-        persistOverall(shooterLog, ScoringFixtures.competitor(entityManager, "Jane"));
+        ShooterLogPeriod shooterLogPeriod = ScoringFixtures.shooterLogPeriod(entityManager);
+        persistOverall(shooterLogPeriod, ScoringFixtures.competitor(entityManager, "Jane"));
         flushAndClear();
 
         // Act
         List<CompetitorLog> found =
-                competitorLogRepository.findAllByShooterLogIdWithDetails(shooterLog.getId());
+                competitorLogRepository.findAllByShooterLogPeriodIdWithDetails(shooterLogPeriod.getId());
 
         // Assert
         assertEquals(1, found.size());
@@ -105,19 +105,19 @@ class CompetitorLogRepositoryIntegrationTest {
     }
 
     @Test
-    void testFindAllByShooterLogIdWithDetails_whenAnotherLogHasOveralls_thenReturnsOnlyTheRequestedLogsOveralls() {
+    void testFindAllByShooterLogPeriodIdWithDetails_whenAnotherLogHasOveralls_thenReturnsOnlyTheRequestedLogsOveralls() {
         // Arrange
-        ShooterLog shooterLog = ScoringFixtures.shooterLog(entityManager);
-        ShooterLog otherLog = ScoringFixtures.shooterLog(entityManager);
+        ShooterLogPeriod shooterLogPeriod = ScoringFixtures.shooterLogPeriod(entityManager);
+        ShooterLogPeriod otherLog = ScoringFixtures.shooterLogPeriod(entityManager);
         IpscMatch match = ScoringFixtures.match(entityManager, "Match A");
         CompetitorLog overall =
-                persistOverall(shooterLog, ScoringFixtures.competitor(entityManager, "Jane"), match);
+                persistOverall(shooterLogPeriod, ScoringFixtures.competitor(entityManager, "Jane"), match);
         persistOverall(otherLog, ScoringFixtures.competitor(entityManager, "John"), match);
         flushAndClear();
 
         // Act
         List<CompetitorLog> found =
-                competitorLogRepository.findAllByShooterLogIdWithDetails(shooterLog.getId());
+                competitorLogRepository.findAllByShooterLogPeriodIdWithDetails(shooterLogPeriod.getId());
 
         // Assert
         assertEquals(List.of(overall.getId()), found.stream().map(CompetitorLog::getId).toList());
@@ -127,11 +127,11 @@ class CompetitorLogRepositoryIntegrationTest {
     @Test
     void testFindAllWithDetails_whenOverallHasMatches_thenFetchesThemOnceWithTheLogAndCompetitor() {
         // Arrange
-        ShooterLog shooterLog = ScoringFixtures.shooterLog(entityManager);
+        ShooterLogPeriod shooterLogPeriod = ScoringFixtures.shooterLogPeriod(entityManager);
         IpscMatch first = ScoringFixtures.match(entityManager, "Match A");
         IpscMatch second = ScoringFixtures.match(entityManager, "Match B");
         CompetitorLog saved =
-                persistOverall(shooterLog, ScoringFixtures.competitor(entityManager, "Jane"), first, second);
+                persistOverall(shooterLogPeriod, ScoringFixtures.competitor(entityManager, "Jane"), first, second);
         flushAndClear();
 
         // Act
@@ -141,7 +141,7 @@ class CompetitorLogRepositoryIntegrationTest {
         // Assert
         assertEquals(1, found.size());
         CompetitorLog overall = found.getFirst();
-        assertTrue(Hibernate.isInitialized(overall.getShooterLog()));
+        assertTrue(Hibernate.isInitialized(overall.getShooterLogPeriod()));
         assertTrue(Hibernate.isInitialized(overall.getCompetitor()));
         assertTrue(Hibernate.isInitialized(overall.getMatches()));
         assertEquals(Set.of(first.getId(), second.getId()), matchIdsOf(overall));
@@ -150,7 +150,7 @@ class CompetitorLogRepositoryIntegrationTest {
     @Test
     void testFindAllWithDetails_whenOverallHasNoMatches_thenStillReturnsItWithEmptyMatches() {
         // Arrange
-        CompetitorLog saved = persistOverall(ScoringFixtures.shooterLog(entityManager),
+        CompetitorLog saved = persistOverall(ScoringFixtures.shooterLogPeriod(entityManager),
                 ScoringFixtures.competitor(entityManager, "Jane"));
         flushAndClear();
 
@@ -164,12 +164,12 @@ class CompetitorLogRepositoryIntegrationTest {
         assertTrue(found.getFirst().getMatches().isEmpty());
     }
 
-    // findShooterLogIdsWithoutDateCalculated()
+    // findShooterLogPeriodIdsWithoutDateCalculated()
     @Test
-    void testFindShooterLogIdsWithoutDateCalculated_whenOnlySomeLogsHaveAnUncalculatedOverall_thenReturnsThoseOnce() {
+    void testFindShooterLogPeriodIdsWithoutDateCalculated_whenOnlySomeLogsHaveAnUncalculatedOverall_thenReturnsThoseOnce() {
         // Arrange
-        ShooterLog uncalculated = ScoringFixtures.shooterLog(entityManager);
-        ShooterLog calculated = ScoringFixtures.shooterLog(entityManager);
+        ShooterLogPeriod uncalculated = ScoringFixtures.shooterLogPeriod(entityManager);
+        ShooterLogPeriod calculated = ScoringFixtures.shooterLogPeriod(entityManager);
         persistOverall(uncalculated, ScoringFixtures.competitor(entityManager, "Jane"));
         persistOverall(uncalculated, ScoringFixtures.competitor(entityManager, "John"));
         persistOverall(calculated, ScoringFixtures.competitor(entityManager, "Jill"))
@@ -177,7 +177,7 @@ class CompetitorLogRepositoryIntegrationTest {
         flushAndClear();
 
         // Act
-        List<Long> found = competitorLogRepository.findShooterLogIdsWithoutDateCalculated();
+        List<Long> found = competitorLogRepository.findShooterLogPeriodIdsWithoutDateCalculated();
 
         // Assert
         assertTrue(found.contains(uncalculated.getId()));
@@ -186,18 +186,18 @@ class CompetitorLogRepositoryIntegrationTest {
     }
 
     private void persistOverall(Competitor competitor) {
-        persistOverall(ScoringFixtures.shooterLog(entityManager), competitor);
+        persistOverall(ScoringFixtures.shooterLogPeriod(entityManager), competitor);
     }
 
-    // findShooterLogIdsWithoutCompetitorLogForScoringCompetitor()
+    // findShooterLogPeriodIdsWithoutCompetitorLogForScoringCompetitor()
     @Test
-    void testFindShooterLogIdsWithoutCompetitorLogForScoringCompetitor_whenSomeLackAnOverall_thenReturnsThoseLogsOnce() {
+    void testFindShooterLogPeriodIdsWithoutCompetitorLogForScoringCompetitor_whenSomeLackAnOverall_thenReturnsThoseLogsOnce() {
         // Arrange
         IpscMatch matchA = ScoringFixtures.match(entityManager, "Match A");
         IpscMatch matchB = ScoringFixtures.match(entityManager, "Match B");
-        ShooterLog missing = persistLog(matchA, matchB);
-        ShooterLog covered = persistLog(matchA);
-        ShooterLog unscored = persistLog(ScoringFixtures.match(entityManager, "Match C"));
+        ShooterLogPeriod missing = persistLog(matchA, matchB);
+        ShooterLogPeriod covered = persistLog(matchA);
+        ShooterLogPeriod unscored = persistLog(ScoringFixtures.match(entityManager, "Match C"));
         Competitor jane = ScoringFixtures.competitor(entityManager, "Jane");
         Competitor john = ScoringFixtures.competitor(entityManager, "John");
         persistScoring(matchA, jane, new BigDecimal("80"));
@@ -211,7 +211,7 @@ class CompetitorLogRepositoryIntegrationTest {
         entityManager.clear();
 
         // Act
-        List<Long> found = competitorLogRepository.findShooterLogIdsWithoutCompetitorLogForScoringCompetitor();
+        List<Long> found = competitorLogRepository.findShooterLogPeriodIdsWithoutCompetitorLogForScoringCompetitor();
 
         // Assert
         // John scored in the missing log's first match but has no overall in it, and the other logs lack nobody
@@ -221,20 +221,20 @@ class CompetitorLogRepositoryIntegrationTest {
         assertEquals(1, found.stream().filter(missing.getId()::equals).count());
     }
 
-    private ShooterLog persistLog(IpscMatch... matches) {
-        ShooterLog shooterLog = ScoringFixtures.shooterLog(entityManager);
-        shooterLog.setMatches(new ArrayList<>(List.of(matches)));
-        entityManager.persist(shooterLog);
-        return shooterLog;
+    private ShooterLogPeriod persistLog(IpscMatch... matches) {
+        ShooterLogPeriod shooterLogPeriod = ScoringFixtures.shooterLogPeriod(entityManager);
+        shooterLogPeriod.setMatches(new ArrayList<>(List.of(matches)));
+        entityManager.persist(shooterLogPeriod);
+        return shooterLogPeriod;
     }
 
     private void persistScoring(IpscMatch match, Competitor competitor, BigDecimal points) {
         ScoringFixtures.matchCompetitor(entityManager, competitor, match).setPoints(points);
     }
 
-    private void persistOverallIn(ShooterLog shooterLog, Competitor competitor) {
+    private void persistOverallIn(ShooterLogPeriod shooterLogPeriod, Competitor competitor) {
         CompetitorLog overall = new CompetitorLog();
-        overall.setShooterLog(shooterLog);
+        overall.setShooterLogPeriod(shooterLogPeriod);
         overall.setCompetitor(competitor);
         overall.setCompetitorCategory(CompetitorCategory.NONE);
         overall.setDivision(Division.OPEN);
@@ -242,9 +242,9 @@ class CompetitorLogRepositoryIntegrationTest {
         entityManager.persist(overall);
     }
 
-    private CompetitorLog persistOverall(ShooterLog shooterLog, Competitor competitor, IpscMatch... matches) {
+    private CompetitorLog persistOverall(ShooterLogPeriod shooterLogPeriod, Competitor competitor, IpscMatch... matches) {
         CompetitorLog overall = new CompetitorLog();
-        overall.setShooterLog(shooterLog);
+        overall.setShooterLogPeriod(shooterLogPeriod);
         overall.setCompetitor(competitor);
         overall.setCompetitorCategory(CompetitorCategory.NONE);
         overall.setDivision(Division.OPEN);

@@ -6,7 +6,7 @@ import za.co.hpsc.web.domain.Club;
 import za.co.hpsc.web.domain.Competitor;
 import za.co.hpsc.web.domain.IpscMatch;
 import za.co.hpsc.web.domain.MatchCompetitor;
-import za.co.hpsc.web.domain.ShooterLog;
+import za.co.hpsc.web.domain.ShooterLogPeriod;
 import za.co.hpsc.web.enums.CompetitorCategory;
 import za.co.hpsc.web.enums.Division;
 import za.co.hpsc.web.enums.FirearmType;
@@ -15,7 +15,7 @@ import za.co.hpsc.web.enums.PowerFactor;
 import java.time.LocalDate;
 
 /**
- * Persists the minimal valid scoring and shooter-log records the repository integration tests
+ * Persists the minimal valid scoring and shooter-log-period records the repository integration tests
  * need, so each test only states what it's actually checking. A plain helper rather than a Spring
  * bean, so it never takes part in component scanning.
  */
@@ -60,11 +60,11 @@ final class ScoringFixtures {
         return matchCompetitor;
     }
 
-    static ShooterLog shooterLog(EntityManager entityManager) {
-        ShooterLog shooterLog = new ShooterLog();
-        shooterLog.setStartDate(LocalDate.of(2026, 9, 1));
-        shooterLog.setEndDate(LocalDate.of(2026, 9, 30));
-        entityManager.persist(shooterLog);
-        return shooterLog;
+    static ShooterLogPeriod shooterLogPeriod(EntityManager entityManager) {
+        ShooterLogPeriod shooterLogPeriod = new ShooterLogPeriod();
+        shooterLogPeriod.setStartDate(LocalDate.of(2026, 9, 1));
+        shooterLogPeriod.setEndDate(LocalDate.of(2026, 9, 30));
+        entityManager.persist(shooterLogPeriod);
+        return shooterLogPeriod;
     }
 }

@@ -19,7 +19,7 @@ public interface CompetitorResultRepository extends JpaRepository<CompetitorResu
             + "join fetch sr.matchCompetitor order by sr.id")
     List<CompetitorResult> findAllWithDetails();
 
-    // Fetch-joins the same associations for the results of several matches, such as a shooter log's.
+    // Fetch-joins the same associations for the results of several matches, such as a shooter log period's.
     @Query("select sr from CompetitorResult sr join fetch sr.match join fetch sr.competitor "
             + "join fetch sr.matchCompetitor where sr.match.id in :matchIds order by sr.id")
     List<CompetitorResult> findAllByMatchIdInWithDetails(@Param("matchIds") Collection<Long> matchIds);

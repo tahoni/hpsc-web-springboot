@@ -33,7 +33,7 @@ public interface MatchCompetitorRepository extends JpaRepository<MatchCompetitor
             + "where mc.match.id = :matchId")
     List<MatchCompetitor> findAllByMatchIdWithCompetitorAndMatch(@Param("matchId") Long matchId);
 
-    // Fetch-joins the competitor and match for the match competitors of several matches, such as a shooter log's.
+    // Fetch-joins the competitor and match for the match competitors of several matches, such as a shooter log period's.
     @Query("select mc from MatchCompetitor mc join fetch mc.competitor join fetch mc.match "
             + "where mc.match.id in :matchIds order by mc.id")
     List<MatchCompetitor> findAllByMatchIdInWithCompetitorAndMatch(@Param("matchIds") Collection<Long> matchIds);

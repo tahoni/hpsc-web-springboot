@@ -27,8 +27,8 @@ import java.util.List;
  * Controller responsible for handling IPSC competitor log API endpoints.
  *
  * <p>
- * Provides endpoints for calculating each competitor's overall standing in a shooter log, and for retrieving them for
- * a shooter log, or for every shooter log.
+ * Provides endpoints for calculating each competitor's overall standing in a shooter log period, and for retrieving them for
+ * a shooter log period, or for every shooter log period.
  * </p>
  *
  * @since 16.1.0
@@ -44,20 +44,20 @@ public class IpscCompetitorLogController {
     }
 
     /**
-     * Calculates the overall results for one shooter log, creating or updating one for each of its
+     * Calculates the overall results for one shooter log period, creating or updating one for each of its
      * competitors who scored.
      *
-     * @param shooterLogId the identifier of the shooter log to calculate overall results for.
-     * @return the {@link CompetitorLogResponseHolder} linking the shooter log to its freshly calculated overall
+     * @param shooterLogPeriodId the identifier of the shooter log period to calculate overall results for.
+     * @return the {@link CompetitorLogResponseHolder} linking the shooter log period to its freshly calculated overall
      * results.
-     * @throws NonFatalException if no shooter log with {@code shooterLogId} exists, or the application is still
+     * @throws NonFatalException if no shooter log period with {@code shooterLogPeriodId} exists, or the application is still
      *                           recalculating results after it started.
      * @since 16.1.0
      */
-    @PostMapping(value = "/logs/{shooterLogId}", produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "Calculate overall results for shooter log",
+    @PostMapping(value = "/logs/{shooterLogPeriodId}", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "Calculate overall results for shooter log period",
             description = "Calculate every competitor's "
-            + "overall standing in a shooter log: the average of their best "
+            + "overall standing in a shooter log period: the average of their best "
             + "match percentages across the log's matches, as many as the log's best matches count, or "
             + IpscConstants.SHOOTER_LOG_BEST_MATCHES + " if it has none, ranked within their division, regardless of competitor category, whether or not they are "
             + "verified. Every match must be scheduled within the log's "
@@ -71,7 +71,7 @@ public class IpscCompetitorLogController {
                     + "dates.",
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = ControllerResponse.class))),
-            @ApiResponse(responseCode = "404", description = "No shooter log with this ID could be found.",
+            @ApiResponse(responseCode = "404", description = "No shooter log period with this ID could be found.",
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = ControllerResponse.class))),
             @ApiResponse(responseCode = "409", description = "The application is still recalculating results after "
@@ -80,46 +80,46 @@ public class IpscCompetitorLogController {
                             schema = @Schema(implementation = ControllerResponse.class)))
     })
     ResponseEntity<CompetitorLogResponseHolder> createCompetitorLogResults(
-            @Parameter(description = "Identifier of the shooter log to calculate overall results for.")
-            @PathVariable Long shooterLogId) throws NonFatalException {
-        return ResponseEntity.ok(ipscCompetitorLogService.calculateCompetitorLog(shooterLogId));
+            @Parameter(description = "Identifier of the shooter log period to calculate overall results for.")
+            @PathVariable Long shooterLogPeriodId) throws NonFatalException {
+        return ResponseEntity.ok(ipscCompetitorLogService.calculateCompetitorLog(shooterLogPeriodId));
     }
 
     /**
-     * Retrieves the overall results for one shooter log.
+     * Retrieves the overall results for one shooter log period.
      *
-     * @param shooterLogId the identifier of the shooter log to retrieve overall results for.
-     * @return the {@link CompetitorLogResponseHolder} linking the shooter log to its overall results.
-     * @throws NonFatalException if no shooter log with {@code shooterLogId} exists.
+     * @param shooterLogPeriodId the identifier of the shooter log period to retrieve overall results for.
+     * @return the {@link CompetitorLogResponseHolder} linking the shooter log period to its overall results.
+     * @throws NonFatalException if no shooter log period with {@code shooterLogPeriodId} exists.
      * @since 16.1.0
      */
-    @GetMapping(value = "/logs/{shooterLogId}", produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "Get overall results for shooter log", description = "Retrieve every competitor's "
-            + "overall standing in a shooter log.")
+    @GetMapping(value = "/logs/{shooterLogPeriodId}", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "Get overall results for shooter log period", description = "Retrieve every competitor's "
+            + "overall standing in a shooter log period.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Competitor log results retrieved.",
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = CompetitorLogResponseHolder.class))),
-            @ApiResponse(responseCode = "404", description = "No shooter log with this ID could be found.",
+            @ApiResponse(responseCode = "404", description = "No shooter log period with this ID could be found.",
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = ControllerResponse.class)))
     })
     ResponseEntity<CompetitorLogResponseHolder> getCompetitorLogResults(
-            @Parameter(description = "Identifier of the shooter log to retrieve overall results for.")
-            @PathVariable Long shooterLogId) throws NonFatalException {
-        return ResponseEntity.ok(ipscCompetitorLogService.getCompetitorLogResults(shooterLogId));
+            @Parameter(description = "Identifier of the shooter log period to retrieve overall results for.")
+            @PathVariable Long shooterLogPeriodId) throws NonFatalException {
+        return ResponseEntity.ok(ipscCompetitorLogService.getCompetitorLogResults(shooterLogPeriodId));
     }
 
     /**
-     * Retrieves the overall results for every shooter log.
+     * Retrieves the overall results for every shooter log period.
      *
-     * @return one {@link CompetitorLogResponseHolder} per shooter log, earliest start date first, including
+     * @return one {@link CompetitorLogResponseHolder} per shooter log period, earliest start date first, including
      * those without overall results.
      * @since 16.1.0
      */
     @GetMapping(value = "", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Get all competitor log results", description = "Retrieve every competitor's "
-            + "overall standing in every shooter log.")
+            + "overall standing in every shooter log period.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Competitor log results retrieved.",
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,

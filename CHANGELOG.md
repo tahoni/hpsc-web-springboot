@@ -92,6 +92,13 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
   and the `models/ipsc/shooterlogoverall/response` package, which become their `CompetitorLog` counterparts. The
   `/ipsc/shooter-log-overall-results` endpoints are now `/ipsc/competitor-log-results`, a breaking change for their
   callers.
+- **`ShooterLog`:** Renamed `ShooterLogPeriod`, together with `ShooterLogRepository`, `IpscShooterLogService` and its
+  implementation, `IpscShooterLogController`, `ShooterLogHelpers`, the `ShooterLog` request and response models
+  (`ShooterLogRequest`, `ShooterLogPatchRequest`, `ShooterLogBulkRequest`, `ShooterLogResponse`, `ShooterLogRow` and
+  the bulk response classes) and the `models/ipsc/shooterlog` package, which become their `ShooterLogPeriod`
+  counterparts. The `/ipsc/shooter-logs` endpoints are now `/ipsc/shooter-log-periods`, and the `shooterLogId` field,
+  path variable and CSV column `ShooterLogId` are now `shooterLogPeriodId` and `ShooterLogPeriodId`, a breaking change
+  for their callers.
 
 #### 🗑️ Removed
 

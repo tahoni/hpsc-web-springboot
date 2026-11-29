@@ -49,7 +49,7 @@ class StartupRecalculationRunnerTest {
     void testRecalculate_whenNothingIsUncalculated_thenCalculatesNothing() {
         // Arrange
         when(competitorResultRepository.findMatchIdsWithoutDateCalculated()).thenReturn(List.of());
-        when(competitorLogRepository.findShooterLogIdsWithoutDateCalculated()).thenReturn(List.of());
+        when(competitorLogRepository.findShooterLogPeriodIdsWithoutDateCalculated()).thenReturn(List.of());
 
         // Act
         runner.recalculate();
@@ -63,7 +63,7 @@ class StartupRecalculationRunnerTest {
             throws NonFatalException {
         // Arrange
         when(competitorResultRepository.findMatchIdsWithoutDateCalculated()).thenReturn(List.of(1L, 2L));
-        when(competitorLogRepository.findShooterLogIdsWithoutDateCalculated()).thenReturn(List.of(7L));
+        when(competitorLogRepository.findShooterLogPeriodIdsWithoutDateCalculated()).thenReturn(List.of(7L));
 
         // Act
         runner.recalculate();
@@ -80,7 +80,7 @@ class StartupRecalculationRunnerTest {
             throws NonFatalException {
         // Arrange: nothing is marked as not yet calculated, but some scoring competitors have no row to mark
         when(competitorResultRepository.findMatchIdsWithoutResultForScoringCompetitor()).thenReturn(List.of(4L));
-        when(competitorLogRepository.findShooterLogIdsWithoutCompetitorLogForScoringCompetitor())
+        when(competitorLogRepository.findShooterLogPeriodIdsWithoutCompetitorLogForScoringCompetitor())
                 .thenReturn(List.of(8L));
 
         // Act
@@ -97,8 +97,8 @@ class StartupRecalculationRunnerTest {
         // Arrange
         when(competitorResultRepository.findMatchIdsWithoutDateCalculated()).thenReturn(List.of(1L, 2L));
         when(competitorResultRepository.findMatchIdsWithoutResultForScoringCompetitor()).thenReturn(List.of(2L, 3L));
-        when(competitorLogRepository.findShooterLogIdsWithoutDateCalculated()).thenReturn(List.of(7L));
-        when(competitorLogRepository.findShooterLogIdsWithoutCompetitorLogForScoringCompetitor())
+        when(competitorLogRepository.findShooterLogPeriodIdsWithoutDateCalculated()).thenReturn(List.of(7L));
+        when(competitorLogRepository.findShooterLogPeriodIdsWithoutCompetitorLogForScoringCompetitor())
                 .thenReturn(List.of(7L));
 
         // Act
@@ -118,7 +118,7 @@ class StartupRecalculationRunnerTest {
     void testRecalculate_whenAMatchFails_thenStillCalculatesTheOthersAndTheLogs() throws NonFatalException {
         // Arrange
         when(competitorResultRepository.findMatchIdsWithoutDateCalculated()).thenReturn(List.of(1L, 2L));
-        when(competitorLogRepository.findShooterLogIdsWithoutDateCalculated()).thenReturn(List.of(7L));
+        when(competitorLogRepository.findShooterLogPeriodIdsWithoutDateCalculated()).thenReturn(List.of(7L));
         doThrow(new NonFatalException("No IPSC match found with ID 1"))
                 .when(ipscCompetitorResultService).calculateMatchCompetitorResult(1L);
 
@@ -133,7 +133,7 @@ class StartupRecalculationRunnerTest {
             throws NonFatalException {
         // Arrange
         when(competitorResultRepository.findMatchIdsWithoutDateCalculated()).thenReturn(List.of());
-        when(competitorLogRepository.findShooterLogIdsWithoutDateCalculated()).thenReturn(List.of(7L, 8L));
+        when(competitorLogRepository.findShooterLogPeriodIdsWithoutDateCalculated()).thenReturn(List.of(7L, 8L));
         doThrow(new IllegalStateException("boom")).when(ipscCompetitorLogService).calculateCompetitorLog(7L);
 
         // Act & Assert
@@ -157,7 +157,7 @@ class StartupRecalculationRunnerTest {
     void testRun_whenMatchesAreUncalculated_thenCalculatesThemOnAnotherThread() throws NonFatalException {
         // Arrange
         when(competitorResultRepository.findMatchIdsWithoutDateCalculated()).thenReturn(List.of(1L));
-        when(competitorLogRepository.findShooterLogIdsWithoutDateCalculated()).thenReturn(List.of());
+        when(competitorLogRepository.findShooterLogPeriodIdsWithoutDateCalculated()).thenReturn(List.of());
 
         // Act
         runner.run(null);
@@ -170,7 +170,7 @@ class StartupRecalculationRunnerTest {
     void testRun_whenItRuns_thenMarksTheRecalculationRunningBeforeTheThreadAndFinishedAfterIt() {
         // Arrange
         when(competitorResultRepository.findMatchIdsWithoutDateCalculated()).thenReturn(List.of());
-        when(competitorLogRepository.findShooterLogIdsWithoutDateCalculated()).thenReturn(List.of());
+        when(competitorLogRepository.findShooterLogPeriodIdsWithoutDateCalculated()).thenReturn(List.of());
 
         // Act
         runner.run(null);

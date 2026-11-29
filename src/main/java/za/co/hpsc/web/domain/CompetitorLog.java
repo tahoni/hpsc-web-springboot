@@ -20,17 +20,17 @@ import java.util.List;
 @NoArgsConstructor
 @Entity
 @Table(name = "competitor_log",
-        uniqueConstraints = @UniqueConstraint(columnNames = {"shooter_log_id", "competitor_id", "division"}))
+        uniqueConstraints = @UniqueConstraint(columnNames = {"shooter_log_period_id", "competitor_id", "division"}))
 public class CompetitorLog {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "shooter_log_id", nullable = false)
+    @JoinColumn(name = "shooter_log_period_id", nullable = false)
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
-    private ShooterLog shooterLog;
+    private ShooterLogPeriod shooterLogPeriod;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "competitor_id", nullable = false)
@@ -53,7 +53,7 @@ public class CompetitorLog {
     private BigDecimal percentageInLog;
 
     /**
-     * The matches used to calculate this overall, being the best matches in the shooter log's matches.
+     * The matches used to calculate this overall, being the best matches in the shooter log period's matches.
      */
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(name = "competitor_log_match",

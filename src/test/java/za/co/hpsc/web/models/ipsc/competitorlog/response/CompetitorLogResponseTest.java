@@ -5,7 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import za.co.hpsc.web.domain.Competitor;
 import za.co.hpsc.web.domain.IpscMatch;
-import za.co.hpsc.web.domain.ShooterLog;
+import za.co.hpsc.web.domain.ShooterLogPeriod;
 import za.co.hpsc.web.domain.CompetitorLog;
 import za.co.hpsc.web.enums.CompetitorCategory;
 import za.co.hpsc.web.enums.Division;
@@ -69,7 +69,7 @@ class CompetitorLogResponseTest {
 
         // Assert
         assertEquals(50L, response.getCompetitorLogId());
-        assertEquals(1L, response.getShooterLogId());
+        assertEquals(1L, response.getShooterLogPeriodId());
         assertEquals(5L, response.getCompetitorId());
         assertEquals(Division.OPEN, response.getDivision());
     }
@@ -100,8 +100,8 @@ class CompetitorLogResponseTest {
     }
 
     private CompetitorLog overall() {
-        ShooterLog shooterLog = new ShooterLog();
-        shooterLog.setId(1L);
+        ShooterLogPeriod shooterLogPeriod = new ShooterLogPeriod();
+        shooterLogPeriod.setId(1L);
         Competitor competitor = new Competitor();
         competitor.setId(5L);
         competitor.setFirstName("Jane");
@@ -109,7 +109,7 @@ class CompetitorLogResponseTest {
 
         CompetitorLog overall = new CompetitorLog();
         overall.setId(50L);
-        overall.setShooterLog(shooterLog);
+        overall.setShooterLogPeriod(shooterLogPeriod);
         overall.setCompetitor(competitor);
         overall.setCompetitorCategory(CompetitorCategory.NONE);
         overall.setDivision(Division.OPEN);

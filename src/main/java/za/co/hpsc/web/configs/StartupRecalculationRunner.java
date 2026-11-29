@@ -17,17 +17,17 @@ import java.util.TreeSet;
 
 /**
  * Recalculates, in a background thread started when the application starts, every match's competitor results
- * and every shooter log's overall results, that have a row whose {@code date_calculated} is {@code null},
+ * and every shooter log period's overall results, that have a row whose {@code date_calculated} is {@code null},
  * or that lack a row for a competitor who scored.
  * Such a row was never calculated, or was marked for recalculation by a migration, such as {@code V11_15_0},
  * {@code V11_16_0} or {@code V11_17_0}, after the way results are ranked changed; the competitor result and
  * competitor log services treat it as out of date, so calculating ranks it again. A competitor who scored but
- * has no row at all, such as one who was not included before, has nothing to mark, so a match or shooter log with one
+ * has no row at all, such as one who was not included before, has nothing to mark, so a match or shooter log period with one
  * is recalculated as well.
  *
  * <p>
  * It runs in the background so a large database does not delay startup: the application serves requests while it
- * works, and a match or shooter log still returns its old results until it has been recalculated. A request to
+ * works, and a match or shooter log period still returns its old results until it has been recalculated. A request to
  * calculate competitor results or competitor log results is refused with a
  * {@link za.co.hpsc.web.exceptions.RecalculationInProgressException} while it runs, as set out by
  * {@link StartupRecalculationStatus}, so two calculations never write the same results at once. It does not run
@@ -36,7 +36,7 @@ import java.util.TreeSet;
  * </p>
  *
  * <p>
- * A match or shooter log that fails to recalculate is logged and skipped, so one bad record neither stops the others
+ * A match or shooter log period that fails to recalculate is logged and skipped, so one bad record neither stops the others
  * from being recalculated nor prevents the application from starting. It is tried again on the next start, as its rows
  * still have no {@code date_calculated}.
  * </p>
@@ -86,7 +86,7 @@ public class StartupRecalculationRunner implements ApplicationRunner {
     }
 
     /**
-     * Recalculates every match and shooter log that has a result or overall without a {@code date_calculated}. Nothing is thrown, as
+     * Recalculates every match and shooter log period that has a result or overall without a {@code date_calculated}. Nothing is thrown, as
      * this runs on a thread of its own where there is nobody to handle it.
      */
     void recalculate() {
@@ -108,13 +108,13 @@ public class StartupRecalculationRunner implements ApplicationRunner {
     private void recalculateUncalculated() {
         List<Long> competitorResultMatchIds = combine(competitorResultRepository.findMatchIdsWithoutDateCalculated(),
                 competitorResultRepository.findMatchIdsWithoutResultForScoringCompetitor());
-        List<Long> shooterLogIds = combine(competitorLogRepository.findShooterLogIdsWithoutDateCalculated(),
-                competitorLogRepository.findShooterLogIdsWithoutCompetitorLogForScoringCompetitor());
-        if (competitorResultMatchIds.isEmpty() && shooterLogIds.isEmpty()) {
+        List<Long> shooterLogPeriodIds = combine(competitorLogRepository.findShooterLogPeriodIdsWithoutDateCalculated(),
+                competitorLogRepository.findShooterLogPeriodIdsWithoutCompetitorLogForScoringCompetitor());
+        if (competitorResultMatchIds.isEmpty() && shooterLogPeriodIds.isEmpty()) {
             return;
         }
-        log.info("Recalculating the competitor results of {} match(es) and the overall results of {} shooter log(s)",
-                competitorResultMatchIds.size(), shooterLogIds.size());
+        log.info("Recalculating the competitor results of {} match(es) and the overall results of {} shooter log period(s)",
+                competitorResultMatchIds.size(), shooterLogPeriodIds.size());
 
         for (Long matchId : competitorResultMatchIds) {
             try {
@@ -123,11 +123,11 @@ public class StartupRecalculationRunner implements ApplicationRunner {
                 log.warn("Could not recalculate the competitor results of match {}: {}", matchId, e.getMessage());
             }
         }
-        for (Long shooterLogId : shooterLogIds) {
+        for (Long shooterLogPeriodId : shooterLogPeriodIds) {
             try {
-                ipscCompetitorLogService.calculateCompetitorLog(shooterLogId);
+                ipscCompetitorLogService.calculateCompetitorLog(shooterLogPeriodId);
             } catch (RuntimeException e) {
-                log.warn("Could not recalculate the overall results of shooter log {}: {}", shooterLogId,
+                log.warn("Could not recalculate the overall results of shooter log period {}: {}", shooterLogPeriodId,
                         e.getMessage());
             }
         }

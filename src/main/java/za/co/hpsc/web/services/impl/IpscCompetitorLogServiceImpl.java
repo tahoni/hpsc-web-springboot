@@ -5,18 +5,18 @@ import org.springframework.stereotype.Service;
 import za.co.hpsc.web.configs.StartupRecalculationStatus;
 import za.co.hpsc.web.constants.IpscConstants;
 import za.co.hpsc.web.domain.IpscMatch;
-import za.co.hpsc.web.domain.ShooterLog;
+import za.co.hpsc.web.domain.ShooterLogPeriod;
 import za.co.hpsc.web.domain.CompetitorLog;
 import za.co.hpsc.web.domain.MatchCompetitor;
 import za.co.hpsc.web.enums.Division;
 import za.co.hpsc.web.exceptions.NonFatalException;
-import za.co.hpsc.web.helpers.ShooterLogHelpers;
+import za.co.hpsc.web.helpers.ShooterLogPeriodHelpers;
 import za.co.hpsc.web.models.ipsc.competitorlog.response.CompetitorLogResponse;
-import za.co.hpsc.web.models.ipsc.shooterlog.response.ShooterLogResponse;
+import za.co.hpsc.web.models.ipsc.shooterlogperiod.response.ShooterLogPeriodResponse;
 import za.co.hpsc.web.models.ipsc.competitorlog.response.CompetitorLogResponseHolder;
 import za.co.hpsc.web.repositories.MatchCompetitorRepository;
 import za.co.hpsc.web.repositories.CompetitorLogRepository;
-import za.co.hpsc.web.repositories.ShooterLogRepository;
+import za.co.hpsc.web.repositories.ShooterLogPeriodRepository;
 import za.co.hpsc.web.services.IpscCompetitorLogService;
 import za.co.hpsc.web.services.TransactionService;
 
@@ -38,18 +38,18 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
     /** How long after an overall was calculated an update to its source data must be to force a recalculation. */
     private static final Duration RECALCULATION_THRESHOLD = Duration.ofMinutes(5);
 
-    private final ShooterLogRepository shooterLogRepository;
+    private final ShooterLogPeriodRepository shooterLogPeriodRepository;
     private final CompetitorLogRepository competitorLogRepository;
     private final MatchCompetitorRepository matchCompetitorRepository;
     private final TransactionService transactionService;
     private final StartupRecalculationStatus startupRecalculationStatus;
 
-    public IpscCompetitorLogServiceImpl(ShooterLogRepository shooterLogRepository,
+    public IpscCompetitorLogServiceImpl(ShooterLogPeriodRepository shooterLogPeriodRepository,
                                             CompetitorLogRepository competitorLogRepository,
                                             MatchCompetitorRepository matchCompetitorRepository,
                                             TransactionService transactionService,
                                             StartupRecalculationStatus startupRecalculationStatus) {
-        this.shooterLogRepository = shooterLogRepository;
+        this.shooterLogPeriodRepository = shooterLogPeriodRepository;
         this.competitorLogRepository = competitorLogRepository;
         this.matchCompetitorRepository = matchCompetitorRepository;
         this.transactionService = transactionService;
@@ -57,12 +57,12 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
     }
 
     @Override
-    public CompetitorLogResponseHolder calculateCompetitorLog(Long shooterLogId) throws NonFatalException {
+    public CompetitorLogResponseHolder calculateCompetitorLog(Long shooterLogPeriodId) throws NonFatalException {
         startupRecalculationStatus.ensureNotRunning();
-        ShooterLog shooterLog = findShooterLogOrThrow(shooterLogId);
+        ShooterLogPeriod shooterLogPeriod = findShooterLogPeriodOrThrow(shooterLogPeriodId);
         // A match can be rescheduled after it was added to the log, so check the dates again before using any of them
-        ShooterLogHelpers.validateMatchesWithinDates(shooterLog);
-        List<Long> matchIds = matchesOf(shooterLog).stream().map(IpscMatch::getId).toList();
+        ShooterLogPeriodHelpers.validateMatchesWithinDates(shooterLogPeriod);
+        List<Long> matchIds = matchesOf(shooterLogPeriod).stream().map(IpscMatch::getId).toList();
 
         Map<Long, List<MatchCompetitor>> resultsByCompetitorId = new LinkedHashMap<>();
         if (!matchIds.isEmpty()) {
@@ -81,12 +81,12 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
 
         // Overall Results already calculated, found by their competitor, so calculating again updates them
         Map<Long, CompetitorLog> existingByCompetitorId = new HashMap<>();
-        for (CompetitorLog existing : competitorLogRepository.findAllByShooterLogIdWithDetails(shooterLogId)) {
+        for (CompetitorLog existing : competitorLogRepository.findAllByShooterLogPeriodIdWithDetails(shooterLogPeriodId)) {
             existingByCompetitorId.put(existing.getCompetitor().getId(), existing);
         }
 
-        if (isUpToDate(shooterLog, resultsByCompetitorId, existingByCompetitorId)) {
-            return getCompetitorLogResults(shooterLogId);
+        if (isUpToDate(shooterLogPeriod, resultsByCompetitorId, existingByCompetitorId)) {
+            return getCompetitorLogResults(shooterLogPeriodId);
         }
 
         // Competitors are ranked against the others in their division, taken from their most recent match in the
@@ -102,11 +102,11 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
                     .orElseThrow();
 
             CompetitorLog overall = existingByCompetitorId.getOrDefault(entry.getKey(), new CompetitorLog());
-            overall.setShooterLog(shooterLog);
+            overall.setShooterLogPeriod(shooterLogPeriod);
             overall.setCompetitor(latest.getCompetitor());
             overall.setCompetitorCategory(latest.getCompetitorCategory());
             overall.setDivision(latest.getDivision());
-            List<MatchCompetitor> bestResults = bestResults(results, shooterLog);
+            List<MatchCompetitor> bestResults = bestResults(results, shooterLogPeriod);
             overall.setPercentageInLog(averagePercentage(bestResults));
             overall.setMatches(matchesOfResults(bestResults));
             overall.setDateCalculated(dateCalculated);
@@ -125,71 +125,71 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
                 .toList();
         transactionService.replaceCompetitorLogResults(toSave, toDelete);
 
-        return getCompetitorLogResults(shooterLogId);
+        return getCompetitorLogResults(shooterLogPeriodId);
     }
 
     @Override
-    public CompetitorLogResponseHolder getCompetitorLogResults(Long shooterLogId) throws NonFatalException {
-        ShooterLog shooterLog = findShooterLogOrThrow(shooterLogId);
+    public CompetitorLogResponseHolder getCompetitorLogResults(Long shooterLogPeriodId) throws NonFatalException {
+        ShooterLogPeriod shooterLogPeriod = findShooterLogPeriodOrThrow(shooterLogPeriodId);
         List<CompetitorLogResponse> competitorLogResults =
-                competitorLogRepository.findAllByShooterLogIdWithDetails(shooterLogId).stream()
+                competitorLogRepository.findAllByShooterLogPeriodIdWithDetails(shooterLogPeriodId).stream()
                         .map(CompetitorLogResponse::new)
                         .toList();
-        return new CompetitorLogResponseHolder(new ShooterLogResponse(shooterLog), competitorLogResults);
+        return new CompetitorLogResponseHolder(new ShooterLogPeriodResponse(shooterLogPeriod), competitorLogResults);
     }
 
     @Override
     public List<CompetitorLogResponseHolder> getAllCompetitorLogResults() {
-        // Grouped by shooter log ID, so a log without overall results is still returned, with none
-        Map<Long, List<CompetitorLogResponse>> overallResultsByShooterLogId = new HashMap<>();
+        // Grouped by shooter log period ID, so a log without overall results is still returned, with none
+        Map<Long, List<CompetitorLogResponse>> overallResultsByShooterLogPeriodId = new HashMap<>();
         for (CompetitorLog competitorLog : competitorLogRepository.findAllWithDetails()) {
-            overallResultsByShooterLogId
-                    .computeIfAbsent(competitorLog.getShooterLog().getId(), id -> new ArrayList<>())
+            overallResultsByShooterLogPeriodId
+                    .computeIfAbsent(competitorLog.getShooterLogPeriod().getId(), id -> new ArrayList<>())
                     .add(new CompetitorLogResponse(competitorLog));
         }
 
-        return shooterLogRepository.findAllWithMatches().stream()
-                .map(shooterLog -> new CompetitorLogResponseHolder(new ShooterLogResponse(shooterLog),
-                        overallResultsByShooterLogId.getOrDefault(shooterLog.getId(), List.of())))
+        return shooterLogPeriodRepository.findAllWithMatches().stream()
+                .map(shooterLogPeriod -> new CompetitorLogResponseHolder(new ShooterLogPeriodResponse(shooterLogPeriod),
+                        overallResultsByShooterLogPeriodId.getOrDefault(shooterLogPeriod.getId(), List.of())))
                 .toList();
     }
 
     /**
-     * Finds a shooter log with its matches, or throws if there is none.
+     * Finds a shooter log period with its matches, or throws if there is none.
      *
-     * @param shooterLogId the identifier of the shooter log to find.
-     * @return the shooter log.
-     * @throws NonFatalException if no shooter log with {@code shooterLogId} exists.
+     * @param shooterLogPeriodId the identifier of the shooter log period to find.
+     * @return the shooter log period.
+     * @throws NonFatalException if no shooter log period with {@code shooterLogPeriodId} exists.
      */
-    private ShooterLog findShooterLogOrThrow(Long shooterLogId) throws NonFatalException {
-        return shooterLogRepository.findByIdWithMatches(shooterLogId)
-                .orElseThrow(() -> new NonFatalException("No shooter log found with ID " + shooterLogId));
+    private ShooterLogPeriod findShooterLogPeriodOrThrow(Long shooterLogPeriodId) throws NonFatalException {
+        return shooterLogPeriodRepository.findByIdWithMatches(shooterLogPeriodId)
+                .orElseThrow(() -> new NonFatalException("No shooter log period found with ID " + shooterLogPeriodId));
     }
 
     /**
-     * The matches a shooter log covers.
+     * The matches a shooter log period covers.
      *
-     * @param shooterLog the shooter log.
+     * @param shooterLogPeriod the shooter log period.
      * @return the log's matches, or an empty list if its matches were not loaded.
      */
-    private List<IpscMatch> matchesOf(ShooterLog shooterLog) {
-        return (shooterLog.getMatches() == null) ? List.of() : shooterLog.getMatches();
+    private List<IpscMatch> matchesOf(ShooterLogPeriod shooterLogPeriod) {
+        return (shooterLogPeriod.getMatches() == null) ? List.of() : shooterLogPeriod.getMatches();
     }
 
     /**
-     * Whether a shooter log's overall results are up to date: exactly the competitors with a match competitor in the
-     * log have one, each has been calculated, and none of the match competitors, the shooter log or its matches was
+     * Whether a shooter log period's overall results are up to date: exactly the competitors with a match competitor in the
+     * log have one, each has been calculated, and none of the match competitors, the shooter log period or its matches was
      * updated at least {@link #RECALCULATION_THRESHOLD} after the oldest overall was calculated. A match updated
      * within the log's dates, such as one rescheduled to another day, can change which of a competitor's matches is
      * the most recent.
      *
-     * @param shooterLog            the shooter log the overall results are for.
+     * @param shooterLogPeriod            the shooter log period the overall results are for.
      * @param resultsByCompetitorId the log's match competitors, by competitor ID.
      * @param existingByCompetitorId the log's existing overall results, by competitor ID.
      * @return {@code true} if the overall results can be returned as they are; {@code false} if they must be
      * recalculated.
      */
-    private boolean isUpToDate(ShooterLog shooterLog, Map<Long, List<MatchCompetitor>> resultsByCompetitorId,
+    private boolean isUpToDate(ShooterLogPeriod shooterLogPeriod, Map<Long, List<MatchCompetitor>> resultsByCompetitorId,
                                Map<Long, CompetitorLog> existingByCompetitorId) {
         if (!resultsByCompetitorId.keySet().equals(existingByCompetitorId.keySet())) {
             return false;
@@ -206,7 +206,7 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
                 return false;
             }
             // An overall calculated before its matches were recorded, or from other matches, is out of date
-            Set<Long> expectedMatchIds = matchesOfResults(bestResults(resultsByCompetitorId.get(entry.getKey()), shooterLog))
+            Set<Long> expectedMatchIds = matchesOfResults(bestResults(resultsByCompetitorId.get(entry.getKey()), shooterLogPeriod))
                     .stream().map(IpscMatch::getId).collect(Collectors.toSet());
             Set<Long> recordedMatchIds = (existing.getMatches() == null) ? Set.of()
                     : existing.getMatches().stream().map(IpscMatch::getId)
@@ -226,12 +226,12 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
                 }
             }
         }
-        for (IpscMatch match : matchesOf(shooterLog)) {
+        for (IpscMatch match : matchesOf(shooterLogPeriod)) {
             if (isUpdatedSignificantlyAfter(match.getDateUpdated(), oldestCalculated)) {
                 return false;
             }
         }
-        return !isUpdatedSignificantlyAfter(shooterLog.getDateUpdated(), oldestCalculated);
+        return !isUpdatedSignificantlyAfter(shooterLogPeriod.getDateUpdated(), oldestCalculated);
     }
 
     private boolean isUpdatedSignificantlyAfter(@Nullable LocalDateTime dateUpdated, LocalDateTime dateCalculated) {
@@ -251,7 +251,7 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
 
     /**
      * Picks the results that count towards a competitor's overall: their
-     * highest percentages across the matches of a shooter log, or all of them if they have fewer. How many count is
+     * highest percentages across the matches of a shooter log period, or all of them if they have fewer. How many count is
      * the log's best matches count, or {@link IpscConstants#SHOOTER_LOG_BEST_MATCHES} if it has none. Equal percentages are taken from the most recent match first, so the same results
      * are picked every time.
      *
@@ -261,12 +261,12 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
      * </p>
      *
      * @param results    the competitor's match competitors in the log.
-     * @param shooterLog the shooter log, whose best matches count says how many results count.
+     * @param shooterLogPeriod the shooter log period, whose best matches count says how many results count.
      * @return the best results, highest percentage first.
      */
-    private List<MatchCompetitor> bestResults(List<MatchCompetitor> results, ShooterLog shooterLog) {
-        int limit = (shooterLog.getBestMatchesCount() == null) ? IpscConstants.SHOOTER_LOG_BEST_MATCHES
-                : shooterLog.getBestMatchesCount();
+    private List<MatchCompetitor> bestResults(List<MatchCompetitor> results, ShooterLogPeriod shooterLogPeriod) {
+        int limit = (shooterLogPeriod.getBestMatchesCount() == null) ? IpscConstants.SHOOTER_LOG_BEST_MATCHES
+                : shooterLogPeriod.getBestMatchesCount();
         return results.stream()
                 .filter(result -> result.getPercentage() != null)
                 .sorted(Comparator.comparing(MatchCompetitor::getPercentage, Comparator.reverseOrder())

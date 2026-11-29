@@ -29,7 +29,7 @@ import za.co.hpsc.web.repositories.CompetitorRepository;
 import za.co.hpsc.web.repositories.IpscMatchRepository;
 import za.co.hpsc.web.repositories.MatchCompetitorRepository;
 import za.co.hpsc.web.repositories.CompetitorLogRepository;
-import za.co.hpsc.web.repositories.ShooterLogRepository;
+import za.co.hpsc.web.repositories.ShooterLogPeriodRepository;
 import za.co.hpsc.web.repositories.CompetitorResultRepository;
 import za.co.hpsc.web.services.impl.IpscEntityClubServiceImpl;
 import za.co.hpsc.web.services.impl.IpscCompetitorServiceImpl;
@@ -78,7 +78,7 @@ public class IpscCompetitorServiceTest {
     @BeforeEach
     void setUp() {
         TransactionService transactionService = new TransactionServiceImpl(competitorRepository,
-                ipscMatchRepository, matchCompetitorRepository, mock(CompetitorResultRepository.class), mock(CompetitorLogRepository.class), mock(ShooterLogRepository.class), transactionManager);
+                ipscMatchRepository, matchCompetitorRepository, mock(CompetitorResultRepository.class), mock(CompetitorLogRepository.class), mock(ShooterLogPeriodRepository.class), transactionManager);
         ipscCompetitorService = new IpscCompetitorServiceImpl(competitorRepository,
                 matchCompetitorRepository, competitorLogRepository,
                 new CompetitorMapper(new IpscEntityClubServiceImpl(clubRepository)), transactionService);
@@ -461,7 +461,7 @@ public class IpscCompetitorServiceTest {
     }
 
     @Test
-    void testDeleteCompetitor_whenCompetitorHasOverallShooterLogRows_thenThrowsValidationException() {
+    void testDeleteCompetitor_whenCompetitorHasOverallShooterLogPeriodRows_thenThrowsValidationException() {
         // Arrange
         when(competitorRepository.findByIdWithHomeClubAndEmailAddresses(1L)).thenReturn(Optional.of(newCompetitor(1L)));
         when(matchCompetitorRepository.existsByCompetitorId(1L)).thenReturn(false);

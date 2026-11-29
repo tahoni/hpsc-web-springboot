@@ -35,8 +35,8 @@ import java.util.Set;
 public class CompetitorLogResponse {
     /** The competitor log's own identifier. */
     private Long competitorLogId;
-    /** The identifier of the shooter log the overall belongs to. */
-    private Long shooterLogId;
+    /** The identifier of the shooter log period the overall belongs to. */
+    private Long shooterLogPeriodId;
     /** The identifier of the competitor the overall is for. */
     private Long competitorId;
 
@@ -71,14 +71,14 @@ public class CompetitorLogResponse {
     /**
      * Creates a response from a persisted competitor log.
      *
-     * @param competitorLog the overall to convert. Must not be null and must have its shooter log and
+     * @param competitorLog the overall to convert. Must not be null and must have its shooter log period and
      *                          competitor set. Those lazily loaded associations, and its matches, are read here, so
      *                          call this while the persistence session is still open, or after fetch-joining them.
      * @since 16.1.0
      */
     public CompetitorLogResponse(CompetitorLog competitorLog) {
         this.competitorLogId = competitorLog.getId();
-        this.shooterLogId = competitorLog.getShooterLog().getId();
+        this.shooterLogPeriodId = competitorLog.getShooterLogPeriod().getId();
         this.competitorId = competitorLog.getCompetitor().getId();
 
         Competitor competitor = competitorLog.getCompetitor();

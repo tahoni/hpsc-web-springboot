@@ -60,12 +60,12 @@ public interface IpscMatchService {
      * @param matchId the identifier of the match to replace.
      * @param request the match's replacement fields. Must not be null and must carry a match
      *                name, date and firearm type. The club and match category default when omitted.
-     * @return the updated match, with a message in its {@code messages} for each shooter log that covers it and whose
+     * @return the updated match, with a message in its {@code messages} for each shooter log period that covers it and whose
      * dates it is outside, when it stays on the same day.
      * @throws ValidationException if a required field is missing, the firearm type/category
      *                             doesn't match a known {@link za.co.hpsc.web.enums.FirearmType}/
      *                             {@link za.co.hpsc.web.enums.MatchCategory}, or the new date is outside the
-     *                             start and end dates of a shooter log that covers the match. The dates are only
+     *                             start and end dates of a shooter log period that covers the match. The dates are only
      *                             checked when the match moves to another day.
      * @throws NonFatalException   if no match with {@code matchId} exists, or the named club
      *                             cannot be found.
@@ -84,12 +84,12 @@ public interface IpscMatchService {
      *                to {@link za.co.hpsc.web.constants.IpscConstants#DEFAULT_MATCH_CLUB_IDENTIFIER}
      *                rather than being rejected. A supplied {@code matchDate} sets the match's
      *                scheduled date to the start of that day.
-     * @return the updated match, with a message in its {@code messages} for each shooter log that covers it and whose
+     * @return the updated match, with a message in its {@code messages} for each shooter log period that covers it and whose
      * dates it is outside, when it stays on the same day.
      * @throws ValidationException if the firearm type/category doesn't match a known
      *                             {@link za.co.hpsc.web.enums.FirearmType}/
      *                             {@link za.co.hpsc.web.enums.MatchCategory}, or a supplied {@code matchDate} is
-     *                             outside the start and end dates of a shooter log that covers the match.
+     *                             outside the start and end dates of a shooter log period that covers the match.
      * @throws NonFatalException   if no match with {@code matchId} exists, the named club
      *                             cannot be found, or the request's {@code club} is blank and no
      *                             club exists for
@@ -103,7 +103,7 @@ public interface IpscMatchService {
      * Retrieves an existing IPSC match.
      *
      * @param matchId the identifier of the match to retrieve.
-     * @return the match, with a message in its {@code messages} for each shooter log that covers it and whose dates
+     * @return the match, with a message in its {@code messages} for each shooter log period that covers it and whose dates
      * it is outside.
      * @throws NonFatalException if no match with {@code matchId} exists.
      * @since 8.0.0
@@ -114,7 +114,7 @@ public interface IpscMatchService {
     /**
      * Retrieves every IPSC match.
      *
-     * @return all persisted matches, each with a message in its {@code messages} for each shooter log that covers
+     * @return all persisted matches, each with a message in its {@code messages} for each shooter log period that covers
      * it and whose dates it is outside.
      * @since 8.0.0
      */
@@ -125,13 +125,13 @@ public interface IpscMatchService {
      *
      * <p>
      * A match is only deleted while nothing else references it: one with recorded competitor
-     * results or shooter-log entries is refused rather than deleted along with
+     * results or shooter-log-period entries is refused rather than deleted along with
      * that history. This also holds if another request adds such a reference while the delete
      * is in progress.
      * </p>
      *
      * @param matchId the identifier of the match to delete.
-     * @throws ValidationException if the match still has competitor results or shooter-log
+     * @throws ValidationException if the match still has competitor results or shooter-log-period
      *                             entries, or is otherwise still referenced when the
      *                             delete is flushed.
      * @throws NonFatalException   if no match with {@code matchId} exists.

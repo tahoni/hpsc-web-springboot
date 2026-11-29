@@ -7,14 +7,14 @@ import java.util.List;
 
 /**
  * The {@code IpscCompetitorLogService} interface provides access to competitor log results: each
- * competitor's overall standing across the matches of a shooter log, calculated from their match competitors' match
- * percentages and read back by shooter log.
+ * competitor's overall standing across the matches of a shooter log period, calculated from their match competitors' match
+ * percentages and read back by shooter log period.
  *
  * @since 16.1.0
  */
 public interface IpscCompetitorLogService {
     /**
-     * Calculates the overall results for one shooter log, creating or updating a
+     * Calculates the overall results for one shooter log period, creating or updating a
      * {@link za.co.hpsc.web.domain.CompetitorLog} for each competitor who scored in one of the log's matches.
      *
      * <p>
@@ -41,41 +41,41 @@ public interface IpscCompetitorLogService {
      * <p>
      * Calculating again updates the existing overall results rather than adding duplicates, and removes those of
      * competitors who no longer have a match in the log, but only when they are out of date: that is, when a
-     * competitor has no overall yet or one calculated from other matches, or the shooter log, one of its matches or
+     * competitor has no overall yet or one calculated from other matches, or the shooter log period, one of its matches or
      * one of its match competitors was updated at least five minutes after the oldest overall was calculated.
      * Otherwise, nothing is recalculated and the current overall results are returned as they are.
      * </p>
      *
-     * @param shooterLogId the identifier of the shooter log to calculate overall results for.
-     * @return the shooter log, linked to its overall results, freshly calculated unless they were already up to date;
+     * @param shooterLogPeriodId the identifier of the shooter log period to calculate overall results for.
+     * @return the shooter log period, linked to its overall results, freshly calculated unless they were already up to date;
      * the
      * overall results are empty if the log has no competitors.
-     * @throws NonFatalException if no shooter log with {@code shooterLogId} exists.
+     * @throws NonFatalException if no shooter log period with {@code shooterLogPeriodId} exists.
      * @throws za.co.hpsc.web.exceptions.ValidationException if a match the log covers is scheduled before its start
      *                                                      date or after its end date.
      * @throws za.co.hpsc.web.exceptions.RecalculationInProgressException if the application is still recalculating
      *                                                                   results after it started.
      * @since 16.1.0
      */
-    CompetitorLogResponseHolder calculateCompetitorLog(Long shooterLogId) throws NonFatalException;
+    CompetitorLogResponseHolder calculateCompetitorLog(Long shooterLogPeriodId) throws NonFatalException;
 
     /**
-     * Retrieves the overall results for one shooter log.
+     * Retrieves the overall results for one shooter log period.
      *
-     * @param shooterLogId the identifier of the shooter log to retrieve overall results for.
-     * @return the shooter log, linked to its overall results in order of creation; the overall results are empty if
+     * @param shooterLogPeriodId the identifier of the shooter log period to retrieve overall results for.
+     * @return the shooter log period, linked to its overall results in order of creation; the overall results are empty if
      * none has been
      * calculated.
-     * @throws NonFatalException if no shooter log with {@code shooterLogId} exists.
+     * @throws NonFatalException if no shooter log period with {@code shooterLogPeriodId} exists.
      * @since 16.1.0
      */
-    CompetitorLogResponseHolder getCompetitorLogResults(Long shooterLogId) throws NonFatalException;
+    CompetitorLogResponseHolder getCompetitorLogResults(Long shooterLogPeriodId) throws NonFatalException;
 
     /**
-     * Retrieves the overall results for every shooter log.
+     * Retrieves the overall results for every shooter log period.
      *
-     * @return one holder per shooter log, ordered by start date, earliest first, each linking the log to its
-     * overall results, which are empty for a log none has been calculated for; empty if there are no shooter logs.
+     * @return one holder per shooter log period, ordered by start date, earliest first, each linking the log to its
+     * overall results, which are empty for a log none has been calculated for; empty if there are no shooter log periods.
      * @since 16.1.0
      */
     List<CompetitorLogResponseHolder> getAllCompetitorLogResults();

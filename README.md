@@ -31,17 +31,17 @@ Practical Shooting Club platform. It currently provides RESTful APIs for:
 - **IPSC Competitors**: Competitor record CRUD, including optional home club, gender and SAPSA/club paid-up status,
   plus bulk CSV import
 - **IPSC Matches**: Match CRUD, including firearm type and match category resolution, plus bulk CSV import.
-  A match cannot be rescheduled outside the dates of a shooter log that covers it, and one already outside them
+  A match cannot be rescheduled outside the dates of a shooter log period that covers it, and one already outside them
   reports it in its `messages` when it is read or edited
 - **IPSC Match Competitors**: CRUD for a competitor's entry in a match, including competitor, match, division and
   category resolution, plus bulk CSV import
 - **IPSC Competitor Results**: Calculation of each competitor's rank and percentage within their firearm type, division
   and competitor category in a match, and reading the results. Only competitors with points above zero are
   included
-- **IPSC Shooter Logs**: CRUD for a shooter log: a date range, the matches it covers, set by match ID, and an optional number of best matches that count towards an overall, plus bulk
+- **IPSC Shooter Log Periods**: CRUD for a shooter log period: a date range, the matches it covers, set by match ID, and an optional number of best matches that count towards an overall, plus bulk
   CSV import, replace and update that report each failed row and still save the rest
 - **IPSC Competitor Log Results**: Calculation of each competitor's overall rank and percentage within their
-  division, whatever their competitor category, across the matches of a shooter log, and reading the results. Only
+  division, whatever their competitor category, across the matches of a shooter log period, and reading the results. Only
   competitors with points above zero are included, and a calculation is refused if a match falls outside the log's dates
 
 A competitor is verified when `isVerified` is `true`; it is left unset when a competitor is created without it. Only
@@ -89,7 +89,7 @@ Bootstrapped using the [Spring Initializr](https://start.spring.io/).
 - **IPSC Competitor, Match & Match Competitor Management**: Full CRUD for competitors, matches and competitors'
   entries in matches, including club, gender, firearm-type and match-category resolution by name.
 - **Match Scoring Domain Model**: JPA entities, repositories, type-safe enum converters and request DTOs for
-  shooter logs and competitor scoring; the match competitor endpoints are built on them, while the shooter-log
+  shooter log periods and competitor scoring; the match competitor endpoints are built on them, while the shooter-log-period
   service/controller layer is still to come.
 - **Firearm Type & Division Management**: Type-safe enumerations and mappings for IPSC divisions across multiple firearm
   types.

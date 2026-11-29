@@ -8,14 +8,14 @@ import org.springframework.transaction.support.TransactionTemplate;
 import za.co.hpsc.web.domain.Competitor;
 import za.co.hpsc.web.domain.IpscMatch;
 import za.co.hpsc.web.domain.MatchCompetitor;
-import za.co.hpsc.web.domain.ShooterLog;
+import za.co.hpsc.web.domain.ShooterLogPeriod;
 import za.co.hpsc.web.domain.CompetitorLog;
 import za.co.hpsc.web.domain.CompetitorResult;
 import za.co.hpsc.web.repositories.CompetitorRepository;
 import za.co.hpsc.web.repositories.IpscMatchRepository;
 import za.co.hpsc.web.repositories.MatchCompetitorRepository;
 import za.co.hpsc.web.repositories.CompetitorLogRepository;
-import za.co.hpsc.web.repositories.ShooterLogRepository;
+import za.co.hpsc.web.repositories.ShooterLogPeriodRepository;
 import za.co.hpsc.web.repositories.CompetitorResultRepository;
 import za.co.hpsc.web.services.TransactionService;
 
@@ -28,21 +28,21 @@ public class TransactionServiceImpl implements TransactionService {
     private final MatchCompetitorRepository matchCompetitorRepository;
     private final CompetitorResultRepository competitorResultRepository;
     private final CompetitorLogRepository competitorLogRepository;
-    private final ShooterLogRepository shooterLogRepository;
+    private final ShooterLogPeriodRepository shooterLogPeriodRepository;
     private final TransactionTemplate transactionTemplate;
 
     public TransactionServiceImpl(CompetitorRepository competitorRepository, IpscMatchRepository ipscMatchRepository,
                                   MatchCompetitorRepository matchCompetitorRepository,
                                   CompetitorResultRepository competitorResultRepository,
                                   CompetitorLogRepository competitorLogRepository,
-                                  ShooterLogRepository shooterLogRepository,
+                                  ShooterLogPeriodRepository shooterLogPeriodRepository,
                                   PlatformTransactionManager transactionManager) {
         this.competitorRepository = competitorRepository;
         this.ipscMatchRepository = ipscMatchRepository;
         this.matchCompetitorRepository = matchCompetitorRepository;
         this.competitorResultRepository = competitorResultRepository;
         this.competitorLogRepository = competitorLogRepository;
-        this.shooterLogRepository = shooterLogRepository;
+        this.shooterLogPeriodRepository = shooterLogPeriodRepository;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
     }
 
@@ -113,17 +113,17 @@ public class TransactionServiceImpl implements TransactionService {
     }
 
     @Override
-    public ShooterLog saveShooterLog(ShooterLog shooterLog) {
-        return transactionTemplate.execute(status -> loadAssociations(shooterLogRepository.save(shooterLog)));
+    public ShooterLogPeriod saveShooterLogPeriod(ShooterLogPeriod shooterLogPeriod) {
+        return transactionTemplate.execute(status -> loadAssociations(shooterLogPeriodRepository.save(shooterLogPeriod)));
     }
 
     @Override
-    public void deleteShooterLog(ShooterLog shooterLog) {
+    public void deleteShooterLogPeriod(ShooterLogPeriod shooterLogPeriod) {
         // Flushed inside the transaction rather than at commit, so a foreign-key violation
         // surfaces from this call as a DataIntegrityViolationException the caller can handle.
         transactionTemplate.executeWithoutResult(status -> {
-            shooterLogRepository.delete(shooterLog);
-            shooterLogRepository.flush();
+            shooterLogPeriodRepository.delete(shooterLogPeriod);
+            shooterLogPeriodRepository.flush();
         });
     }
 
@@ -168,14 +168,14 @@ public class TransactionServiceImpl implements TransactionService {
     }
 
     /**
-     * Loads the associations a shooter log's response mapping reads, while the transaction is still
+     * Loads the associations a shooter log period's response mapping reads, while the transaction is still
      * open.
      *
-     * @param shooterLog the shooter log whose associations to load; must not be null.
-     * @return {@code shooterLog}, for chaining.
+     * @param shooterLogPeriod the shooter log period whose associations to load; must not be null.
+     * @return {@code shooterLogPeriod}, for chaining.
      */
-    protected ShooterLog loadAssociations(@NonNull ShooterLog shooterLog) {
-        Hibernate.initialize(shooterLog.getMatches());
-        return shooterLog;
+    protected ShooterLogPeriod loadAssociations(@NonNull ShooterLogPeriod shooterLogPeriod) {
+        Hibernate.initialize(shooterLogPeriod.getMatches());
+        return shooterLogPeriod;
     }
 }
