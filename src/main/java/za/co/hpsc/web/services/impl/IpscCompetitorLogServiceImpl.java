@@ -280,9 +280,8 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
      * @return the best results, highest percentage first.
      */
     private List<MatchCompetitor> bestResults(List<MatchCompetitor> results, ShooterLogPeriod shooterLogPeriod) {
-        // A count of zero was stored for a period that covered no matches, so it counts for nothing
-        int limit = ((shooterLogPeriod.getBestMatchesCount() == null) || (shooterLogPeriod.getBestMatchesCount() < 1))
-                ? IpscConstants.SHOOTER_LOG_BEST_MATCHES : shooterLogPeriod.getBestMatchesCount();
+        int limit = (shooterLogPeriod.getBestMatchesCount() == null) ? IpscConstants.SHOOTER_LOG_BEST_MATCHES
+                : shooterLogPeriod.getBestMatchesCount();
         return results.stream()
                 .filter(result -> result.getPercentage() != null)
                 .sorted(Comparator.comparing(MatchCompetitor::getPercentage, Comparator.reverseOrder())

@@ -279,53 +279,40 @@ class IpscShooterLogPeriodServiceTest {
     }
 
     @Test
-    void testCreateShooterLogPeriod_whenBestMatchesCountIsNullOrZero_thenUsesTheNumberOfMatches() {
+    void testCreateShooterLogPeriod_whenBestMatchesCountIsNullOrZero_thenStoresNull() {
         // Arrange
-        when(ipscMatchRepository.findAllById(any())).thenReturn(List.of(match(10L), match(11L), match(12L)));
         when(transactionService.saveShooterLogPeriod(any(ShooterLogPeriod.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
-        List<Long> matchIds = List.of(10L, 11L, 12L);
 
         // Act
         ShooterLogPeriodResponse withNull = ipscShooterLogPeriodService.createShooterLogPeriod(
-                new ShooterLogPeriodRequest(LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30), matchIds, null));
-        ShooterLogPeriodResponse withZero = ipscShooterLogPeriodService.createShooterLogPeriod(
-                new ShooterLogPeriodRequest(LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30), matchIds, 0));
-
-        // Assert
-        assertEquals(3, withNull.getBestMatchesCount());
-        assertEquals(3, withZero.getBestMatchesCount());
-    }
-
-    @Test
-    void testCreateShooterLogPeriod_whenBestMatchesCountIsNullAndThereAreNoMatches_thenItIsZero() {
-        // Arrange
-        when(transactionService.saveShooterLogPeriod(any(ShooterLogPeriod.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
-
-        // Act
-        ShooterLogPeriodResponse response = ipscShooterLogPeriodService.createShooterLogPeriod(
                 new ShooterLogPeriodRequest(LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30), List.of(), null));
+        ShooterLogPeriodResponse withZero = ipscShooterLogPeriodService.createShooterLogPeriod(
+                new ShooterLogPeriodRequest(LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30), List.of(), 0));
 
         // Assert
-        assertEquals(0, response.getBestMatchesCount());
+        assertNull(withNull.getBestMatchesCount());
+        assertNull(withZero.getBestMatchesCount());
     }
 
     @Test
-    void testUpdateShooterLogPeriod_whenBestMatchesCountIsNull_thenUsesTheNumberOfMatches() {
+    void testUpdateShooterLogPeriod_whenBestMatchesCountIsNullOrZero_thenClearsTheStoredCount() {
         // Arrange
         ShooterLogPeriod shooterLogPeriod = shooterLogPeriod(1L, match(10L));
         shooterLogPeriod.setBestMatchesCount(6);
         when(shooterLogPeriodRepository.findByIdWithMatches(1L)).thenReturn(Optional.of(shooterLogPeriod));
-        when(ipscMatchRepository.findAllById(any())).thenReturn(List.of(match(10L), match(11L)));
         when(transactionService.saveShooterLogPeriod(shooterLogPeriod)).thenReturn(shooterLogPeriod);
 
         // Act
-        ShooterLogPeriodResponse response = ipscShooterLogPeriodService.updateShooterLogPeriod(1L,
-                new ShooterLogPeriodRequest(LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30), List.of(10L, 11L), null));
+        ShooterLogPeriodResponse withNull = ipscShooterLogPeriodService.updateShooterLogPeriod(1L,
+                new ShooterLogPeriodRequest(LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30), List.of(), null));
+        shooterLogPeriod.setBestMatchesCount(6);
+        ShooterLogPeriodResponse withZero = ipscShooterLogPeriodService.updateShooterLogPeriod(1L,
+                new ShooterLogPeriodRequest(LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30), List.of(), 0));
 
         // Assert
-        assertEquals(2, response.getBestMatchesCount());
+        assertNull(withNull.getBestMatchesCount());
+        assertNull(withZero.getBestMatchesCount());
     }
 
     @Test

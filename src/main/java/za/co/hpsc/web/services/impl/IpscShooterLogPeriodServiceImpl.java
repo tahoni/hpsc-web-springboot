@@ -303,23 +303,10 @@ public class IpscShooterLogPeriodServiceImpl implements IpscShooterLogPeriodServ
         shooterLogPeriod.setStartDate(request.getStartDate());
         shooterLogPeriod.setEndDate(request.getEndDate());
         shooterLogPeriod.setMatches(resolveMatches(request.getMatchIds()));
-        shooterLogPeriod.setBestMatchesCount(
-                resolveBestMatchesCount(request.getBestMatchesCount(), shooterLogPeriod.getMatches()));
-    }
-
-    /**
-     * Works out the number of best matches that count towards a competitor's overall: the one given, or the total
-     * number of matches the shooter log period covers if none, or zero, is given.
-     *
-     * @param bestMatchesCount the number given; may be null or zero.
-     * @param matches          the matches the shooter log period covers; may be null.
-     * @return {@code bestMatchesCount} if it is above zero, otherwise the number of matches.
-     */
-    private static int resolveBestMatchesCount(Integer bestMatchesCount, List<IpscMatch> matches) {
-        if ((bestMatchesCount != null) && (bestMatchesCount > 0)) {
-            return bestMatchesCount;
-        }
-        return (matches == null) ? 0 : matches.size();
+        // A count that is left out, or zero, is stored as null, so the default number of best matches applies
+        Integer bestMatchesCount = request.getBestMatchesCount();
+        shooterLogPeriod.setBestMatchesCount(((bestMatchesCount == null) || (bestMatchesCount == 0)) ? null
+                : bestMatchesCount);
     }
 
     /**
