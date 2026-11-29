@@ -10,7 +10,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import za.co.hpsc.web.constants.IpscConstants;
 import za.co.hpsc.web.domain.Club;
 import za.co.hpsc.web.domain.IpscMatch;
-import za.co.hpsc.web.domain.ShooterLog;
+import za.co.hpsc.web.domain.ShooterLogPeriod;
 import za.co.hpsc.web.enums.ClubIdentifier;
 import za.co.hpsc.web.enums.FirearmType;
 import za.co.hpsc.web.enums.MatchCategory;
@@ -26,10 +26,9 @@ import za.co.hpsc.web.repositories.ClubRepository;
 import za.co.hpsc.web.repositories.CompetitorRepository;
 import za.co.hpsc.web.repositories.IpscMatchRepository;
 import za.co.hpsc.web.repositories.MatchCompetitorRepository;
-import za.co.hpsc.web.repositories.ShooterLogOverallRepository;
-import za.co.hpsc.web.repositories.MatchResultRepository;
-import za.co.hpsc.web.repositories.ShooterResultRepository;
-import za.co.hpsc.web.repositories.ShooterLogRepository;
+import za.co.hpsc.web.repositories.CompetitorLogRepository;
+import za.co.hpsc.web.repositories.CompetitorResultRepository;
+import za.co.hpsc.web.repositories.ShooterLogPeriodRepository;
 import za.co.hpsc.web.services.impl.IpscEntityClubServiceImpl;
 import za.co.hpsc.web.services.impl.IpscMatchServiceImpl;
 import za.co.hpsc.web.services.impl.TransactionServiceImpl;
@@ -62,7 +61,7 @@ public class IpscMatchServiceTest {
     private MatchCompetitorRepository matchCompetitorRepository;
 
     @Mock
-    private ShooterLogRepository shooterLogRepository;
+    private ShooterLogPeriodRepository shooterLogPeriodRepository;
 
     @Mock
     private CompetitorRepository competitorRepository;
@@ -75,10 +74,9 @@ public class IpscMatchServiceTest {
     @BeforeEach
     void setUp() {
         TransactionService transactionService = new TransactionServiceImpl(competitorRepository,
-                ipscMatchRepository, matchCompetitorRepository, mock(ShooterResultRepository.class), mock(MatchResultRepository.class),
-                mock(ShooterLogOverallRepository.class), mock(ShooterLogRepository.class), transactionManager);
+                ipscMatchRepository, matchCompetitorRepository, mock(CompetitorResultRepository.class), mock(CompetitorLogRepository.class), mock(ShooterLogPeriodRepository.class), transactionManager);
         ipscMatchService = new IpscMatchServiceImpl(ipscMatchRepository,
-                matchCompetitorRepository, shooterLogRepository,
+                matchCompetitorRepository, shooterLogPeriodRepository,
                 new MatchMapper(new IpscEntityClubServiceImpl(clubRepository)), transactionService);
     }
 
@@ -432,11 +430,11 @@ public class IpscMatchServiceTest {
     }
 
     @Test
-    void testDeleteMatch_whenMatchIsLinkedToAShooterLog_thenThrowsValidationException() {
+    void testDeleteMatch_whenMatchIsLinkedToAShooterLogPeriod_thenThrowsValidationException() {
         // Arrange
         when(ipscMatchRepository.findByIdWithClub(1L)).thenReturn(Optional.of(newMatch(1L)));
         when(matchCompetitorRepository.existsByMatchId(1L)).thenReturn(false);
-        when(shooterLogRepository.existsByMatchesId(1L)).thenReturn(true);
+        when(shooterLogPeriodRepository.existsByMatchesId(1L)).thenReturn(true);
 
         // Act & Assert
         assertThrows(ValidationException.class, () -> ipscMatchService.deleteMatch(1L));
@@ -548,16 +546,16 @@ public class IpscMatchServiceTest {
         // Arrange
         IpscMatch match = matchOn(1L, LocalDate.of(2026, 10, 12));
         when(ipscMatchRepository.findByIdWithClub(1L)).thenReturn(Optional.of(match));
-        when(shooterLogRepository.findAllByMatchesId(1L)).thenReturn(List.of(
-                shooterLog(7L, LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30)),
-                shooterLog(8L, LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 31))));
+        when(shooterLogPeriodRepository.findAllByMatchesId(1L)).thenReturn(List.of(
+                shooterLogPeriod(7L, LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30)),
+                shooterLogPeriod(8L, LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 31))));
 
         // Act
         MatchResponse fetched = assertDoesNotThrow(() -> ipscMatchService.getMatch(1L));
 
         // Assert
         assertEquals(1, fetched.getMessages().size());
-        assertTrue(fetched.getMessages().get(0).contains("shooter log with ID 7"));
+        assertTrue(fetched.getMessages().get(0).contains("shooter log period with ID 7"));
     }
 
     @Test
@@ -565,9 +563,9 @@ public class IpscMatchServiceTest {
         // Arrange
         IpscMatch match = matchOn(1L, LocalDate.of(2026, 9, 30));
         when(ipscMatchRepository.findByIdWithClub(1L)).thenReturn(Optional.of(match));
-        when(shooterLogRepository.findAllByMatchesId(1L)).thenReturn(List.of(
-                shooterLog(7L, LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30)),
-                shooterLog(8L, null, null)));
+        when(shooterLogPeriodRepository.findAllByMatchesId(1L)).thenReturn(List.of(
+                shooterLogPeriod(7L, LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30)),
+                shooterLogPeriod(8L, null, null)));
 
         // Act
         MatchResponse fetched = ipscMatchService.getMatch(1L);
@@ -581,10 +579,10 @@ public class IpscMatchServiceTest {
         // Arrange
         IpscMatch outside = matchOn(1L, LocalDate.of(2026, 10, 12));
         IpscMatch inside = matchOn(2L, LocalDate.of(2026, 9, 12));
-        ShooterLog shooterLog = shooterLog(7L, LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30));
-        shooterLog.setMatches(List.of(outside, inside));
+        ShooterLogPeriod shooterLogPeriod = shooterLogPeriod(7L, LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30));
+        shooterLogPeriod.setMatches(List.of(outside, inside));
         when(ipscMatchRepository.findAllWithClub()).thenReturn(List.of(outside, inside, matchOn(3L, LocalDate.of(2026, 1, 1))));
-        when(shooterLogRepository.findAllWithMatches()).thenReturn(List.of(shooterLog));
+        when(shooterLogPeriodRepository.findAllWithMatches()).thenReturn(List.of(shooterLogPeriod));
 
         // Act
         List<MatchResponse> matches = ipscMatchService.getAllMatches();
@@ -601,10 +599,10 @@ public class IpscMatchServiceTest {
         // Arrange
         IpscMatch listed = matchOn(1L, LocalDate.of(2026, 9, 12));
         IpscMatch unlisted = matchOn(99L, LocalDate.of(2026, 10, 12));
-        ShooterLog shooterLog = shooterLog(7L, LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30));
-        shooterLog.setMatches(List.of(listed, unlisted));
+        ShooterLogPeriod shooterLogPeriod = shooterLogPeriod(7L, LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30));
+        shooterLogPeriod.setMatches(List.of(listed, unlisted));
         when(ipscMatchRepository.findAllWithClub()).thenReturn(List.of(listed));
-        when(shooterLogRepository.findAllWithMatches()).thenReturn(List.of(shooterLog));
+        when(shooterLogPeriodRepository.findAllWithMatches()).thenReturn(List.of(shooterLogPeriod));
 
         // Act
         List<MatchResponse> matches = ipscMatchService.getAllMatches();
@@ -901,14 +899,14 @@ public class IpscMatchServiceTest {
         assertSame(otherClub, existing.getClub());
     }
 
-    // Rescheduling a match covered by a shooter log
+    // Rescheduling a match covered by a shooter log period
     @Test
     void testPatchMatch_whenNewDateIsOutsideACoveringLogsDates_thenThrowsValidationException() {
         // Arrange
         IpscMatch existing = newMatch(1L);
         when(ipscMatchRepository.findByIdWithClub(1L)).thenReturn(Optional.of(existing));
-        when(shooterLogRepository.findAllByMatchesId(1L))
-                .thenReturn(List.of(shooterLog(7L, LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30))));
+        when(shooterLogPeriodRepository.findAllByMatchesId(1L))
+                .thenReturn(List.of(shooterLogPeriod(7L, LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30))));
         MatchPatchRequest patch = new MatchPatchRequest();
         patch.setMatchDate(LocalDate.of(2026, 10, 5));
 
@@ -922,9 +920,9 @@ public class IpscMatchServiceTest {
         // Arrange
         IpscMatch existing = newMatch(1L);
         when(ipscMatchRepository.findByIdWithClub(1L)).thenReturn(Optional.of(existing));
-        when(shooterLogRepository.findAllByMatchesId(1L)).thenReturn(List.of(
-                shooterLog(7L, LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30)),
-                shooterLog(8L, LocalDate.of(2026, 9, 15), LocalDate.of(2026, 9, 20))));
+        when(shooterLogPeriodRepository.findAllByMatchesId(1L)).thenReturn(List.of(
+                shooterLogPeriod(7L, LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30)),
+                shooterLogPeriod(8L, LocalDate.of(2026, 9, 15), LocalDate.of(2026, 9, 20))));
         stubMatchSaveReturnsSameEntity();
         MatchPatchRequest patch = new MatchPatchRequest();
         patch.setMatchDate(LocalDate.of(2026, 9, 15));
@@ -941,9 +939,9 @@ public class IpscMatchServiceTest {
         // Arrange
         IpscMatch existing = newMatch(1L);
         when(ipscMatchRepository.findByIdWithClub(1L)).thenReturn(Optional.of(existing));
-        when(shooterLogRepository.findAllByMatchesId(1L)).thenReturn(List.of(
-                shooterLog(7L, LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30)),
-                shooterLog(8L, LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 14))));
+        when(shooterLogPeriodRepository.findAllByMatchesId(1L)).thenReturn(List.of(
+                shooterLogPeriod(7L, LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30)),
+                shooterLogPeriod(8L, LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 14))));
         MatchPatchRequest patch = new MatchPatchRequest();
         patch.setMatchDate(LocalDate.of(2026, 9, 15));
 
@@ -958,7 +956,7 @@ public class IpscMatchServiceTest {
         // Arrange
         IpscMatch existing = newMatch(1L);
         when(ipscMatchRepository.findByIdWithClub(1L)).thenReturn(Optional.of(existing));
-        when(shooterLogRepository.findAllByMatchesId(1L)).thenReturn(List.of(shooterLog(7L, null, null)));
+        when(shooterLogPeriodRepository.findAllByMatchesId(1L)).thenReturn(List.of(shooterLogPeriod(7L, null, null)));
         stubMatchSaveReturnsSameEntity();
         MatchPatchRequest patch = new MatchPatchRequest();
         patch.setMatchDate(LocalDate.of(2027, 1, 5));
@@ -972,8 +970,8 @@ public class IpscMatchServiceTest {
         // Arrange
         IpscMatch existing = newMatch(1L);
         when(ipscMatchRepository.findByIdWithClub(1L)).thenReturn(Optional.of(existing));
-        when(shooterLogRepository.findAllByMatchesId(1L))
-                .thenReturn(List.of(shooterLog(7L, LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 31))));
+        when(shooterLogPeriodRepository.findAllByMatchesId(1L))
+                .thenReturn(List.of(shooterLogPeriod(7L, LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 31))));
         stubMatchSaveReturnsSameEntity();
         MatchPatchRequest patch = new MatchPatchRequest();
         patch.setMatchDate(LocalDate.of(2026, 9, 12));
@@ -984,7 +982,7 @@ public class IpscMatchServiceTest {
 
         // Assert
         assertEquals(1, response.getMessages().size());
-        assertTrue(response.getMessages().get(0).contains("shooter log with ID 7"));
+        assertTrue(response.getMessages().get(0).contains("shooter log period with ID 7"));
     }
 
     @Test
@@ -993,8 +991,8 @@ public class IpscMatchServiceTest {
         IpscMatch existing = newMatch(1L);
         when(ipscMatchRepository.findByIdWithClub(1L)).thenReturn(Optional.of(existing));
         stubExistingClub("Test Club", ClubIdentifier.SOSC);
-        when(shooterLogRepository.findAllByMatchesId(1L))
-                .thenReturn(List.of(shooterLog(7L, LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30))));
+        when(shooterLogPeriodRepository.findAllByMatchesId(1L))
+                .thenReturn(List.of(shooterLogPeriod(7L, LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30))));
         MatchRequest replacement = validRequest("Test Club");
         replacement.setMatchDate(LocalDate.of(2026, 8, 31));
 
@@ -1009,8 +1007,8 @@ public class IpscMatchServiceTest {
         IpscMatch existing = newMatch(1L);
         when(ipscMatchRepository.findByIdWithClub(1L)).thenReturn(Optional.of(existing));
         stubExistingClub("Test Club", ClubIdentifier.SOSC);
-        when(shooterLogRepository.findAllByMatchesId(1L))
-                .thenReturn(List.of(shooterLog(7L, LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30))));
+        when(shooterLogPeriodRepository.findAllByMatchesId(1L))
+                .thenReturn(List.of(shooterLogPeriod(7L, LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30))));
         stubMatchSaveReturnsSameEntity();
         MatchRequest replacement = validRequest("Test Club");
         replacement.setMatchDate(LocalDate.of(2026, 9, 30));
@@ -1027,8 +1025,8 @@ public class IpscMatchServiceTest {
         // Arrange
         IpscMatch existing = newMatch(1L);
         when(ipscMatchRepository.findByIdWithClub(1L)).thenReturn(Optional.of(existing));
-        when(shooterLogRepository.findAllByMatchesId(1L))
-                .thenReturn(List.of(shooterLog(7L, LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 31))));
+        when(shooterLogPeriodRepository.findAllByMatchesId(1L))
+                .thenReturn(List.of(shooterLogPeriod(7L, LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 31))));
         stubExistingClub("Test Club", ClubIdentifier.SOSC);
         stubMatchSaveReturnsSameEntity();
 
@@ -1037,7 +1035,7 @@ public class IpscMatchServiceTest {
 
         // Assert
         assertEquals(1, response.getMessages().size());
-        assertTrue(response.getMessages().get(0).contains("shooter log with ID 7"));
+        assertTrue(response.getMessages().get(0).contains("shooter log period with ID 7"));
     }
 
     // Helpers
@@ -1091,12 +1089,12 @@ public class IpscMatchServiceTest {
         });
     }
 
-    private ShooterLog shooterLog(Long id, LocalDate startDate, LocalDate endDate) {
-        ShooterLog shooterLog = new ShooterLog();
-        shooterLog.setId(id);
-        shooterLog.setStartDate(startDate);
-        shooterLog.setEndDate(endDate);
-        return shooterLog;
+    private ShooterLogPeriod shooterLogPeriod(Long id, LocalDate startDate, LocalDate endDate) {
+        ShooterLogPeriod shooterLogPeriod = new ShooterLogPeriod();
+        shooterLogPeriod.setId(id);
+        shooterLogPeriod.setStartDate(startDate);
+        shooterLogPeriod.setEndDate(endDate);
+        return shooterLogPeriod;
     }
 
     private IpscMatch newMatch(Long id) {

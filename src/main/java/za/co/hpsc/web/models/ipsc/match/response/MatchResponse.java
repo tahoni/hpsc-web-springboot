@@ -55,7 +55,7 @@ public class MatchResponse {
     /** A URL with more information about this match (e.g. a results page or event listing); may be null. */
     private String url;
     /**
-     * Problems found with the match when it was read, such as a date outside the dates of a shooter log that covers
+     * Problems found with the match when it was read, such as a date outside the dates of a shooter log period that covers
      * it. Only filled in by the read endpoints, and left out of the JSON when empty.
      */
     @JsonInclude(JsonInclude.Include.NON_EMPTY)

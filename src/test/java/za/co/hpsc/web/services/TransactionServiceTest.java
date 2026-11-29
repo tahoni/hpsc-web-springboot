@@ -12,16 +12,15 @@ import org.springframework.transaction.TransactionStatus;
 import za.co.hpsc.web.domain.Competitor;
 import za.co.hpsc.web.domain.IpscMatch;
 import za.co.hpsc.web.domain.MatchCompetitor;
-import za.co.hpsc.web.domain.ShooterLog;
-import za.co.hpsc.web.domain.ShooterLogOverall;
-import za.co.hpsc.web.domain.ShooterResult;
+import za.co.hpsc.web.domain.ShooterLogPeriod;
+import za.co.hpsc.web.domain.CompetitorLog;
+import za.co.hpsc.web.domain.CompetitorResult;
 import za.co.hpsc.web.repositories.CompetitorRepository;
 import za.co.hpsc.web.repositories.IpscMatchRepository;
 import za.co.hpsc.web.repositories.MatchCompetitorRepository;
-import za.co.hpsc.web.repositories.ShooterLogOverallRepository;
-import za.co.hpsc.web.repositories.ShooterLogRepository;
-import za.co.hpsc.web.repositories.MatchResultRepository;
-import za.co.hpsc.web.repositories.ShooterResultRepository;
+import za.co.hpsc.web.repositories.CompetitorLogRepository;
+import za.co.hpsc.web.repositories.ShooterLogPeriodRepository;
+import za.co.hpsc.web.repositories.CompetitorResultRepository;
 import za.co.hpsc.web.services.impl.TransactionServiceImpl;
 
 import java.util.List;
@@ -49,16 +48,13 @@ public class TransactionServiceTest {
     private MatchCompetitorRepository matchCompetitorRepository;
 
     @Mock
-    private ShooterResultRepository shooterResultRepository;
+    private CompetitorResultRepository competitorResultRepository;
 
     @Mock
-    private MatchResultRepository matchResultRepository;
+    private CompetitorLogRepository competitorLogRepository;
 
     @Mock
-    private ShooterLogOverallRepository shooterLogOverallRepository;
-
-    @Mock
-    private ShooterLogRepository shooterLogRepository;
+    private ShooterLogPeriodRepository shooterLogPeriodRepository;
 
     @Mock
     private PlatformTransactionManager transactionManager;
@@ -71,8 +67,8 @@ public class TransactionServiceTest {
     @BeforeEach
     void setUp() {
         transactionService = new TransactionServiceImpl(competitorRepository, ipscMatchRepository,
-                matchCompetitorRepository, shooterResultRepository, matchResultRepository, shooterLogOverallRepository,
-                shooterLogRepository, transactionManager);
+                matchCompetitorRepository, competitorResultRepository, competitorLogRepository,
+                shooterLogPeriodRepository, transactionManager);
     }
 
     // saveCompetitor()
@@ -209,132 +205,132 @@ public class TransactionServiceTest {
         verify(transactionManager, never()).commit(any());
     }
 
-    // saveShooterLog()
+    // saveShooterLogPeriod()
     @Test
-    void testSaveShooterLog_whenCalled_thenSavesLoadsMatchesAndCommits() {
+    void testSaveShooterLogPeriod_whenCalled_thenSavesLoadsMatchesAndCommits() {
         // Arrange
         stubTransaction();
-        ShooterLog shooterLog = new ShooterLog();
-        shooterLog.setMatches(new java.util.ArrayList<>());
-        when(shooterLogRepository.save(shooterLog)).thenReturn(shooterLog);
+        ShooterLogPeriod shooterLogPeriod = new ShooterLogPeriod();
+        shooterLogPeriod.setMatches(new java.util.ArrayList<>());
+        when(shooterLogPeriodRepository.save(shooterLogPeriod)).thenReturn(shooterLogPeriod);
 
         // Act
-        ShooterLog result = transactionService.saveShooterLog(shooterLog);
+        ShooterLogPeriod result = transactionService.saveShooterLogPeriod(shooterLogPeriod);
 
         // Assert
-        assertSame(shooterLog, result);
+        assertSame(shooterLogPeriod, result);
         assertTrue(Hibernate.isInitialized(result.getMatches()));
         verify(transactionManager).commit(transactionStatus);
     }
 
     @Test
-    void testSaveShooterLog_whenSaveFails_thenRollsBackAndPropagates() {
+    void testSaveShooterLogPeriod_whenSaveFails_thenRollsBackAndPropagates() {
         // Arrange
         stubTransaction();
-        when(shooterLogRepository.save(any(ShooterLog.class))).thenThrow(new DataIntegrityViolationException("bad"));
+        when(shooterLogPeriodRepository.save(any(ShooterLogPeriod.class))).thenThrow(new DataIntegrityViolationException("bad"));
 
         // Act & Assert
         assertThrows(DataIntegrityViolationException.class,
-                () -> transactionService.saveShooterLog(new ShooterLog()));
+                () -> transactionService.saveShooterLogPeriod(new ShooterLogPeriod()));
         verify(transactionManager).rollback(transactionStatus);
         verify(transactionManager, never()).commit(any());
     }
 
-    // replaceShooterResults()
+    // replaceCompetitorResults()
     @Test
-    void testReplaceShooterResults_whenCalled_thenDeletesSavesAndFlushesInOneTransaction() {
+    void testReplaceCompetitorResults_whenCalled_thenDeletesSavesAndFlushesInOneTransaction() {
         // Arrange
         stubTransaction();
-        ShooterResult toSave = new ShooterResult();
-        ShooterResult toDelete = new ShooterResult();
-        when(shooterResultRepository.save(any(ShooterResult.class)))
+        CompetitorResult toSave = new CompetitorResult();
+        CompetitorResult toDelete = new CompetitorResult();
+        when(competitorResultRepository.save(any(CompetitorResult.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         // Act
-        List<ShooterResult> result = transactionService.replaceShooterResults(List.of(toSave), List.of(toDelete));
+        List<CompetitorResult> result = transactionService.replaceCompetitorResults(List.of(toSave), List.of(toDelete));
 
         // Assert
         assertEquals(List.of(toSave), result);
-        verify(shooterResultRepository).deleteAll(List.of(toDelete));
-        verify(shooterResultRepository).flush();
+        verify(competitorResultRepository).deleteAll(List.of(toDelete));
+        verify(competitorResultRepository).flush();
         verify(transactionManager, times(1)).getTransaction(any());
         verify(transactionManager).commit(transactionStatus);
     }
 
     @Test
-    void testReplaceShooterResults_whenFlushFails_thenRollsBackAndPropagates() {
+    void testReplaceCompetitorResults_whenFlushFails_thenRollsBackAndPropagates() {
         // Arrange
         stubTransaction();
-        doThrow(new DataIntegrityViolationException("duplicate")).when(shooterResultRepository).flush();
+        doThrow(new DataIntegrityViolationException("duplicate")).when(competitorResultRepository).flush();
 
         // Act & Assert
         assertThrows(DataIntegrityViolationException.class,
-                () -> transactionService.replaceShooterResults(List.of(), List.of(new ShooterResult())));
+                () -> transactionService.replaceCompetitorResults(List.of(), List.of(new CompetitorResult())));
         verify(transactionManager).rollback(transactionStatus);
         verify(transactionManager, never()).commit(any());
     }
 
-    // deleteShooterLog()
+    // deleteShooterLogPeriod()
     @Test
-    void testDeleteShooterLog_whenCalled_thenDeletesFlushesAndCommits() {
+    void testDeleteShooterLogPeriod_whenCalled_thenDeletesFlushesAndCommits() {
         // Arrange
         stubTransaction();
-        ShooterLog shooterLog = new ShooterLog();
+        ShooterLogPeriod shooterLogPeriod = new ShooterLogPeriod();
 
         // Act
-        transactionService.deleteShooterLog(shooterLog);
+        transactionService.deleteShooterLogPeriod(shooterLogPeriod);
 
         // Assert
-        verify(shooterLogRepository).delete(shooterLog);
-        verify(shooterLogRepository).flush();
+        verify(shooterLogPeriodRepository).delete(shooterLogPeriod);
+        verify(shooterLogPeriodRepository).flush();
         verify(transactionManager).commit(transactionStatus);
     }
 
     @Test
-    void testDeleteShooterLog_whenFlushFails_thenRollsBackAndRethrows() {
+    void testDeleteShooterLogPeriod_whenFlushFails_thenRollsBackAndRethrows() {
         // Arrange
         stubTransaction();
-        doThrow(new DataIntegrityViolationException("FK violation")).when(shooterLogRepository).flush();
+        doThrow(new DataIntegrityViolationException("FK violation")).when(shooterLogPeriodRepository).flush();
 
         // Act & Assert
         assertThrows(DataIntegrityViolationException.class,
-                () -> transactionService.deleteShooterLog(new ShooterLog()));
+                () -> transactionService.deleteShooterLogPeriod(new ShooterLogPeriod()));
         verify(transactionManager).rollback(transactionStatus);
     }
 
-    // replaceShooterLogOverallResults()
+    // replaceCompetitorLogResults()
     @Test
-    void testReplaceShooterLogOverallResults_whenCalled_thenDeletesSavesFlushesAndCommitsInOneTransaction() {
+    void testReplaceCompetitorLogResults_whenCalled_thenDeletesSavesFlushesAndCommitsInOneTransaction() {
         // Arrange
         stubTransaction();
-        ShooterLogOverall saved = new ShooterLogOverall();
-        ShooterLogOverall stale = new ShooterLogOverall();
-        when(shooterLogOverallRepository.save(any(ShooterLogOverall.class)))
+        CompetitorLog saved = new CompetitorLog();
+        CompetitorLog stale = new CompetitorLog();
+        when(competitorLogRepository.save(any(CompetitorLog.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         // Act
-        List<ShooterLogOverall> result =
-                transactionService.replaceShooterLogOverallResults(List.of(saved), List.of(stale));
+        List<CompetitorLog> result =
+                transactionService.replaceCompetitorLogResults(List.of(saved), List.of(stale));
 
         // Assert
         assertEquals(List.of(saved), result);
-        verify(shooterLogOverallRepository).deleteAll(List.of(stale));
-        verify(shooterLogOverallRepository).flush();
+        verify(competitorLogRepository).deleteAll(List.of(stale));
+        verify(competitorLogRepository).flush();
         verify(transactionManager, times(1)).getTransaction(any());
         verify(transactionManager).commit(transactionStatus);
     }
 
     @Test
-    void testReplaceShooterLogOverallResults_whenFlushFails_thenRollsBackAndPropagates() {
+    void testReplaceCompetitorLogResults_whenFlushFails_thenRollsBackAndPropagates() {
         // Arrange
         stubTransaction();
-        when(shooterLogOverallRepository.save(any(ShooterLogOverall.class)))
+        when(competitorLogRepository.save(any(CompetitorLog.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
-        doThrow(new DataIntegrityViolationException("duplicate")).when(shooterLogOverallRepository).flush();
+        doThrow(new DataIntegrityViolationException("duplicate")).when(competitorLogRepository).flush();
 
         // Act & Assert
         assertThrows(DataIntegrityViolationException.class,
-                () -> transactionService.replaceShooterLogOverallResults(List.of(new ShooterLogOverall()), List.of()));
+                () -> transactionService.replaceCompetitorLogResults(List.of(new CompetitorLog()), List.of()));
         verify(transactionManager).rollback(transactionStatus);
         verify(transactionManager, never()).commit(any());
     }

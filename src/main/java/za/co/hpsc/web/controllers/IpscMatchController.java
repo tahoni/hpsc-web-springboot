@@ -132,14 +132,14 @@ public class IpscMatchController {
      */
     @PutMapping(value = "/{matchId}", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Replace match", description = "Fully replace an existing IPSC match's fields. A match "
-            + "left on its day outside the dates of a shooter log that covers it is saved, with a message for each "
+            + "left on its day outside the dates of a shooter log period that covers it is saved, with a message for each "
             + "such log in the response's messages.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Match replaced.",
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = MatchResponse.class))),
             @ApiResponse(responseCode = "400", description = "A required field is missing, the firearm "
-                    + "type/category is unrecognised, or the new date is outside the dates of a shooter log that "
+                    + "type/category is unrecognised, or the new date is outside the dates of a shooter log period that "
                     + "covers the match.",
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = ControllerResponse.class))),
@@ -170,14 +170,14 @@ public class IpscMatchController {
      */
     @PatchMapping(value = "/{matchId}", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Update match", description = "Partially update an existing IPSC match; only non-null "
-            + "fields are applied. A match left on its day outside the dates of a shooter log that covers it is "
+            + "fields are applied. A match left on its day outside the dates of a shooter log period that covers it is "
             + "saved, with a message for each such log in the response's messages.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Match updated.",
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = MatchResponse.class))),
             @ApiResponse(responseCode = "400", description = "The named club is blank, the firearm "
-                    + "type/category is unrecognised, or the new date is outside the dates of a shooter log that "
+                    + "type/category is unrecognised, or the new date is outside the dates of a shooter log period that "
                     + "covers the match.",
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = ControllerResponse.class))),
@@ -204,7 +204,7 @@ public class IpscMatchController {
      */
     @GetMapping(value = "/{matchId}", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Get match", description = "Retrieve an IPSC match by ID. A match outside the dates of "
-            + "a shooter log that covers it is still returned, with a message for each such log in its messages.")
+            + "a shooter log period that covers it is still returned, with a message for each such log in its messages.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Match found.",
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
@@ -227,7 +227,7 @@ public class IpscMatchController {
      */
     @GetMapping(value = "", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Get all matches", description = "Retrieve every IPSC match. A match outside the dates "
-            + "of a shooter log that covers it is still returned, with a message for each such log in its "
+            + "of a shooter log period that covers it is still returned, with a message for each such log in its "
             + "messages.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Matches retrieved.",
@@ -243,17 +243,17 @@ public class IpscMatchController {
      *
      * @param matchId the identifier of the match to delete.
      * @return an empty {@code 204 No Content} response.
-     * @throws ValidationException if the match still has competitor results or shooter-log
+     * @throws ValidationException if the match still has competitor results or shooter-log-period
      *                             entries.
      * @throws NonFatalException   if no match with {@code matchId} exists.
      */
     @DeleteMapping(value = "/{matchId}")
     @Operation(summary = "Delete match", description = "Delete an IPSC match by ID. A match "
-            + "with recorded competitor results or shooter-log entries can't be deleted.")
+            + "with recorded competitor results or shooter-log-period entries can't be deleted.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "204", description = "Match deleted."),
             @ApiResponse(responseCode = "400", description = "The match has recorded competitor results or "
-                    + "shooter-log entries.",
+                    + "shooter-log-period entries.",
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = ControllerResponse.class))),
             @ApiResponse(responseCode = "404", description = "No match with this ID could be found.",

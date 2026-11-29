@@ -13,7 +13,7 @@ import za.co.hpsc.web.domain.Club;
 import za.co.hpsc.web.domain.Competitor;
 import za.co.hpsc.web.domain.IpscMatch;
 import za.co.hpsc.web.domain.MatchCompetitor;
-import za.co.hpsc.web.domain.ShooterLog;
+import za.co.hpsc.web.domain.ShooterLogPeriod;
 import za.co.hpsc.web.enums.ClubIdentifier;
 import za.co.hpsc.web.enums.CompetitorCategory;
 import za.co.hpsc.web.enums.Division;
@@ -32,7 +32,7 @@ import za.co.hpsc.web.repositories.ClubRepository;
 import za.co.hpsc.web.repositories.CompetitorRepository;
 import za.co.hpsc.web.repositories.IpscMatchRepository;
 import za.co.hpsc.web.repositories.MatchCompetitorRepository;
-import za.co.hpsc.web.repositories.ShooterLogRepository;
+import za.co.hpsc.web.repositories.ShooterLogPeriodRepository;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -70,7 +70,7 @@ class IpscMatchServiceIntegrationTest {
     private MatchCompetitorRepository matchCompetitorRepository;
 
     @Autowired
-    private ShooterLogRepository shooterLogRepository;
+    private ShooterLogPeriodRepository shooterLogPeriodRepository;
 
     // createMatch()
     @Test
@@ -536,13 +536,13 @@ class IpscMatchServiceIntegrationTest {
         }
     }
 
-    // Rescheduling a match covered by a shooter log
+    // Rescheduling a match covered by a shooter log period
     @Test
-    void testPatchMatch_whenRescheduledOutsideACoveringShooterLog_thenThrowsValidationException() {
+    void testPatchMatch_whenRescheduledOutsideACoveringShooterLogPeriod_thenThrowsValidationException() {
         // Arrange
         createClub("Test Club", IpscConstants.HOME_CLUB_IDENTIFIER);
         MatchResponse created = ipscMatchService.createMatch(validRequest("Test Club"));
-        ShooterLog shooterLog = createShooterLog(created.getMatchId(), LocalDate.of(2026, 9, 1),
+        ShooterLogPeriod shooterLogPeriod = createShooterLogPeriod(created.getMatchId(), LocalDate.of(2026, 9, 1),
                 LocalDate.of(2026, 9, 30));
         MatchPatchRequest patch = new MatchPatchRequest();
         patch.setMatchDate(LocalDate.of(2026, 10, 5));
@@ -550,15 +550,15 @@ class IpscMatchServiceIntegrationTest {
         // Act & Assert
         ValidationException exception = assertThrows(ValidationException.class,
                 () -> ipscMatchService.patchMatch(created.getMatchId(), patch));
-        assertTrue(exception.getMessage().contains(String.valueOf(shooterLog.getId())));
+        assertTrue(exception.getMessage().contains(String.valueOf(shooterLogPeriod.getId())));
     }
 
     @Test
-    void testUpdateMatch_whenRescheduledOutsideACoveringShooterLog_thenThrowsValidationException() {
+    void testUpdateMatch_whenRescheduledOutsideACoveringShooterLogPeriod_thenThrowsValidationException() {
         // Arrange
         createClub("Test Club", IpscConstants.HOME_CLUB_IDENTIFIER);
         MatchResponse created = ipscMatchService.createMatch(validRequest("Test Club"));
-        createShooterLog(created.getMatchId(), LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30));
+        createShooterLogPeriod(created.getMatchId(), LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30));
         MatchRequest replacement = validRequest("Test Club");
         replacement.setMatchDate(LocalDate.of(2026, 8, 31));
 
@@ -567,11 +567,11 @@ class IpscMatchServiceIntegrationTest {
     }
 
     @Test
-    void testPatchMatch_whenRescheduledWithinACoveringShooterLog_thenChangesTheDate() {
+    void testPatchMatch_whenRescheduledWithinACoveringShooterLogPeriod_thenChangesTheDate() {
         // Arrange
         createClub("Test Club", IpscConstants.HOME_CLUB_IDENTIFIER);
         MatchResponse created = ipscMatchService.createMatch(validRequest("Test Club"));
-        createShooterLog(created.getMatchId(), LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30));
+        createShooterLogPeriod(created.getMatchId(), LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30));
         MatchPatchRequest patch = new MatchPatchRequest();
         patch.setMatchDate(LocalDate.of(2026, 9, 30));
 
@@ -587,7 +587,7 @@ class IpscMatchServiceIntegrationTest {
         // Arrange
         createClub("Test Club", IpscConstants.HOME_CLUB_IDENTIFIER);
         MatchResponse created = ipscMatchService.createMatch(validRequest("Test Club"));
-        createShooterLog(created.getMatchId(), LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30));
+        createShooterLogPeriod(created.getMatchId(), LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30));
         IpscMatch stored = ipscMatchRepository.findById(created.getMatchId()).orElseThrow();
         stored.setScheduledDate(LocalDate.of(2026, 10, 5).atStartOfDay());
         ipscMatchRepository.saveAndFlush(stored);
@@ -602,12 +602,12 @@ class IpscMatchServiceIntegrationTest {
     }
 
     // Helpers
-    private ShooterLog createShooterLog(Long matchId, LocalDate startDate, LocalDate endDate) {
-        ShooterLog shooterLog = new ShooterLog();
-        shooterLog.setStartDate(startDate);
-        shooterLog.setEndDate(endDate);
-        shooterLog.setMatches(new ArrayList<>(List.of(ipscMatchRepository.findById(matchId).orElseThrow())));
-        return shooterLogRepository.saveAndFlush(shooterLog);
+    private ShooterLogPeriod createShooterLogPeriod(Long matchId, LocalDate startDate, LocalDate endDate) {
+        ShooterLogPeriod shooterLogPeriod = new ShooterLogPeriod();
+        shooterLogPeriod.setStartDate(startDate);
+        shooterLogPeriod.setEndDate(endDate);
+        shooterLogPeriod.setMatches(new ArrayList<>(List.of(ipscMatchRepository.findById(matchId).orElseThrow())));
+        return shooterLogPeriodRepository.saveAndFlush(shooterLogPeriod);
     }
 
     private void createClub(String name, ClubIdentifier identifier) {

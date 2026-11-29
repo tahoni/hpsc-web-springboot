@@ -6,7 +6,7 @@ import za.co.hpsc.web.exceptions.RecalculationInProgressException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Whether {@link StartupRecalculationRunner} is recalculating, so a request to calculate shooter results or shooter log
+ * Whether {@link StartupRecalculationRunner} is recalculating, so a request to calculate competitor results or shooter log period
  * overall results can be refused while it is, instead of both writing the same results at once. The thread doing the
  * recalculation is the one thread that may calculate while it runs.
  *
@@ -38,15 +38,6 @@ public class StartupRecalculationStatus {
     public void end() {
         owner = null;
         running.set(false);
-    }
-
-    /**
-     * Whether the recalculation is running.
-     *
-     * @return {@code true} while it is.
-     */
-    public boolean isRunning() {
-        return running.get();
     }
 
     /**

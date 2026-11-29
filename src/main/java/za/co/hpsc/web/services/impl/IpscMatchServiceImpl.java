@@ -13,13 +13,13 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import za.co.hpsc.web.constants.IpscConstants;
 import za.co.hpsc.web.domain.IpscMatch;
-import za.co.hpsc.web.domain.ShooterLog;
+import za.co.hpsc.web.domain.ShooterLogPeriod;
 import za.co.hpsc.web.enums.FirearmType;
 import za.co.hpsc.web.enums.MatchCategory;
 import za.co.hpsc.web.exceptions.FatalException;
 import za.co.hpsc.web.exceptions.NonFatalException;
 import za.co.hpsc.web.exceptions.ValidationException;
-import za.co.hpsc.web.helpers.ShooterLogHelpers;
+import za.co.hpsc.web.helpers.ShooterLogPeriodHelpers;
 import za.co.hpsc.web.mappers.MatchMapper;
 import za.co.hpsc.web.models.ipsc.match.request.MatchPatchRequest;
 import za.co.hpsc.web.models.ipsc.match.request.MatchRequest;
@@ -30,7 +30,7 @@ import za.co.hpsc.web.models.ipsc.match.response.MatchBulkResponse;
 import za.co.hpsc.web.models.ipsc.match.response.MatchBulkResponseHolder;
 import za.co.hpsc.web.repositories.IpscMatchRepository;
 import za.co.hpsc.web.repositories.MatchCompetitorRepository;
-import za.co.hpsc.web.repositories.ShooterLogRepository;
+import za.co.hpsc.web.repositories.ShooterLogPeriodRepository;
 import za.co.hpsc.web.services.IpscMatchService;
 import za.co.hpsc.web.services.TransactionService;
 
@@ -48,18 +48,18 @@ import static za.co.hpsc.web.utils.StringUtil.hasText;
 public class IpscMatchServiceImpl implements IpscMatchService {
     private final IpscMatchRepository ipscMatchRepository;
     private final MatchCompetitorRepository matchCompetitorRepository;
-    private final ShooterLogRepository shooterLogRepository;
+    private final ShooterLogPeriodRepository shooterLogPeriodRepository;
     private final MatchMapper matchMapper;
     private final TransactionService transactionService;
 
     public IpscMatchServiceImpl(IpscMatchRepository ipscMatchRepository,
                                  MatchCompetitorRepository matchCompetitorRepository,
-                                 ShooterLogRepository shooterLogRepository,
+                                 ShooterLogPeriodRepository shooterLogPeriodRepository,
                                  MatchMapper matchMapper,
                                  TransactionService transactionService) {
         this.ipscMatchRepository = ipscMatchRepository;
         this.matchCompetitorRepository = matchCompetitorRepository;
-        this.shooterLogRepository = shooterLogRepository;
+        this.shooterLogPeriodRepository = shooterLogPeriodRepository;
         this.matchMapper = matchMapper;
         this.transactionService = transactionService;
     }
@@ -120,7 +120,7 @@ public class IpscMatchServiceImpl implements IpscMatchService {
 
         LocalDate previousDate = match.getScheduledDate().toLocalDate();
         matchMapper.applyFields(match, request);
-        validateWithinShooterLogDates(match, previousDate);
+        validateWithinShooterLogPeriodDates(match, previousDate);
         return toResponseWithWarnings(transactionService.saveMatch(match), previousDate);
     }
 
@@ -130,7 +130,7 @@ public class IpscMatchServiceImpl implements IpscMatchService {
 
         LocalDate previousDate = match.getScheduledDate().toLocalDate();
         matchMapper.applyPatchFields(match, request);
-        validateWithinShooterLogDates(match, previousDate);
+        validateWithinShooterLogPeriodDates(match, previousDate);
 
         return toResponseWithWarnings(transactionService.saveMatch(match), previousDate);
     }
@@ -139,8 +139,8 @@ public class IpscMatchServiceImpl implements IpscMatchService {
     public MatchResponse getMatch(Long matchId) {
         IpscMatch match = findMatchOrThrow(matchId);
         MatchResponse response = toResponse(match);
-        for (ShooterLog shooterLog : shooterLogRepository.findAllByMatchesId(matchId)) {
-            addWarningIfOutsideDates(response, match, shooterLog);
+        for (ShooterLogPeriod shooterLogPeriod : shooterLogPeriodRepository.findAllByMatchesId(matchId)) {
+            addWarningIfOutsideDates(response, match, shooterLogPeriod);
         }
         return response;
     }
@@ -154,11 +154,11 @@ public class IpscMatchServiceImpl implements IpscMatchService {
         }
 
         // One query for every log's matches, rather than one per match.
-        for (ShooterLog shooterLog : shooterLogRepository.findAllWithMatches()) {
-            for (IpscMatch logMatch : shooterLog.getMatches()) {
+        for (ShooterLogPeriod shooterLogPeriod : shooterLogPeriodRepository.findAllWithMatches()) {
+            for (IpscMatch logMatch : shooterLogPeriod.getMatches()) {
                 MatchResponse response = responsesById.get(logMatch.getId());
                 if (response != null) {
-                    addWarningIfOutsideDates(response, logMatch, shooterLog);
+                    addWarningIfOutsideDates(response, logMatch, shooterLogPeriod);
                 }
             }
         }
@@ -173,9 +173,9 @@ public class IpscMatchServiceImpl implements IpscMatchService {
             throw new ValidationException("Match with ID " + matchId
                     + " cannot be deleted: it has recorded competitor results.");
         }
-        if (shooterLogRepository.existsByMatchesId(matchId)) {
+        if (shooterLogPeriodRepository.existsByMatchesId(matchId)) {
             throw new ValidationException("Match with ID " + matchId
-                    + " cannot be deleted: it is referenced by shooter logs.");
+                    + " cannot be deleted: it is referenced by shooter log periods.");
         }
 
         // TransactionService flushes the delete before committing, so a reference
@@ -255,7 +255,7 @@ public class IpscMatchServiceImpl implements IpscMatchService {
     }
 
     /**
-     * Maps a saved match to its response, reporting any shooter log it is out of step with. A match that moved to
+     * Maps a saved match to its response, reporting any shooter log period it is out of step with. A match that moved to
      * another day has just been checked against the logs, so only one left on the same day is looked up: an edit that
      * leaves the date alone is not blocked by a log already out of step, but reports it.
      *
@@ -266,44 +266,44 @@ public class IpscMatchServiceImpl implements IpscMatchService {
     protected MatchResponse toResponseWithWarnings(IpscMatch match, LocalDate previousDate) {
         MatchResponse response = toResponse(match);
         if (match.getScheduledDate().toLocalDate().equals(previousDate)) {
-            for (ShooterLog shooterLog : shooterLogRepository.findAllByMatchesId(match.getId())) {
-                addWarningIfOutsideDates(response, match, shooterLog);
+            for (ShooterLogPeriod shooterLogPeriod : shooterLogPeriodRepository.findAllByMatchesId(match.getId())) {
+                addWarningIfOutsideDates(response, match, shooterLogPeriod);
             }
         }
         return response;
     }
 
     /**
-     * Adds a warning to a match's response if the match is scheduled outside the dates of a shooter log that covers it.
+     * Adds a warning to a match's response if the match is scheduled outside the dates of a shooter log period that covers it.
      * A log already out of step is reported when the match is read rather than refused, so the match stays readable.
      *
      * @param response   the response to add the warning to.
      * @param match      the match the response was built from.
-     * @param shooterLog a shooter log that covers the match.
+     * @param shooterLogPeriod a shooter log period that covers the match.
      */
-    protected void addWarningIfOutsideDates(MatchResponse response, IpscMatch match, ShooterLog shooterLog) {
-        ShooterLogHelpers.describeOutsideDates(match, shooterLog).ifPresent(response.getMessages()::add);
+    protected void addWarningIfOutsideDates(MatchResponse response, IpscMatch match, ShooterLogPeriod shooterLogPeriod) {
+        ShooterLogPeriodHelpers.describeOutsideDates(match, shooterLogPeriod).ifPresent(response.getMessages()::add);
     }
 
     /**
-     * Checks that rescheduling a match keeps it within the start and end dates of every shooter log that covers it,
+     * Checks that rescheduling a match keeps it within the start and end dates of every shooter log period that covers it,
      * both inclusive. Nothing is checked when the match stays on the same day, so a log already left out of step does
      * not block unrelated edits to its match.
      *
      * @param match        the match with its new date applied; must not be null.
      * @param previousDate the date the match was scheduled for before the change; must not be null.
-     * @throws ValidationException if the new date is outside the dates of a shooter log that covers the match.
+     * @throws ValidationException if the new date is outside the dates of a shooter log period that covers the match.
      */
-    protected void validateWithinShooterLogDates(IpscMatch match, LocalDate previousDate) {
+    protected void validateWithinShooterLogPeriodDates(IpscMatch match, LocalDate previousDate) {
         LocalDate newDate = match.getScheduledDate().toLocalDate();
         if (newDate.equals(previousDate)) {
             return;
         }
-        for (ShooterLog shooterLog : shooterLogRepository.findAllByMatchesId(match.getId())) {
-            if (!ShooterLogHelpers.isWithinDates(match, shooterLog)) {
+        for (ShooterLogPeriod shooterLogPeriod : shooterLogPeriodRepository.findAllByMatchesId(match.getId())) {
+            if (!ShooterLogPeriodHelpers.isWithinDates(match, shooterLogPeriod)) {
                 throw new ValidationException("Match with ID " + match.getId() + " cannot be rescheduled to " + newDate
-                        + ": it is outside the dates " + shooterLog.getStartDate() + " to " + shooterLog.getEndDate()
-                        + " of shooter log with ID " + shooterLog.getId() + ".");
+                        + ": it is outside the dates " + shooterLogPeriod.getStartDate() + " to " + shooterLogPeriod.getEndDate()
+                        + " of shooter log period with ID " + shooterLogPeriod.getId() + ".");
             }
         }
     }

@@ -14,7 +14,6 @@ class StartupRecalculationStatusTest {
     @Test
     void testEnsureNotRunning_whenNeverBegun_thenAllowsTheCalculation() {
         // Act & Assert
-        assertFalse(status.isRunning());
         assertDoesNotThrow(status::ensureNotRunning);
     }
 
@@ -24,7 +23,6 @@ class StartupRecalculationStatusTest {
         status.begin();
 
         // Act & Assert
-        assertTrue(status.isRunning());
         assertThrows(RecalculationInProgressException.class, status::ensureNotRunning);
     }
 
@@ -81,7 +79,6 @@ class StartupRecalculationStatusTest {
         other.join();
 
         // Assert
-        assertFalse(status.isRunning());
         assertDoesNotThrow(status::ensureNotRunning);
         assertNull(thrown.get(), () -> "Unexpected " + thrown.get());
     }
