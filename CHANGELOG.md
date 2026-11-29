@@ -32,6 +32,18 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 
 ### 🧪 [Unreleased]
 
+#### ➕ Added
+
+##### Database
+
+- Migration `V11_19_0__add_shooter_log_best_matches_count.sql` adds the nullable `best_matches_count` column to
+  `shooter_log`.
+
+##### Domain
+
+- **`ShooterLog.bestMatchesCount`:** A nullable `Integer` mapped to `shooter_log.best_matches_count`, the number of a
+  competitor's best matches in the shooter log that count towards their overall percentage.
+
 #### 🗑️ Removed
 
 ##### Database

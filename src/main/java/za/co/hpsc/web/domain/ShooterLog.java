@@ -27,6 +27,13 @@ public class ShooterLog {
     @Column(name = "end_date")
     private LocalDate endDate;
 
+    /**
+     * The number of a competitor's best matches in this shooter log that count towards their overall percentage, or
+     * {@code null} if none is set.
+     */
+    @Column(name = "best_matches_count")
+    private Integer bestMatchesCount;
+
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(name = "shooter_log_match",
             joinColumns = @JoinColumn(name = "shooter_log_id"),
