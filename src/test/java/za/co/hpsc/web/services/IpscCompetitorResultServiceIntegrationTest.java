@@ -103,7 +103,7 @@ class IpscCompetitorResultServiceIntegrationTest {
     }
 
     @Test
-    void testCalculateMatchCompetitorResult_whenPointsAreLaterCleared_thenRemovesThatCompetitorsResult()
+    void testCalculateMatchCompetitorResult_whenPointsAreLaterCleared_thenClearsTheResultsPercentageAndRank()
             throws NonFatalException {
         // Arrange
         IpscMatch match = createMatch("Match A", LocalDate.of(2026, 9, 12));
@@ -112,7 +112,7 @@ class IpscCompetitorResultServiceIntegrationTest {
         createMatchCompetitor(kept, match, "100");
         MatchCompetitor clearedMatchCompetitor = createMatchCompetitor(cleared, match, "50");
         createMatchCompetitor(createCompetitor("HPSC-SR-012"), match, "0");
-        assertEquals(2, ipscCompetitorResultService.calculateMatchCompetitorResult(match.getId())
+        assertEquals(3, ipscCompetitorResultService.calculateMatchCompetitorResult(match.getId())
                 .getCompetitorResults().size());
         clearedMatchCompetitor.setPoints(null);
         matchCompetitorRepository.saveAndFlush(clearedMatchCompetitor);
@@ -121,9 +121,16 @@ class IpscCompetitorResultServiceIntegrationTest {
         CompetitorResponseHolder holder = ipscCompetitorResultService.calculateMatchCompetitorResult(match.getId());
 
         // Assert
-        assertEquals(1, holder.getCompetitorResults().size());
-        assertEquals(kept.getId(), holder.getCompetitorResults().getFirst().getCompetitorId());
-        assertEquals(1, competitorResultRepository.findAllByMatchIdWithDetails(match.getId()).size());
+        assertEquals(3, holder.getCompetitorResults().size());
+        CompetitorResultResponse keptResult = holder.getCompetitorResults().stream()
+                .filter(result -> kept.getId().equals(result.getCompetitorId())).findFirst().orElseThrow();
+        CompetitorResultResponse clearedResult = holder.getCompetitorResults().stream()
+                .filter(result -> cleared.getId().equals(result.getCompetitorId())).findFirst().orElseThrow();
+        assertEquals(1, keptResult.getRankInLog());
+        assertEquals("100.00", keptResult.getPercentageInLog());
+        assertNull(clearedResult.getRankInLog());
+        assertNull(clearedResult.getPercentageInLog());
+        assertEquals(3, competitorResultRepository.findAllByMatchIdWithDetails(match.getId()).size());
     }
 
     // getAllCompetitorResults()

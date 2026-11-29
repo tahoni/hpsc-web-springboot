@@ -62,23 +62,20 @@ public class IpscCompetitorResultServiceImpl implements IpscCompetitorResultServ
         startupRecalculationStatus.ensureNotRunning();
         IpscMatch match = findMatchOrThrow(matchId);
         // Competitors are included whether or not they are verified. Competitors without points (none, or 0) did not
-        // score, so they get no result and are not ranked against the others
-        List<MatchCompetitor> matchCompetitors =
-                matchCompetitorRepository.findAllByMatchIdWithCompetitorAndMatch(matchId).stream()
-                        .filter(this::hasPoints)
-                        .toList();
-        Set<Long> scoredMatchCompetitorIds = new HashSet<>();
+        // score, so they get no percentage and are not ranked against the others
+        List<MatchCompetitor> matchCompetitors = matchCompetitorRepository.findAllByMatchIdWithCompetitorAndMatch(matchId);
+        Set<Long> matchCompetitorIds = new HashSet<>();
         for (MatchCompetitor matchCompetitor : matchCompetitors) {
-            scoredMatchCompetitorIds.add(matchCompetitor.getId());
+            matchCompetitorIds.add(matchCompetitor.getId());
         }
 
         // Results already calculated, found by their match competitor, so calculating again updates them. A result
-        // whose competitor no longer has points, such as after the points were cleared, is stale and removed.
+        // whose match competitor is no longer in the match is stale and removed.
         Map<Long, CompetitorResult> existingByMatchCompetitorId = new HashMap<>();
         List<CompetitorResult> staleCompetitorResults = new ArrayList<>();
         for (CompetitorResult existing : competitorResultRepository.findAllByMatchIdWithDetails(matchId)) {
             Long matchCompetitorId = existing.getMatchCompetitor().getId();
-            if (scoredMatchCompetitorIds.contains(matchCompetitorId)) {
+            if (matchCompetitorIds.contains(matchCompetitorId)) {
                 existingByMatchCompetitorId.put(matchCompetitorId, existing);
             } else {
                 staleCompetitorResults.add(existing);
@@ -101,10 +98,12 @@ public class IpscCompetitorResultServiceImpl implements IpscCompetitorResultServ
         List<CompetitorResult> competitorResults = new ArrayList<>();
         for (List<MatchCompetitor> group : groups.values()) {
             Map<Long, Integer> ranks = rank(group);
+            // Nobody in the group may have scored, in which case there is no winner to measure against
             BigDecimal winnerPoints = group.stream()
+                    .filter(this::hasPoints)
                     .map(MatchCompetitor::getPoints)
                     .max(Comparator.naturalOrder())
-                    .orElseThrow();
+                    .orElse(null);
 
             for (MatchCompetitor matchCompetitor : group) {
                 CompetitorResult competitorResult = existingByMatchCompetitorId
@@ -115,8 +114,10 @@ public class IpscCompetitorResultServiceImpl implements IpscCompetitorResultServ
                 competitorResult.setCompetitorCategory(matchCompetitor.getCompetitorCategory());
                 competitorResult.setDivision(matchCompetitor.getDivision());
                 competitorResult.setRankInLog(ranks.get(matchCompetitor.getId()));
-                competitorResult.setPercentageInLog(NumberUtil.calculatePercentage(winnerPoints, matchCompetitor.getPoints(),
-                        IpscConstants.PERCENTAGE_SCALE));
+                competitorResult.setPercentageInLog(hasPoints(matchCompetitor)
+                        ? NumberUtil.calculatePercentage(winnerPoints, matchCompetitor.getPoints(),
+                        IpscConstants.PERCENTAGE_SCALE)
+                        : null);
                 competitorResult.setDateCalculated(dateCalculated);
                 competitorResults.add(competitorResult);
             }
@@ -175,8 +176,8 @@ public class IpscCompetitorResultServiceImpl implements IpscCompetitorResultServ
     }
 
     /**
-     * Whether a match's competitor results are up to date: every competitor has a result, each result has been
-     * calculated, and neither the match nor any competitor was updated at least {@link #RECALCULATION_THRESHOLD}
+     * Whether a match's competitor results are up to date: every match competitor has a result, each result has been
+     * calculated and is ranked only if the competitor scored, and neither the match nor any competitor was updated at least {@link #RECALCULATION_THRESHOLD}
      * after the oldest result was calculated.
      *
      * @param match                       the match the results are for.
@@ -190,6 +191,11 @@ public class IpscCompetitorResultServiceImpl implements IpscCompetitorResultServ
         for (MatchCompetitor matchCompetitor : matchCompetitors) {
             CompetitorResult existing = existingByMatchCompetitorId.get(matchCompetitor.getId());
             if ((existing == null) || (existing.getDateCalculated() == null)) {
+                return false;
+            }
+            // Only a competitor who scored is ranked, so a result whose rank no longer fits the competitor's points,
+            // such as after the points were cleared or entered, is out of date whatever it was calculated
+            if (hasPoints(matchCompetitor) != (existing.getRankInLog() != null)) {
                 return false;
             }
             if ((oldestCalculated == null) || existing.getDateCalculated().isBefore(oldestCalculated)) {
@@ -222,11 +228,12 @@ public class IpscCompetitorResultServiceImpl implements IpscCompetitorResultServ
      * and the next rank is skipped, so points of 90, 90 and 80 rank 1, 1 and 3.
      *
      * @param group the match competitors to rank, who shot the same firearm type and division, whatever their
-     *              competitor category, and all have points, as {@link #hasPoints} has already excluded the others.
-     * @return each match competitor's rank, by match competitor ID.
+     *              competitor category. Those without points are left out, and so are not ranked.
+     * @return each match competitor's rank, by match competitor ID, without one for a match competitor without points.
      */
     private Map<Long, Integer> rank(List<MatchCompetitor> group) {
         List<MatchCompetitor> scored = group.stream()
+                .filter(this::hasPoints)
                 .sorted(Comparator.comparing(MatchCompetitor::getPoints, Comparator.reverseOrder()))
                 .toList();
         Map<Long, Integer> ranks = new HashMap<>();

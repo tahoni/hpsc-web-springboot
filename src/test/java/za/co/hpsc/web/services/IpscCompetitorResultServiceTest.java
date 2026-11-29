@@ -71,7 +71,7 @@ class IpscCompetitorResultServiceTest {
 
     // calculateMatchCompetitorResult()
     @Test
-    void testCalculateMatchCompetitorResult_whenCompetitorsHaveNoPoints_thenExcludesThemFromTheResults()
+    void testCalculateMatchCompetitorResult_whenNoCompetitorHasPoints_thenSavesThemWithoutAPercentageOrARank()
             throws NonFatalException {
         // Arrange
         IpscMatch match = match(2L, "Club Championship");
@@ -84,7 +84,10 @@ class IpscCompetitorResultServiceTest {
         ipscCompetitorResultService.calculateMatchCompetitorResult(2L);
 
         // Assert
-        verifyNoInteractions(transactionService);
+        List<CompetitorResult> saved = savedCompetitorResults();
+        assertEquals(1, saved.size());
+        assertNull(rankOf(saved, unscored));
+        assertNull(percentageOf(saved, unscored));
     }
 
     @Test
@@ -116,7 +119,7 @@ class IpscCompetitorResultServiceTest {
     }
 
     @Test
-    void testCalculateMatchCompetitorResult_whenCompetitorHasNullPoints_thenExcludesThemAndRanksTheOthers()
+    void testCalculateMatchCompetitorResult_whenCompetitorHasNullPoints_thenSavesThemWithoutAPercentageAndRanksTheOthers()
             throws NonFatalException {
         // Arrange
         IpscMatch match = match(2L, "Club Championship");
@@ -132,13 +135,15 @@ class IpscCompetitorResultServiceTest {
 
         // Assert
         List<CompetitorResult> saved = savedCompetitorResults();
-        assertEquals(1, saved.size());
+        assertEquals(2, saved.size());
         assertEquals(1, rankOf(saved, scored));
         assertEquals(new BigDecimal("100.00"), percentageOf(saved, scored));
+        assertNull(rankOf(saved, unscored));
+        assertNull(percentageOf(saved, unscored));
     }
 
     @Test
-    void testCalculateMatchCompetitorResult_whenCompetitorHasZeroPoints_thenExcludesThemAndRanksTheOthers()
+    void testCalculateMatchCompetitorResult_whenCompetitorHasZeroPoints_thenSavesThemWithoutAPercentageAndRanksTheOthers()
             throws NonFatalException {
         // Arrange
         IpscMatch match = match(2L, "Club Championship");
@@ -154,13 +159,15 @@ class IpscCompetitorResultServiceTest {
 
         // Assert
         List<CompetitorResult> saved = savedCompetitorResults();
-        assertEquals(1, saved.size());
+        assertEquals(2, saved.size());
         assertEquals(1, rankOf(saved, scored));
         assertEquals(new BigDecimal("100.00"), percentageOf(saved, scored));
+        assertNull(rankOf(saved, zero));
+        assertNull(percentageOf(saved, zero));
     }
 
     @Test
-    void testCalculateMatchCompetitorResult_whenPointsWereClearedAfterCalculation_thenDeletesTheStaleResult()
+    void testCalculateMatchCompetitorResult_whenPointsWereClearedAfterCalculation_thenClearsTheResultsPercentageAndRank()
             throws NonFatalException {
         // Arrange
         IpscMatch match = match(2L, "Club Championship");
@@ -180,21 +187,22 @@ class IpscCompetitorResultServiceTest {
         ipscCompetitorResultService.calculateMatchCompetitorResult(2L);
 
         // Assert
-        assertEquals(List.of(existingScored), savedCompetitorResults());
-        assertEquals(List.of(stale), deletedCompetitorResults());
+        assertEquals(List.of(existingScored, stale), savedCompetitorResults());
+        assertNull(stale.getRankInLog());
+        assertNull(stale.getPercentageInLog());
+        assertTrue(deletedCompetitorResults().isEmpty());
     }
 
     @Test
-    void testCalculateMatchCompetitorResult_whenOnlyStaleResultsRemain_thenDeletesThemAndSavesNone()
+    void testCalculateMatchCompetitorResult_whenResultsBelongToMatchCompetitorsNoLongerInTheMatch_thenDeletesThem()
             throws NonFatalException {
         // Arrange
         IpscMatch match = match(2L, "Club Championship");
-        MatchCompetitor cleared = matchCompetitor(1L, FirearmType.HANDGUN, Division.OPEN, "0");
+        MatchCompetitor removed = matchCompetitor(1L, FirearmType.HANDGUN, Division.OPEN, "80");
         CompetitorResult stale = competitorResult(10L, 2L);
-        stale.setMatchCompetitor(cleared);
+        stale.setMatchCompetitor(removed);
         when(ipscMatchRepository.findById(2L)).thenReturn(Optional.of(match));
-        when(matchCompetitorRepository.findAllByMatchIdWithCompetitorAndMatch(2L))
-                .thenReturn(List.of(cleared));
+        when(matchCompetitorRepository.findAllByMatchIdWithCompetitorAndMatch(2L)).thenReturn(List.of());
         when(competitorResultRepository.findAllByMatchIdWithDetails(2L)).thenReturn(List.of(stale));
 
         // Act
@@ -517,8 +525,9 @@ class IpscCompetitorResultServiceTest {
         assertEquals(1, rankOf(saved, tied));
         assertEquals(3, rankOf(saved, third));
         assertEquals(new BigDecimal("50.00"), percentageOf(saved, third));
-        assertEquals(3, saved.size());
-        assertTrue(saved.stream().noneMatch(result -> result.getMatchCompetitor() == unscored));
+        assertEquals(4, saved.size());
+        assertNull(rankOf(saved, unscored));
+        assertNull(percentageOf(saved, unscored));
     }
 
     // getAllCompetitorResults()

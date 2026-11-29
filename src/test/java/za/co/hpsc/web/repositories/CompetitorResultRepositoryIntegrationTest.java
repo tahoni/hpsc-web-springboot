@@ -57,9 +57,9 @@ class CompetitorResultRepositoryIntegrationTest {
         assertEquals(1, found.stream().filter(uncalculated.getId()::equals).count());
     }
 
-    // findMatchIdsWithoutResultForScoringCompetitor()
+    // findMatchIdsWithoutResultForMatchCompetitor()
     @Test
-    void testFindMatchIdsWithoutResultForScoringCompetitor_whenSomeHaveNoResult_thenReturnsTheirMatches() {
+    void testFindMatchIdsWithoutResultForMatchCompetitor_whenSomeHaveNoResult_thenReturnsTheirMatches() {
         // Arrange
         IpscMatch missing = ScoringFixtures.match(entityManager, "Match A");
         IpscMatch covered = ScoringFixtures.match(entityManager, "Match B");
@@ -73,17 +73,18 @@ class CompetitorResultRepositoryIntegrationTest {
         entityManager.clear();
 
         // Act
-        List<Long> found = competitorResultRepository.findMatchIdsWithoutResultForScoringCompetitor();
+        List<Long> found = competitorResultRepository.findMatchIdsWithoutResultForMatchCompetitor();
 
         // Assert
         assertTrue(found.contains(missing.getId()));
         assertFalse(found.contains(covered.getId()));
-        assertFalse(found.contains(unscored.getId()));
+        // A competitor without points has no result either, so their match is found as well
+        assertTrue(found.contains(unscored.getId()));
         assertEquals(1, found.stream().filter(missing.getId()::equals).count());
     }
 
     @Test
-    void testFindMatchIdsWithoutResultForScoringCompetitor_whenOneCompetitorOfAMatchHasNoResult_thenReturnsTheMatch() {
+    void testFindMatchIdsWithoutResultForMatchCompetitor_whenOneCompetitorOfAMatchHasNoResult_thenReturnsTheMatch() {
         // Arrange
         IpscMatch match = ScoringFixtures.match(entityManager, "Match A");
         persistResultFor(persistMatchCompetitor(match, "Jane", new BigDecimal("80")));
@@ -92,7 +93,7 @@ class CompetitorResultRepositoryIntegrationTest {
         entityManager.clear();
 
         // Act
-        List<Long> found = competitorResultRepository.findMatchIdsWithoutResultForScoringCompetitor();
+        List<Long> found = competitorResultRepository.findMatchIdsWithoutResultForMatchCompetitor();
 
         // Assert
         assertTrue(found.contains(match.getId()));

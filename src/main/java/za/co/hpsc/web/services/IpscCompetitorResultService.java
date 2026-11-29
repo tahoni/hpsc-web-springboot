@@ -7,19 +7,18 @@ import java.util.List;
 
 /**
  * The {@code IpscCompetitorResultService} interface provides access to competitor results: each competitor's result
- * in a match, calculated from the match's competitors who scored and read back by match.
+ * in a match, calculated from the match's competitors and read back by match.
  *
  * @since 15.0.0
  */
 public interface IpscCompetitorResultService {
     /**
      * Calculates the competitor results for one match, creating or updating a {@link za.co.hpsc.web.domain.CompetitorResult}
-     * for each of the match's competitors with points above zero, and deleting the result of one who no longer
-     * qualifies, such as after their points were cleared.
+     * for each of the match's competitors, and deleting the result of one who is no longer in the match.
      *
      * <p>
-     * Only competitors whose points are above zero are included, whether or not they are verified: any other gets
-     * no result and does not count towards the group winner's points. Those competitors are ranked within
+     * Every competitor is included, whether or not they are verified. One whose points are none, or zero, gets a
+     * no percentage and no rank, and does not count towards the group winner's points. The others are ranked within
      * their firearm type and division by match points, highest first, regardless of competitor category, and
      * competitors on equal points sharing a rank and the next rank skipped.
      * Each competitor's percentage is their points as a percentage of the group winner's points, to
@@ -30,13 +29,14 @@ public interface IpscCompetitorResultService {
      * <p>
      * Calculating again updates the existing results rather than adding duplicates, but only when they are out of
      * date: that is, when the match, or any of its competitors, was updated at least five minutes after the results
-     * were calculated, a competitor has no result yet, or a result belongs to a competitor who no longer qualifies.
+     * were calculated, a competitor has no result yet, a result's rank does not fit whether its competitor scored, or a
+     * result belongs to a competitor who is no longer in the match.
      * Otherwise, nothing is recalculated and the current results are returned as they are.
      * </p>
      *
      * @param matchId the identifier of the match to calculate results for.
      * @return the match, linked to its competitor results, freshly calculated unless they were already up to date; the
-     * results are empty if the match has no qualifying competitors.
+     * results are empty if the match has no competitors.
      * @throws NonFatalException if no match with {@code matchId} exists.
      * @throws za.co.hpsc.web.exceptions.RecalculationInProgressException if the application is still recalculating
      *                                                                   results after it started.

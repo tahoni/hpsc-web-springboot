@@ -18,11 +18,11 @@ import java.util.TreeSet;
 /**
  * Recalculates, in a background thread started when the application starts, every match's competitor results
  * and every shooter log period's overall results, that have a row whose {@code date_calculated} is {@code null},
- * or that lack a row for a competitor who scored.
+ * or that lack a row for a competitor.
  * Such a row was never calculated, or was marked for recalculation by a migration, such as {@code V11_15_0},
  * {@code V11_16_0} or {@code V11_17_0}, after the way results are ranked changed; the competitor result and
- * competitor log services treat it as out of date, so calculating ranks it again. A competitor who scored but
- * has no row at all, such as one who was not included before, has nothing to mark, so a match or shooter log period with one
+ * competitor log services treat it as out of date, so calculating ranks it again. A competitor with
+ * no row at all, such as one who was not included before, has nothing to mark, so a match or shooter log period with one
  * is recalculated as well.
  *
  * <p>
@@ -107,7 +107,7 @@ public class StartupRecalculationRunner implements ApplicationRunner {
 
     private void recalculateUncalculated() {
         List<Long> competitorResultMatchIds = combine(competitorResultRepository.findMatchIdsWithoutDateCalculated(),
-                competitorResultRepository.findMatchIdsWithoutResultForScoringCompetitor());
+                competitorResultRepository.findMatchIdsWithoutResultForMatchCompetitor());
         List<Long> shooterLogPeriodIds = combine(competitorLogRepository.findShooterLogPeriodIdsWithoutDateCalculated(),
                 competitorLogRepository.findShooterLogPeriodIdsWithoutCompetitorLogForScoringCompetitor());
         if (competitorResultMatchIds.isEmpty() && shooterLogPeriodIds.isEmpty()) {

@@ -61,6 +61,13 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 - **`IpscShooterLogPeriodServiceImpl`:** A shooter log period's `bestMatchesCount` is stored as null when a create or
   replace request leaves it out or gives zero, so every match in the log counts. A negative count is still
   refused. A partial update that leaves it out, or gives zero, leaves it unchanged.
+- **`IpscCompetitorResultServiceImpl`:** Includes every match competitor, instead of only those with points above zero.
+  One whose points are none, or zero, is saved with no percentage and no rank, and does not count towards the
+  group winner or the ranking. A result whose rank no longer fits whether its competitor scored is recalculated, and
+  one is deleted only when its match competitor is no longer in the match.
+- **`CompetitorResultRepository`:** `findMatchIdsWithoutResultForScoringCompetitor` is now
+  `findMatchIdsWithoutResultForMatchCompetitor`, and no longer requires points above zero, so the startup recalculation
+  also adds the missing results of competitors without points.
 - **`IpscCompetitorLogServiceImpl`:** Calculates one competitor log per competitor and division in a shooter log
   period, instead of one per competitor in the division of their most recent match. Each is the average of the
   competitor's best matches in that division alone, ranked against the others in the division. A competitor who no

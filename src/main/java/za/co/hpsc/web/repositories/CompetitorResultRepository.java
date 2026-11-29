@@ -28,9 +28,9 @@ public interface CompetitorResultRepository extends JpaRepository<CompetitorResu
     @Query("select distinct sr.match.id from CompetitorResult sr where sr.dateCalculated is null order by sr.match.id")
     List<Long> findMatchIdsWithoutDateCalculated();
 
-    // The matches that have a competitor with points above zero who has no competitor result at all, such as a competitor
-    // who was not included before, which has no row to be marked as not yet calculated.
-    @Query("select distinct mc.match.id from MatchCompetitor mc where mc.points > 0 and not exists "
+    // The matches that have a match competitor who has no competitor result at all, such as a competitor who was not
+    // included before, which has no row to be marked as not yet calculated.
+    @Query("select distinct mc.match.id from MatchCompetitor mc where not exists "
             + "(select 1 from CompetitorResult sr where sr.matchCompetitor.id = mc.id) order by mc.match.id")
-    List<Long> findMatchIdsWithoutResultForScoringCompetitor();
+    List<Long> findMatchIdsWithoutResultForMatchCompetitor();
 }

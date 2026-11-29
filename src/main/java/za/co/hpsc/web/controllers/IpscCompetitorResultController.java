@@ -43,8 +43,8 @@ public class IpscCompetitorResultController {
     }
 
     /**
-     * Calculates the competitor results for one match, creating or updating one for each of its competitors with points
-     * above zero.
+     * Calculates the competitor results for one match, creating or updating one for each of its competitors.
+     * One whose points are none, or zero, gets no percentage and no rank.
      *
      * @param matchId the identifier of the match to calculate results for.
      * @return the {@link CompetitorResponseHolder} linking the match to its freshly calculated competitor results.
@@ -54,12 +54,12 @@ public class IpscCompetitorResultController {
      */
     @PostMapping(value = "/matches/{matchId}", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Calculate competitor results for match", description = "Calculate the result of "
-            + "every competitor with points above zero in a match: each is ranked by match points within "
+            + "every competitor in a match: each who scored is ranked by match points within "
             + "their firearm type and division, regardless of competitor category, with their "
-            + "percentage set relative to the group winner. Competitors with no points get "
-            + "no result, whether or not they are verified. Calculating again updates the existing results and removes "
-            + "those of competitors who no "
-            + "longer qualify.")
+            + "percentage set relative to the group winner. Competitors with no points, or zero, get "
+            + "no percentage and no rank, whether or not they are verified. Calculating again updates the "
+            + "existing results and removes those of competitors who are no "
+            + "longer in the match.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Competitor results calculated.",
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,

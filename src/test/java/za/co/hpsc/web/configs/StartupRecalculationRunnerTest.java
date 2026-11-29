@@ -79,7 +79,7 @@ class StartupRecalculationRunnerTest {
     void testRecalculate_whenScoringCompetitorsHaveNoResultAtAll_thenRecalculatesTheirMatchesAndLogs()
             throws NonFatalException {
         // Arrange: nothing is marked as not yet calculated, but some scoring competitors have no row to mark
-        when(competitorResultRepository.findMatchIdsWithoutResultForScoringCompetitor()).thenReturn(List.of(4L));
+        when(competitorResultRepository.findMatchIdsWithoutResultForMatchCompetitor()).thenReturn(List.of(4L));
         when(competitorLogRepository.findShooterLogPeriodIdsWithoutCompetitorLogForScoringCompetitor())
                 .thenReturn(List.of(8L));
 
@@ -96,7 +96,7 @@ class StartupRecalculationRunnerTest {
             throws NonFatalException {
         // Arrange
         when(competitorResultRepository.findMatchIdsWithoutDateCalculated()).thenReturn(List.of(1L, 2L));
-        when(competitorResultRepository.findMatchIdsWithoutResultForScoringCompetitor()).thenReturn(List.of(2L, 3L));
+        when(competitorResultRepository.findMatchIdsWithoutResultForMatchCompetitor()).thenReturn(List.of(2L, 3L));
         when(competitorLogRepository.findShooterLogPeriodIdsWithoutDateCalculated()).thenReturn(List.of(7L));
         when(competitorLogRepository.findShooterLogPeriodIdsWithoutCompetitorLogForScoringCompetitor())
                 .thenReturn(List.of(7L));
