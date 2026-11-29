@@ -33,6 +33,11 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 
 #### 🔄 Changed
 
+##### Constants
+
+- **`IpscConstants.SHOOTER_LOG_BEST_MATCHES`:** Raised from 4 to 6, so a competitor's overall in a shooter log averages
+  their best six match percentages instead of their best four
+
 ##### Documentation
 
 - **`IpscShooterLogOverallController`:** The OpenAPI description of the calculation endpoint states the number of best

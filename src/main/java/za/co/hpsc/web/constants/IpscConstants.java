@@ -48,7 +48,7 @@ public final class IpscConstants {
      * Number of a competitor's best matches in a shooter log that count towards their overall percentage; a
      * competitor with fewer matches in the log has all of them counted.
      */
-    public static final int SHOOTER_LOG_BEST_MATCHES = 4;
+    public static final int SHOOTER_LOG_BEST_MATCHES = 6;
 
     /** Match category a match defaults to when none is given, by {@code IpscMatchServiceImpl.resolveMatchCategory}. */
     public static final MatchCategory DEFAULT_MATCH_CATEGORY = MatchCategory.CLUB_SHOOT;
