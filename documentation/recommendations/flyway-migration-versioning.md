@@ -115,6 +115,7 @@ current at the time it's authored. Treat any resemblance between the two as coin
 | `V11_21_0__truncate_competitor_result_and_rename_keys.sql`                  | Unreleased             | Empties `competitor_result`, and renames its foreign keys and unique key from `fk_sr_`/`uk_sr_` to `fk_cr_`/`uk_cr_`                                                                  |
 | `V11_22_0__rename_shooter_log_overall_to_competitor_log.sql`                | Unreleased             | Renames `shooter_log_overall` to `competitor_log` and `shooter_log_overall_match` to `competitor_log_match`, with their keys                                                          |
 | `V11_23_0__truncate_competitor_log_and_add_division_to_unique_key.sql`      | Unreleased             | Empties `competitor_log`, and makes it unique per `shooter_log_id`, `competitor_id` and `division`                                                                                    |
+| `V11_24_0__rename_shooter_log_to_shooter_log_period.sql`                    | Unreleased             | Renames `shooter_log` to `shooter_log_period` and `shooter_log_match` to `shooter_log_period_match`, with their keys                                                                  |
 
 ---
 

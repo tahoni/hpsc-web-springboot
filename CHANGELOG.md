@@ -74,6 +74,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
   `competitor_log` and `competitor_log_match`, so each shooter log's competitor logs are calculated again, and replaces
   the unique key over `shooter_log_id` and `competitor_id` with `uk_cl_log_competitor_division` over `shooter_log_id`,
   `competitor_id` and `division`.
+- Migration `V11_24_0__rename_shooter_log_to_shooter_log_period.sql` renames `shooter_log` to `shooter_log_period` and
+  `shooter_log_match` to `shooter_log_period_match`, the `shooter_log_id` column of the join table and of
+  `competitor_log` to `shooter_log_period_id`, and the foreign keys, unique key and index named after the old names.
 
 ##### Domain
 
