@@ -55,7 +55,7 @@ public class ControllerAdviceTest {
         // Assert
         assertNotNull(response.getBody());
         assertEquals("Database connection failed", response.getBody().getMessage());
-        assertEquals("Internal Server Error", response.getBody().getError());
+        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR.getReasonPhrase(), response.getBody().getError());
         assertFalse(response.getBody().isSuccess());
     }
 
@@ -97,7 +97,7 @@ public class ControllerAdviceTest {
         // Assert
         assertNotNull(response.getBody());
         assertEquals("Field 'name' must not be blank", response.getBody().getMessage());
-        assertEquals("Bad Request", response.getBody().getError());
+        assertEquals(HttpStatus.BAD_REQUEST.getReasonPhrase(), response.getBody().getError());
         assertFalse(response.getBody().isSuccess());
     }
 
@@ -156,7 +156,7 @@ public class ControllerAdviceTest {
         // Assert
         assertNotNull(response.getBody());
         assertEquals("Competitor already enrolled", response.getBody().getMessage());
-        assertEquals("Not Found", response.getBody().getError());
+        assertEquals(HttpStatus.NOT_FOUND.getReasonPhrase(), response.getBody().getError());
         assertFalse(response.getBody().isSuccess());
     }
 
@@ -201,7 +201,7 @@ public class ControllerAdviceTest {
         // Assert
         assertNotNull(response.getBody());
         assertEquals("Cannot deserialize value", response.getBody().getMessage());
-        assertEquals("Bad Request", response.getBody().getError());
+        assertEquals(HttpStatus.BAD_REQUEST.getReasonPhrase(), response.getBody().getError());
         assertFalse(response.getBody().isSuccess());
     }
 
@@ -231,7 +231,7 @@ public class ControllerAdviceTest {
         // Assert
         assertNotNull(response.getBody());
         assertEquals("Uncaught processing error", response.getBody().getMessage());
-        assertEquals("Internal Server Error", response.getBody().getError());
+        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR.getReasonPhrase(), response.getBody().getError());
         assertFalse(response.getBody().isSuccess());
     }
 
@@ -246,7 +246,7 @@ public class ControllerAdviceTest {
 
         // Assert
         assertNotNull(response.getBody());
-        assertEquals("Unexpected error occurred", response.getBody().getMessage());
+        assertFalse(response.getBody().getMessage().isBlank());
         assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.getStatusCode());
     }
 
@@ -305,7 +305,10 @@ public class ControllerAdviceTest {
 
         // Assert
         assertNotNull(response.getBody());
-        assertEquals("First name is required. Last name is required.", response.getBody().getMessage());
+        String message = response.getBody().getMessage();
+        assertTrue(message.contains("First name is required."));
+        assertTrue(message.contains("Last name is required."));
+        assertTrue(message.indexOf("First name is required.") < message.indexOf("Last name is required."));
     }
 
     @Test

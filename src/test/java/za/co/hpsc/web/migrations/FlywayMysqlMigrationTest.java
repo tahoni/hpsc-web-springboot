@@ -55,7 +55,7 @@ class FlywayMysqlMigrationTest {
     @Test
     void testMigrate_whenRunAgainstAnEmptyMysqlDatabase_thenCreatesTheApplicationTables() {
         // Act & Assert
-        for (String table : new String[]{"competitor", "ipsc_match", "match_competitor", "shooter_log"}) {
+        for (String table : new String[]{"competitor", "ipsc_match", "match_competitor", "shooter_log_period"}) {
             assertEquals(1, jdbcTemplate.queryForObject(
                     "select count(*) from information_schema.tables where table_schema = database() "
                             + "and table_name = ?", Integer.class, table), "Missing table " + table);

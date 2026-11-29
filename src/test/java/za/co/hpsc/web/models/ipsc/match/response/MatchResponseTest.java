@@ -30,13 +30,13 @@ class MatchResponseTest {
     void testMessages_whenFilled_thenIsWrittenToTheJsonAsMessages() throws Exception {
         // Arrange
         MatchResponse response = new MatchResponse();
-        response.getMessages().add("Outside the dates of shooter log 7.");
+        response.getMessages().add("Outside the dates of shooter log period 7.");
 
         // Act
         JsonNode json = mapper.readTree(mapper.writeValueAsString(response));
 
         // Assert
-        assertEquals(List.of("Outside the dates of shooter log 7."),
+        assertEquals(List.of("Outside the dates of shooter log period 7."),
                 mapper.convertValue(json.get("messages"), List.class));
         assertFalse(json.has("warnings"));
     }

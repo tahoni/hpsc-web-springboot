@@ -274,16 +274,16 @@ public class IpscCompetitorController {
      *
      * @param competitorId the identifier of the competitor to delete.
      * @return an empty {@code 204 No Content} response.
-     * @throws ValidationException if the competitor still has match results or shooter logs.
+     * @throws ValidationException if the competitor still has match results or shooter log periods.
      * @throws NonFatalException   if no competitor with {@code competitorId} exists.
      */
     @DeleteMapping(value = "/{competitorId}")
     @Operation(summary = "Delete competitor", description = "Delete an IPSC competitor by ID, together with their "
-            + "email addresses. A competitor with recorded match results or shooter logs can't be deleted.")
+            + "email addresses. A competitor with recorded match results or shooter log periods can't be deleted.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "204", description = "Competitor deleted."),
             @ApiResponse(responseCode = "400", description = "The competitor has recorded match results or "
-                    + "shooter logs.",
+                    + "shooter log periods.",
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = ControllerResponse.class))),
             @ApiResponse(responseCode = "404", description = "No competitor with this ID could be found.",

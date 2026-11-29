@@ -3,10 +3,9 @@ package za.co.hpsc.web.services;
 import za.co.hpsc.web.domain.Competitor;
 import za.co.hpsc.web.domain.IpscMatch;
 import za.co.hpsc.web.domain.MatchCompetitor;
-import za.co.hpsc.web.domain.MatchResult;
-import za.co.hpsc.web.domain.ShooterLog;
-import za.co.hpsc.web.domain.ShooterLogOverall;
-import za.co.hpsc.web.domain.ShooterResult;
+import za.co.hpsc.web.domain.ShooterLogPeriod;
+import za.co.hpsc.web.domain.CompetitorLog;
+import za.co.hpsc.web.domain.CompetitorResult;
 
 import java.util.List;
 
@@ -103,66 +102,52 @@ public interface TransactionService {
     void deleteMatchCompetitor(MatchCompetitor matchCompetitor);
 
     /**
-     * Creates or updates a shooter log, with the matches it covers.
+     * Creates or updates a shooter log period, with the matches it covers.
      *
-     * @param shooterLog the shooter log to save; a new one is created when its ID is {@code null}. Must not be
+     * @param shooterLogPeriod the shooter log period to save; a new one is created when its ID is {@code null}. Must not be
      *                   null.
-     * @return the saved shooter log, including its generated ID and with its matches loaded.
+     * @return the saved shooter log period, including its generated ID and with its matches loaded.
      * @since 16.1.0
      */
-    ShooterLog saveShooterLog(ShooterLog shooterLog);
+    ShooterLogPeriod saveShooterLogPeriod(ShooterLogPeriod shooterLogPeriod);
 
     /**
-     * Deletes a shooter log, along with its links to its matches.
+     * Deletes a shooter log period, along with its links to its matches.
      *
-     * @param shooterLog the shooter log to delete. Must not be null and must already be persisted.
+     * @param shooterLogPeriod the shooter log period to delete. Must not be null and must already be persisted.
      * @throws org.springframework.dao.DataIntegrityViolationException if another record still references the
-     *                                                                  shooter log.
+     *                                                                  shooter log period.
      * @since 16.1.0
      */
-    void deleteShooterLog(ShooterLog shooterLog);
+    void deleteShooterLogPeriod(ShooterLogPeriod shooterLogPeriod);
 
     /**
-     * Saves some shooter results and deletes others in one transaction, flushing before it commits so a constraint
+     * Saves some competitor results and deletes others in one transaction, flushing before it commits so a constraint
      * violation surfaces from this call rather than at commit.
      *
-     * @param toSave   the shooter results to save; a new one is created when its ID is {@code null}. Must not be
+     * @param toSave   the competitor results to save; a new one is created when its ID is {@code null}. Must not be
      *                 null.
-     * @param toDelete the shooter results to delete. Must not be null.
-     * @return the saved shooter results, in the order given.
+     * @param toDelete the competitor results to delete. Must not be null.
+     * @return the saved competitor results, in the order given.
      * @throws org.springframework.dao.DataIntegrityViolationException if a unique constraint is violated, such as
      *                                                                  a second result for the same match and match
      *                                                                  competitor.
      * @since 16.1.1
      */
-    List<ShooterResult> replaceShooterResults(List<ShooterResult> toSave, List<ShooterResult> toDelete);
+    List<CompetitorResult> replaceCompetitorResults(List<CompetitorResult> toSave, List<CompetitorResult> toDelete);
 
     /**
-     * Saves some match results and deletes others in one transaction, flushing before it commits so a constraint
-     * violation surfaces from this call rather than at commit.
-     *
-     * @param toSave   the match results to save; a new one is created when its ID is {@code null}. Must not be null.
-     * @param toDelete the match results to delete. Must not be null.
-     * @return the saved match results, in the order given.
-     * @throws org.springframework.dao.DataIntegrityViolationException if a unique constraint is violated, such as
-     *                                                                  a second result for the same match and match
-     *                                                                  competitor.
-     * @since 18.1.0
-     */
-    List<MatchResult> replaceMatchResults(List<MatchResult> toSave, List<MatchResult> toDelete);
-
-    /**
-     * Saves some shooter log overall results and deletes others in one transaction, flushing before it commits so a
+     * Saves some competitor log results and deletes others in one transaction, flushing before it commits so a
      * constraint violation surfaces from this call rather than at commit.
      *
      * @param toSave   the overall results to save; a new one is created when its ID is {@code null}. Must not be null.
      * @param toDelete the overall results to delete. Must not be null.
      * @return the saved overall results, in the order given.
      * @throws org.springframework.dao.DataIntegrityViolationException if a unique constraint is violated, such as
-     *                                                                  a second overall for the same shooter log
+     *                                                                  a second overall for the same shooter log period
      *                                                                  and competitor.
      * @since 16.1.0
      */
-    List<ShooterLogOverall> replaceShooterLogOverallResults(List<ShooterLogOverall> toSave,
-                                                      List<ShooterLogOverall> toDelete);
+    List<CompetitorLog> replaceCompetitorLogResults(List<CompetitorLog> toSave,
+                                                      List<CompetitorLog> toDelete);
 }

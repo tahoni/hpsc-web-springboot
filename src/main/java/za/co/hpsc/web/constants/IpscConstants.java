@@ -37,18 +37,12 @@ public final class IpscConstants {
     /**
      * Competitor numbers that are shared aliases (placeholders in the scoring system's export) rather than a real
      * competitor's number, so they never identify one. A competitor number in this list is treated as no number, as
-     * by {@code CompetitorHelpers.getCompetitorNumberAsInteger} and the number stage of
-     * {@code IpscEntityCompetitorService.findCompetitorByIdentifierAndFullName}.
+     * by the number stage of {@code IpscEntityCompetitorService.findCompetitorByIdentifierAndFullName}.
      */
     public static final List<Integer> EXCLUDE_ICS_ALIAS = List.of(15000, 16000);
 
     /** Number of decimal places for a percentage. */
     public static final int PERCENTAGE_SCALE = 2;
-    /**
-     * Number of a competitor's best matches in a shooter log that count towards their overall percentage; a
-     * competitor with fewer matches in the log has all of them counted.
-     */
-    public static final int SHOOTER_LOG_BEST_MATCHES = 6;
 
     /** Match category a match defaults to when none is given, by {@code IpscMatchServiceImpl.resolveMatchCategory}. */
     public static final MatchCategory DEFAULT_MATCH_CATEGORY = MatchCategory.CLUB_SHOOT;

@@ -31,21 +31,18 @@ Practical Shooting Club platform. It currently provides RESTful APIs for:
 - **IPSC Competitors**: Competitor record CRUD, including optional home club, gender and SAPSA/club paid-up status,
   plus bulk CSV import
 - **IPSC Matches**: Match CRUD, including firearm type and match category resolution, plus bulk CSV import.
-  A match cannot be rescheduled outside the dates of a shooter log that covers it, and one already outside them
+  A match cannot be rescheduled outside the dates of a shooter log period that covers it, and one already outside them
   reports it in its `messages` when it is read or edited
 - **IPSC Match Competitors**: CRUD for a competitor's entry in a match, including competitor, match, division and
   category resolution, plus bulk CSV import
-- **IPSC Shooter Results**: Calculation of each competitor's rank and percentage within their firearm type, division
-  and competitor category in a match, and reading the results. Only competitors with points above zero are
-  included
-- **IPSC Match Results**: Calculation of each competitor's rank and percentage in a match overall, ranked together
-  regardless of firearm type, division or competitor category, and reading the results. Only competitors with
-  points above zero are included
-- **IPSC Shooter Logs**: CRUD for a shooter log: a date range and the matches it covers, set by match ID, plus bulk
+- **IPSC Competitor Results**: Calculation of each competitor's rank and percentage within their firearm type, division
+  and competitor category in a match, and reading the results. The percentage is the competitor's match percentage multiplied by 100, and the rank is by it, highest
+  first. A competitor with no points, or zero, gets no percentage and no rank
+- **IPSC Shooter Log Periods**: CRUD for a shooter log period: a date range, the matches it covers, set by match ID, and an optional number of best matches that count towards an overall, plus bulk
   CSV import, replace and update that report each failed row and still save the rest
-- **IPSC Shooter Log Overall Results**: Calculation of each competitor's overall rank and percentage within their
-  division, whatever their competitor category, across the matches of a shooter log, and reading the results. Only
-  competitors with points above zero are included, and a calculation is refused if a match falls outside the log's dates
+- **IPSC Competitor Log Results**: Calculation of each competitor's overall rank and percentage within each
+  division they shot in, one row per competitor and division, whatever their competitor category, across the matches of a shooter log period, and reading the results. It is calculated from the competitor results of those matches, in which a match without
+  points counts as zero for a competitor, and a division they did not score in gets no row, and a calculation is refused if a match falls outside the log's dates
 
 A competitor is verified when `isVerified` is `true`; it is left unset when a competitor is created without it. Only
 the competitor endpoints can verify a competitor: set it when creating one (the `isVerified` field of
@@ -56,7 +53,7 @@ existing competitors at once, post their IDs to `POST /ipsc/competitors/verify`:
 verified, and one that matches nobody is reported in its own result without failing the others.
 
 The match competitor and match bulk CSV imports never verify anyone. An entry for an unverified competitor is imported
-and included in shooter results, match results and shooter log overall results like any other.
+and included in competitor results and competitor log results like any other.
 
 The application emphasises structured data processing and validation, with MySQL-backed persistence via Spring Data JPA
 and Hibernate.
@@ -92,7 +89,7 @@ Bootstrapped using the [Spring Initializr](https://start.spring.io/).
 - **IPSC Competitor, Match & Match Competitor Management**: Full CRUD for competitors, matches and competitors'
   entries in matches, including club, gender, firearm-type and match-category resolution by name.
 - **Match Scoring Domain Model**: JPA entities, repositories, type-safe enum converters and request DTOs for
-  shooter logs and competitor scoring; the match competitor endpoints are built on them, while the shooter-log
+  shooter log periods and competitor scoring; the match competitor endpoints are built on them, while the shooter-log-period
   service/controller layer is still to come.
 - **Firearm Type & Division Management**: Type-safe enumerations and mappings for IPSC divisions across multiple firearm
   types.
@@ -235,7 +232,7 @@ This project's documentation is spread across a few files, each with a distinct 
 | [`HELP.md`](HELP.md)                             | Spring Initializr reference links (Maven, Spring Boot docs, guides)                             |
 
 [`documentation/history/`](documentation/history) holds one of each of the following files per released version from
-v17.0.0 onward, so past releases stay individually referenceable as `RELEASE_NOTES.md` and the release PR moves on to
+v19.0.0 onward, so past releases stay individually referenceable as `RELEASE_NOTES.md` and the release PR moves on to
 the next version, grouped into one subdirectory per major version (e.g. `documentation/history/vN/`):
 
 | File                       | Purpose                                                    |
@@ -245,8 +242,8 @@ the next version, grouped into one subdirectory per major version (e.g. `documen
 
 [`documentation/archive/`](documentation/archive) holds the frozen archives of the earlier releases, one subdirectory
 per range — [`v1-v4/`](documentation/archive/v1-v4), [`v5-v7/`](documentation/archive/v5-v7),
-[`v8-v9/`](documentation/archive/v8-v9), [`v10-v13/`](documentation/archive/v10-v13) and
-[`v14-v16/`](documentation/archive/v14-v16) — each with that range's per-version release notes and pull request
+[`v8-v9/`](documentation/archive/v8-v9), [`v10-v13/`](documentation/archive/v10-v13),
+[`v14-v16/`](documentation/archive/v14-v16) and [`v17-v18/`](documentation/archive/v17-v18) — each with that range's per-version release notes and pull request
 descriptions plus three single files named for the range (e.g. `CHANGELOG_v5-v7.md`):
 
 | File                          | Purpose                                                                                                |
