@@ -31,6 +31,8 @@ public class ShooterLogRow {
     private String addMatchIds = "";
     /** The identifiers of the matches a bulk partial update row removes, separated like {@link #matchIds}. */
     private String removeMatchIds = "";
+    /** The number of best matches that count towards an overall; empty if the row left it out. */
+    private String bestMatchesCount = "";
 
     /**
      * Describes a request by the values it supplied.
@@ -44,6 +46,7 @@ public class ShooterLogRow {
         }
         startDate = text(request.getStartDate());
         endDate = text(request.getEndDate());
+        bestMatchesCount = text(request.getBestMatchesCount());
         if (request.getMatchIds() != null) {
             matchIds = request.getMatchIds().stream()
                     .map(ShooterLogRow::text)

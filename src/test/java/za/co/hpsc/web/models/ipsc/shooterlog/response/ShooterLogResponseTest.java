@@ -8,6 +8,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ShooterLogResponseTest {
@@ -44,6 +45,22 @@ class ShooterLogResponseTest {
 
         // Assert
         assertTrue(response.getMatchIds().isEmpty());
+    }
+
+    @Test
+    void testConstructor_whenLogHasABestMatchesCount_thenCopiesIt() {
+        // Arrange
+        ShooterLog shooterLog = shooterLog();
+        shooterLog.setBestMatchesCount(4);
+
+        // Act & Assert
+        assertEquals(4, new ShooterLogResponse(shooterLog).getBestMatchesCount());
+    }
+
+    @Test
+    void testConstructor_whenLogHasNoBestMatchesCount_thenItIsNull() {
+        // Act & Assert
+        assertNull(new ShooterLogResponse(shooterLog()).getBestMatchesCount());
     }
 
     // Helpers

@@ -105,6 +105,7 @@ public class IpscShooterLogServiceImpl implements IpscShooterLogService {
             ShooterLogPatchRequest patchRequest = new ShooterLogPatchRequest();
             patchRequest.setStartDate(row.getStartDate());
             patchRequest.setEndDate(row.getEndDate());
+            patchRequest.setBestMatchesCount(row.getBestMatchesCount());
             // A CSV cell cannot tell an empty list from an omitted one, so an empty one leaves the matches unchanged
             patchRequest.setMatchIds(row.getMatchIds().isEmpty() ? null : row.getMatchIds());
             patchRequest.setAddMatchIds(row.getAddMatchIds());
@@ -133,6 +134,9 @@ public class IpscShooterLogServiceImpl implements IpscShooterLogService {
         }
         if (request.getEndDate() != null) {
             shooterLog.setEndDate(request.getEndDate());
+        }
+        if (request.getBestMatchesCount() != null) {
+            shooterLog.setBestMatchesCount(request.getBestMatchesCount());
         }
         if ((shooterLog.getStartDate() != null) && (shooterLog.getEndDate() != null)
                 && shooterLog.getEndDate().isBefore(shooterLog.getStartDate())) {
@@ -288,7 +292,7 @@ public class IpscShooterLogServiceImpl implements IpscShooterLogService {
     }
 
     /**
-     * Copies a request's dates onto a shooter log and replaces its matches with the ones the request names.
+     * Copies a request's dates and best matches count onto a shooter log and replaces its matches with the ones the request names.
      *
      * @param shooterLog the shooter log to populate; must not be null.
      * @param request    the request carrying the field values; must not be null.
@@ -297,6 +301,7 @@ public class IpscShooterLogServiceImpl implements IpscShooterLogService {
     protected void applyFields(ShooterLog shooterLog, ShooterLogRequest request) {
         shooterLog.setStartDate(request.getStartDate());
         shooterLog.setEndDate(request.getEndDate());
+        shooterLog.setBestMatchesCount(request.getBestMatchesCount());
         shooterLog.setMatches(resolveMatches(request.getMatchIds()));
     }
 

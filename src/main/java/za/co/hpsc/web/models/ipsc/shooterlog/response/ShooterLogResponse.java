@@ -31,6 +31,8 @@ public class ShooterLogResponse {
     private LocalDate endDate;
     /** The identifiers of the matches the shooter log covers; empty if it covers none. */
     private List<Long> matchIds = new ArrayList<>();
+    /** The number of a competitor's best matches that count towards an overall, or null if the default applies. */
+    private Integer bestMatchesCount;
 
     /**
      * Creates a shooter log description from a persisted shooter log.
@@ -43,6 +45,7 @@ public class ShooterLogResponse {
         this.shooterLogId = shooterLog.getId();
         this.startDate = shooterLog.getStartDate();
         this.endDate = shooterLog.getEndDate();
+        this.bestMatchesCount = shooterLog.getBestMatchesCount();
         this.matchIds = (shooterLog.getMatches() == null) ? new ArrayList<>()
                 : shooterLog.getMatches().stream().map(IpscMatch::getId).toList();
     }

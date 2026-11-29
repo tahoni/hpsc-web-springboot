@@ -37,6 +37,30 @@ class ShooterLogRequestCsvMixInTest {
     }
 
     @Test
+    void testCsvDeserialization_whenRowHasABestMatchesCount_thenMapsIt() throws Exception {
+        // Act
+        List<ShooterLogRequest> rows = readRows("""
+                StartDate,EndDate,MatchIds,BestMatchesCount
+                2026-09-01,2026-09-30,7,4
+                """);
+
+        // Assert
+        assertEquals(4, rows.getFirst().getBestMatchesCount());
+    }
+
+    @Test
+    void testCsvDeserialization_whenBestMatchesCountIsOmitted_thenLeavesItNull() throws Exception {
+        // Act
+        List<ShooterLogRequest> rows = readRows("""
+                StartDate,EndDate
+                2026-09-01,2026-09-30
+                """);
+
+        // Assert
+        org.junit.jupiter.api.Assertions.assertNull(rows.getFirst().getBestMatchesCount());
+    }
+
+    @Test
     void testCsvDeserialization_whenRowHasASingleMatchId_thenMapsIt() throws Exception {
         // Act
         List<ShooterLogRequest> rows = readRows("StartDate,EndDate,MatchIds\n2026-09-01,2026-09-30,7\n");

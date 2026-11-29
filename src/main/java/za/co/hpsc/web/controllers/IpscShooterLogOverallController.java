@@ -58,8 +58,8 @@ public class IpscShooterLogOverallController {
     @Operation(summary = "Calculate overall results for shooter log",
             description = "Calculate every competitor's "
             + "overall standing in a shooter log: the average of their best "
-            + IpscConstants.SHOOTER_LOG_BEST_MATCHES + " match percentages across the log's "
-            + "matches, ranked within their division, regardless of competitor category, whether or not they are "
+            + "match percentages across the log's matches, as many as the log's best matches count, or "
+            + IpscConstants.SHOOTER_LOG_BEST_MATCHES + " if it has none, ranked within their division, regardless of competitor category, whether or not they are "
             + "verified. Every match must be scheduled within the log's "
             + "dates, which is checked again as a match can be rescheduled after it was added. Calculating again "
             + "updates the existing overall results and removes those of competitors who no longer qualify.")

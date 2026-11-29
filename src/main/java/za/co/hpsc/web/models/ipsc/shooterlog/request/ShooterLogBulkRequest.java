@@ -15,8 +15,8 @@ import java.util.List;
  * <p>
  * Read from CSV only, through {@link ShooterLogBulkRequestCsvMixIn}. A bulk replacement uses the row as a full
  * {@link ShooterLogRequest}, so both dates are required, and ignores {@code addMatchIds} and
- * {@code removeMatchIds}. A bulk partial update treats a date left empty, and a {@code matchIds} left empty, as
- * unchanged, and adds and removes the matches in {@code addMatchIds} and {@code removeMatchIds}.
+ * {@code removeMatchIds}. A bulk partial update treats a date left empty, a {@code matchIds} left empty and a
+ * {@code bestMatchesCount} left empty as unchanged, and adds and removes the matches in {@code addMatchIds} and {@code removeMatchIds}.
  * </p>
  *
  * @see ShooterLogPatchRequest
@@ -46,7 +46,25 @@ public class ShooterLogBulkRequest extends ShooterLogRequest {
      */
     public ShooterLogBulkRequest(Long shooterLogId, LocalDate startDate, LocalDate endDate, List<Long> matchIds,
                                  List<Long> addMatchIds, List<Long> removeMatchIds) {
-        super(startDate, endDate, matchIds);
+        this(shooterLogId, startDate, endDate, matchIds, addMatchIds, removeMatchIds, null);
+    }
+
+    /**
+     * Constructs a row with a best matches count.
+     *
+     * @param shooterLogId     the identifier of the shooter log to change; may be null, which the import reports for
+     *                         the row.
+     * @param startDate        the date the shooter log starts on; may be null.
+     * @param endDate          the date the shooter log ends on; may be null.
+     * @param matchIds         the identifiers of the matches the shooter log covers; may be null or empty.
+     * @param addMatchIds      the identifiers of the matches to add to the log; may be null or empty.
+     * @param removeMatchIds   the identifiers of the matches to remove from the log; may be null or empty.
+     * @param bestMatchesCount the number of best matches that count towards an overall; may be null.
+     * @since 18.4.0
+     */
+    public ShooterLogBulkRequest(Long shooterLogId, LocalDate startDate, LocalDate endDate, List<Long> matchIds,
+                                 List<Long> addMatchIds, List<Long> removeMatchIds, Integer bestMatchesCount) {
+        super(startDate, endDate, matchIds, bestMatchesCount);
         this.shooterLogId = shooterLogId;
         this.addMatchIds = (addMatchIds == null) ? new ArrayList<>() : addMatchIds;
         this.removeMatchIds = (removeMatchIds == null) ? new ArrayList<>() : removeMatchIds;

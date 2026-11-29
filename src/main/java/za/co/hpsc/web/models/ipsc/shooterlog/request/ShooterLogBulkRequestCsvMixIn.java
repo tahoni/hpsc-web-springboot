@@ -31,6 +31,7 @@ public abstract class ShooterLogBulkRequestCsvMixIn {
             @JsonProperty("EndDate") @JsonFormat(pattern = IpscConstants.IPSC_INPUT_DATE_FORMAT) LocalDate endDate,
             @JsonProperty("MatchIds") List<Long> matchIds,
             @JsonProperty("AddMatchIds") List<Long> addMatchIds,
-            @JsonProperty("RemoveMatchIds") List<Long> removeMatchIds) {
+            @JsonProperty("RemoveMatchIds") List<Long> removeMatchIds,
+            @JsonProperty("BestMatchesCount") Integer bestMatchesCount) {
     }
 }

@@ -106,7 +106,7 @@ public class IpscShooterLogOverallServiceImpl implements IpscShooterLogOverallSe
             overall.setCompetitor(latest.getCompetitor());
             overall.setCompetitorCategory(latest.getCompetitorCategory());
             overall.setDivision(latest.getDivision());
-            List<MatchCompetitor> bestResults = bestResults(results);
+            List<MatchCompetitor> bestResults = bestResults(results, shooterLog);
             overall.setPercentageInLog(averagePercentage(bestResults));
             overall.setMatches(matchesOfResults(bestResults));
             overall.setDateCalculated(dateCalculated);
@@ -206,7 +206,7 @@ public class IpscShooterLogOverallServiceImpl implements IpscShooterLogOverallSe
                 return false;
             }
             // An overall calculated before its matches were recorded, or from other matches, is out of date
-            Set<Long> expectedMatchIds = matchesOfResults(bestResults(resultsByCompetitorId.get(entry.getKey())))
+            Set<Long> expectedMatchIds = matchesOfResults(bestResults(resultsByCompetitorId.get(entry.getKey()), shooterLog))
                     .stream().map(IpscMatch::getId).collect(Collectors.toSet());
             Set<Long> recordedMatchIds = (existing.getMatches() == null) ? Set.of()
                     : existing.getMatches().stream().map(IpscMatch::getId)
@@ -251,8 +251,8 @@ public class IpscShooterLogOverallServiceImpl implements IpscShooterLogOverallSe
 
     /**
      * Picks the results that count towards a competitor's overall: their
-     * {@link IpscConstants#SHOOTER_LOG_BEST_MATCHES} highest percentages across the matches of a shooter log, or all
-     * of them if they have fewer. Equal percentages are taken from the most recent match first, so the same results
+     * highest percentages across the matches of a shooter log, or all of them if they have fewer. How many count is
+     * the log's best matches count, or {@link IpscConstants#SHOOTER_LOG_BEST_MATCHES} if it has none. Equal percentages are taken from the most recent match first, so the same results
      * are picked every time.
      *
      * <p>
@@ -260,16 +260,19 @@ public class IpscShooterLogOverallServiceImpl implements IpscShooterLogOverallSe
      * lack one. Tolerating that, rather than failing, keeps one bad row from blocking the whole log's calculation.
      * </p>
      *
-     * @param results the competitor's match competitors in the log.
+     * @param results    the competitor's match competitors in the log.
+     * @param shooterLog the shooter log, whose best matches count says how many results count.
      * @return the best results, highest percentage first.
      */
-    private List<MatchCompetitor> bestResults(List<MatchCompetitor> results) {
+    private List<MatchCompetitor> bestResults(List<MatchCompetitor> results, ShooterLog shooterLog) {
+        int limit = (shooterLog.getBestMatchesCount() == null) ? IpscConstants.SHOOTER_LOG_BEST_MATCHES
+                : shooterLog.getBestMatchesCount();
         return results.stream()
                 .filter(result -> result.getPercentage() != null)
                 .sorted(Comparator.comparing(MatchCompetitor::getPercentage, Comparator.reverseOrder())
                         .thenComparing(result -> result.getMatch().getScheduledDate(), Comparator.reverseOrder())
                         .thenComparing(MatchCompetitor::getId))
-                .limit(IpscConstants.SHOOTER_LOG_BEST_MATCHES)
+                .limit(limit)
                 .toList();
     }
 

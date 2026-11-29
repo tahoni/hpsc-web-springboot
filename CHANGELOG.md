@@ -44,6 +44,21 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 - **`ShooterLog.bestMatchesCount`:** A nullable `Integer` mapped to `shooter_log.best_matches_count`, the number of a
   competitor's best matches in the shooter log that count towards their overall percentage.
 
+##### Models
+
+- **`bestMatchesCount`:** Added to `ShooterLogRequest`, `ShooterLogPatchRequest`, `ShooterLogResponse` and
+  `ShooterLogRow`, and to the `BestMatchesCount` column of the bulk shooter log CSV imports. It must be at least 1 when
+  given. A replacement or create sets it, so leaving it out clears it; a partial update leaves it unchanged when
+  omitted.
+
+#### 🔄 Changed
+
+##### Services
+
+- **`IpscShooterLogOverallServiceImpl`:** Averages as many of a competitor's best matches as the shooter log's
+  `bestMatchesCount`, or `IpscConstants.SHOOTER_LOG_BEST_MATCHES` (6) when the log has none. A change to the count
+  changes which matches are recorded for an overall, so the next calculation recalculates it.
+
 #### 🗑️ Removed
 
 ##### Database

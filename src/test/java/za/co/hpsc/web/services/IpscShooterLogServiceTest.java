@@ -253,6 +253,31 @@ class IpscShooterLogServiceTest {
         assertEquals(List.of(10L), response.getMatchIds());
     }
 
+    @Test
+    void testCreateShooterLog_whenRequestHasBestMatchesCount_thenSavesIt() {
+        // Arrange
+        ShooterLogRequest request = new ShooterLogRequest(LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30),
+                List.of(), 4);
+        when(transactionService.saveShooterLog(any(ShooterLog.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        // Act
+        ShooterLogResponse response = ipscShooterLogService.createShooterLog(request);
+
+        // Assert
+        assertEquals(4, response.getBestMatchesCount());
+    }
+
+    @Test
+    void testCreateShooterLog_whenBestMatchesCountIsBelowOne_thenThrowsValidationException() {
+        // Arrange
+        ShooterLogRequest request = new ShooterLogRequest(LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30),
+                List.of(), 0);
+
+        // Act & Assert
+        assertThrows(ValidationException.class, () -> ipscShooterLogService.createShooterLog(request));
+        verifyNoInteractions(transactionService);
+    }
+
     // patchShooterLog()
     @Test
     void testPatchShooterLog_whenEmptyRequest_thenLeavesTheLogUnchanged() {
@@ -268,6 +293,38 @@ class IpscShooterLogServiceTest {
         assertEquals(LocalDate.of(2026, 9, 1), response.getStartDate());
         assertEquals(List.of(10L), response.getMatchIds());
         verifyNoInteractions(ipscMatchRepository);
+    }
+
+    @Test
+    void testPatchShooterLog_whenRequestHasBestMatchesCount_thenChangesIt() {
+        // Arrange
+        ShooterLog shooterLog = shooterLog(1L, match(10L));
+        shooterLog.setBestMatchesCount(6);
+        when(shooterLogRepository.findByIdWithMatches(1L)).thenReturn(Optional.of(shooterLog));
+        when(transactionService.saveShooterLog(shooterLog)).thenReturn(shooterLog);
+        ShooterLogPatchRequest request = new ShooterLogPatchRequest();
+        request.setBestMatchesCount(3);
+
+        // Act
+        ShooterLogResponse response = ipscShooterLogService.patchShooterLog(1L, request);
+
+        // Assert
+        assertEquals(3, response.getBestMatchesCount());
+    }
+
+    @Test
+    void testPatchShooterLog_whenRequestHasNoBestMatchesCount_thenLeavesItUnchanged() {
+        // Arrange
+        ShooterLog shooterLog = shooterLog(1L, match(10L));
+        shooterLog.setBestMatchesCount(6);
+        when(shooterLogRepository.findByIdWithMatches(1L)).thenReturn(Optional.of(shooterLog));
+        when(transactionService.saveShooterLog(shooterLog)).thenReturn(shooterLog);
+
+        // Act
+        ShooterLogResponse response = ipscShooterLogService.patchShooterLog(1L, new ShooterLogPatchRequest());
+
+        // Assert
+        assertEquals(6, response.getBestMatchesCount());
     }
 
     @Test

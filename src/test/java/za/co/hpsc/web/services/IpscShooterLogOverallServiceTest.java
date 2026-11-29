@@ -255,6 +255,32 @@ class IpscShooterLogOverallServiceTest {
     }
 
     @Test
+    void testCalculateShooterLogOverall_whenLogHasABestMatchesCount_thenAveragesOnlyThatManyOfTheBestMatches()
+            throws NonFatalException {
+        // Arrange: three matches on 90, 80 and 10, with the log counting its best two
+        List<IpscMatch> matches = new ArrayList<>();
+        List<MatchCompetitor> results = new ArrayList<>();
+        Competitor competitor = competitor(5L);
+        String[] percentages = {"90", "80", "10"};
+        for (int index = 0; index < percentages.length; index++) {
+            IpscMatch match = match(10L + index, index + 1);
+            matches.add(match);
+            results.add(shooterResult(100L + index, match, competitor, percentages[index], Division.OPEN));
+        }
+        ShooterLog shooterLog = shooterLog(1L, matches.toArray(new IpscMatch[0]));
+        shooterLog.setBestMatchesCount(2);
+        stubLog(shooterLog, results, List.of());
+
+        // Act
+        ipscShooterLogOverallService.calculateShooterLogOverall(1L);
+
+        // Assert
+        ShooterLogOverall saved = savedOverallResults().getFirst();
+        assertEquals(new BigDecimal("85.00"), saved.getPercentageInLog());
+        assertEquals(List.of(matches.get(0), matches.get(1)), saved.getMatches());
+    }
+
+    @Test
     void testCalculateShooterLogOverall_whenCompetitorHasSeveralMoreMatchesThanCount_thenDropsEveryWorstOne()
             throws NonFatalException {
         // Arrange: three more matches than count, the worst three scattered through the log, on 10, 20 and 30, and the

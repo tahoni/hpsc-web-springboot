@@ -52,16 +52,23 @@ public class ShooterLogPatchRequest {
      * ignored; may be null or empty.
      */
     private List<Long> removeMatchIds;
+    /**
+     * The number of a competitor's best matches in the shooter log that count towards their overall percentage;
+     * may be null, which leaves the log's count unchanged.
+     */
+    private Integer bestMatchesCount;
 
     /**
      * Checks the match identifiers to add and remove before any of it is used. Nothing is looked up, so an identifier
      * that is present but unknown is not caught here.
      *
      * @throws ValidationException if an identifier in {@code addMatchIds} or {@code removeMatchIds} is null, or one is
-     *                             in both, as the request would then both add and remove the same match.
+     *                             in both, as the request would then both add and remove the same match, or the
+     *                             best matches count is below 1.
      * @since 16.4.0
      */
     public void validate() {
+        ShooterLogRequest.validateBestMatchesCount(bestMatchesCount);
         if (hasNull(addMatchIds) || hasNull(removeMatchIds)) {
             throw new ValidationException("Shooter log match IDs to add or remove must not be null.");
         }

@@ -94,4 +94,14 @@ class ShooterLogPatchRequestTest {
         assertNotNull(request.getMatchIds());
         assertTrue(request.getMatchIds().isEmpty());
     }
+
+    @Test
+    void testValidate_whenBestMatchesCountIsBelowOne_thenThrowsValidationException() {
+        // Arrange
+        ShooterLogPatchRequest request = new ShooterLogPatchRequest();
+        request.setBestMatchesCount(0);
+
+        // Act & Assert
+        org.junit.jupiter.api.Assertions.assertThrows(za.co.hpsc.web.exceptions.ValidationException.class, request::validate);
+    }
 }

@@ -40,22 +40,43 @@ public class ShooterLogRequest {
      * yet. A replacement request's list replaces the log's matches in full.
      */
     private List<Long> matchIds = new ArrayList<>();
+    /**
+     * The number of a competitor's best matches in the shooter log that count towards their overall percentage; may
+     * be null, in which case {@link IpscConstants#SHOOTER_LOG_BEST_MATCHES} applies. A replacement request's value
+     * replaces the log's, so null clears it.
+     */
+    private Integer bestMatchesCount;
 
     /**
-     * Constructs a {@code ShooterLogRequest} from its JSON representation.
+     * Constructs a {@code ShooterLogRequest} without a best matches count.
      *
      * @param startDate the date the shooter log starts on. Must not be null.
      * @param endDate   the date the shooter log ends on. Must not be null or before {@code startDate}.
      * @param matchIds  the identifiers of the matches the shooter log covers; may be null or empty.
      * @since 16.1.0
      */
+    public ShooterLogRequest(LocalDate startDate, LocalDate endDate, List<Long> matchIds) {
+        this(startDate, endDate, matchIds, null);
+    }
+
+    /**
+     * Constructs a {@code ShooterLogRequest} from its JSON representation.
+     *
+     * @param startDate        the date the shooter log starts on. Must not be null.
+     * @param endDate          the date the shooter log ends on. Must not be null or before {@code startDate}.
+     * @param matchIds         the identifiers of the matches the shooter log covers; may be null or empty.
+     * @param bestMatchesCount the number of best matches that count towards an overall; may be null, else at least 1.
+     * @since 18.4.0
+     */
     @JsonCreator
     public ShooterLogRequest(@JsonProperty(value = "startDate", required = true) LocalDate startDate,
                              @JsonProperty(value = "endDate", required = true) LocalDate endDate,
-                             @JsonProperty("matchIds") List<Long> matchIds) {
+                             @JsonProperty("matchIds") List<Long> matchIds,
+                             @JsonProperty("bestMatchesCount") Integer bestMatchesCount) {
         this.startDate = startDate;
         this.endDate = endDate;
         this.matchIds = (matchIds == null) ? new ArrayList<>() : matchIds;
+        this.bestMatchesCount = bestMatchesCount;
     }
 
     /**
@@ -63,7 +84,7 @@ public class ShooterLogRequest {
      * looked up, so a match identifier that is present but unknown is not caught here.
      *
      * @throws ValidationException if the start date or end date is missing, the end date is before the start date, or
-     *                             a match identifier is null.
+     *                             a match identifier is null, or the best matches count is below 1.
      * @since 16.1.0
      */
     public void validate() {
@@ -78,6 +99,20 @@ public class ShooterLogRequest {
         }
         if ((matchIds != null) && matchIds.stream().anyMatch(Objects::isNull)) {
             throw new ValidationException("Shooter log match IDs must not be null.");
+        }
+        validateBestMatchesCount(bestMatchesCount);
+    }
+
+    /**
+     * Checks a best matches count.
+     *
+     * @param bestMatchesCount the count to check; may be null.
+     * @throws ValidationException if the count is present and below 1.
+     * @since 18.4.0
+     */
+    static void validateBestMatchesCount(Integer bestMatchesCount) {
+        if ((bestMatchesCount != null) && (bestMatchesCount < 1)) {
+            throw new ValidationException("Shooter log best matches count must be at least 1.");
         }
     }
 }
