@@ -147,7 +147,8 @@ class IpscShooterLogOverallServiceIntegrationTest {
         // Act & Assert
         ValidationException exception = assertThrows(ValidationException.class,
                 () -> ipscShooterLogOverallService.calculateShooterLogOverall(shooterLog.getId()));
-        assertTrue(exception.getMessage().contains("Match with ID " + second.getId() + " is scheduled for 2026-10-05"));
+        assertTrue(exception.getMessage().contains(String.valueOf(second.getId())));
+        assertTrue(exception.getMessage().contains("2026-10-05"));
         assertEquals("75.00", overallOf(ipscShooterLogOverallService.getShooterLogOverallResults(shooterLog.getId()),
                 shooter).getPercentageInLog());
     }

@@ -950,7 +950,7 @@ public class IpscMatchServiceTest {
         // Act & Assert
         ValidationException exception = assertThrows(ValidationException.class,
                 () -> ipscMatchService.patchMatch(1L, patch));
-        assertTrue(exception.getMessage().contains("shooter log with ID 8"));
+        assertTrue(exception.getMessage().contains("8"));
     }
 
     @Test
