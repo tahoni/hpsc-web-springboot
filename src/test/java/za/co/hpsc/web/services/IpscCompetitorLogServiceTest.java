@@ -666,7 +666,7 @@ class IpscCompetitorLogServiceTest {
     }
 
     @Test
-    void testCalculateCompetitorLog_whenCompetitorChangedDivision_thenUsesTheMostRecentMatchsDivision()
+    void testCalculateCompetitorLog_whenCompetitorShotTwoDivisions_thenSavesOneRowPerDivisionFromThatDivisionsMatches()
             throws NonFatalException {
         // Arrange
         IpscMatch earlier = match(10L, 1);
@@ -680,8 +680,42 @@ class IpscCompetitorLogServiceTest {
         // Act
         ipscCompetitorLogService.calculateCompetitorLog(1L);
 
+        // Assert: each division is calculated from its own match alone, and ranked within the division
+        List<CompetitorLog> saved = savedOverallResults();
+        assertEquals(2, saved.size());
+        CompetitorLog open = saved.stream().filter(log -> log.getDivision() == Division.OPEN).findFirst().orElseThrow();
+        CompetitorLog production = saved.stream().filter(log -> log.getDivision() == Division.PRODUCTION)
+                .findFirst().orElseThrow();
+        assertEquals(new BigDecimal("70.00"), open.getPercentageInLog());
+        assertEquals(List.of(earlier), open.getMatches());
+        assertEquals(1, open.getRankInLog());
+        assertEquals(new BigDecimal("90.00"), production.getPercentageInLog());
+        assertEquals(List.of(later), production.getMatches());
+        assertEquals(1, production.getRankInLog());
+    }
+
+    @Test
+    void testCalculateCompetitorLog_whenCompetitorNoLongerShotADivision_thenDeletesThatDivisionsRow()
+            throws NonFatalException {
+        // Arrange: the competitor has a row for Open and one for Production, but now only has results in Open
+        IpscMatch match = match(10L, 1);
+        ShooterLogPeriod shooterLogPeriod = shooterLogPeriod(1L, match);
+        Competitor competitor = competitor(5L);
+        CompetitorLog openRow = overall(50L, shooterLogPeriod, competitor, LocalDateTime.of(2026, 10, 1, 9, 0));
+        CompetitorLog productionRow = overall(51L, shooterLogPeriod, competitor, LocalDateTime.of(2026, 10, 1, 9, 0));
+        productionRow.setDivision(Division.PRODUCTION);
+        stubLog(shooterLogPeriod, List.of(competitorResult(100L, match, competitor, "70", Division.OPEN)),
+                List.of(openRow, productionRow));
+
+        // Act
+        ipscCompetitorLogService.calculateCompetitorLog(1L);
+
         // Assert
-        assertEquals(Division.PRODUCTION, savedOverallResults().getFirst().getDivision());
+        ArgumentCaptor<List<CompetitorLog>> savedCaptor = listCaptor();
+        ArgumentCaptor<List<CompetitorLog>> deletedCaptor = listCaptor();
+        verify(transactionService).replaceCompetitorLogResults(savedCaptor.capture(), deletedCaptor.capture());
+        assertEquals(List.of(openRow), savedCaptor.getValue());
+        assertEquals(List.of(productionRow), deletedCaptor.getValue());
     }
 
     @Test

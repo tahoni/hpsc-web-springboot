@@ -58,6 +58,11 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 - **`IpscShooterLogOverallServiceImpl`:** Averages as many of a competitor's best matches as the shooter log's
   `bestMatchesCount`, or `IpscConstants.SHOOTER_LOG_BEST_MATCHES` (6) when the log has none. A change to the count
   changes which matches are recorded for an overall, so the next calculation recalculates it.
+- **`IpscCompetitorLogServiceImpl`:** Calculates one competitor log per competitor and division in a shooter log
+  period, instead of one per competitor in the division of their most recent match. Each is the average of the
+  competitor's best matches in that division alone, ranked against the others in the division. A competitor who no
+  longer has a match in a division loses that division's row. `CompetitorLogRepository` now also treats a competitor with
+  no row for a division they scored in as needing a recalculation.
 
 ##### Database
 

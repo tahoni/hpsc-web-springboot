@@ -38,6 +38,16 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
     /** How long after an overall was calculated an update to its source data must be to force a recalculation. */
     private static final Duration RECALCULATION_THRESHOLD = Duration.ofMinutes(5);
 
+    /**
+     * A competitor in a division, which is what a competitor log is for: a competitor has one in each division they
+     * shot in.
+     *
+     * @param competitorId the identifier of the competitor.
+     * @param division     the division.
+     */
+    private record CompetitorDivision(Long competitorId, Division division) {
+    }
+
     private final ShooterLogPeriodRepository shooterLogPeriodRepository;
     private final CompetitorLogRepository competitorLogRepository;
     private final MatchCompetitorRepository matchCompetitorRepository;
@@ -64,7 +74,7 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
         ShooterLogPeriodHelpers.validateMatchesWithinDates(shooterLogPeriod);
         List<Long> matchIds = matchesOf(shooterLogPeriod).stream().map(IpscMatch::getId).toList();
 
-        Map<Long, List<MatchCompetitor>> resultsByCompetitorId = new LinkedHashMap<>();
+        Map<CompetitorDivision, List<MatchCompetitor>> resultsByCompetitorDivision = new LinkedHashMap<>();
         if (!matchIds.isEmpty()) {
             List<MatchCompetitor> matchCompetitors =
                     matchCompetitorRepository.findAllByMatchIdInWithCompetitorAndMatch(matchIds);
@@ -73,44 +83,48 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
                 if (!hasPoints(matchCompetitor)) {
                     continue;
                 }
-                resultsByCompetitorId
-                        .computeIfAbsent(matchCompetitor.getCompetitor().getId(), id -> new ArrayList<>())
+                resultsByCompetitorDivision
+                        .computeIfAbsent(new CompetitorDivision(matchCompetitor.getCompetitor().getId(),
+                                matchCompetitor.getDivision()), key -> new ArrayList<>())
                         .add(matchCompetitor);
             }
         }
 
-        // Overall Results already calculated, found by their competitor, so calculating again updates them
-        Map<Long, CompetitorLog> existingByCompetitorId = new HashMap<>();
+        // Competitor logs already calculated, found by their competitor and division, so calculating again updates
+        // them
+        Map<CompetitorDivision, CompetitorLog> existingByCompetitorDivision = new HashMap<>();
         for (CompetitorLog existing : competitorLogRepository.findAllByShooterLogPeriodIdWithDetails(shooterLogPeriodId)) {
-            existingByCompetitorId.put(existing.getCompetitor().getId(), existing);
+            existingByCompetitorDivision.put(
+                    new CompetitorDivision(existing.getCompetitor().getId(), existing.getDivision()), existing);
         }
 
-        if (isUpToDate(shooterLogPeriod, resultsByCompetitorId, existingByCompetitorId)) {
+        if (isUpToDate(shooterLogPeriod, resultsByCompetitorDivision, existingByCompetitorDivision)) {
             return getCompetitorLogResults(shooterLogPeriodId);
         }
 
-        // Competitors are ranked against the others in their division, taken from their most recent match in the
-        // log, regardless of competitor category. A match's scheduled date and a result's category are never null:
-        // both columns are NOT NULL
+        // A competitor has one competitor log in each division they shot in, calculated from their matches in that
+        // division alone, and is ranked against the others in the division, regardless of competitor category, which
+        // is taken from their most recent match in it. A match's scheduled date and a result's category are never
+        // null: both columns are NOT NULL
         Map<Division, List<CompetitorLog>> groups = new LinkedHashMap<>();
         LocalDateTime dateCalculated = LocalDateTime.now();
-        for (Map.Entry<Long, List<MatchCompetitor>> entry : resultsByCompetitorId.entrySet()) {
+        for (Map.Entry<CompetitorDivision, List<MatchCompetitor>> entry : resultsByCompetitorDivision.entrySet()) {
             List<MatchCompetitor> results = entry.getValue();
             MatchCompetitor latest = results.stream()
                     .max(Comparator.comparing((MatchCompetitor result) -> result.getMatch().getScheduledDate())
                             .thenComparing(MatchCompetitor::getId))
                     .orElseThrow();
 
-            CompetitorLog overall = existingByCompetitorId.getOrDefault(entry.getKey(), new CompetitorLog());
+            CompetitorLog overall = existingByCompetitorDivision.getOrDefault(entry.getKey(), new CompetitorLog());
             overall.setShooterLogPeriod(shooterLogPeriod);
             overall.setCompetitor(latest.getCompetitor());
             overall.setCompetitorCategory(latest.getCompetitorCategory());
-            overall.setDivision(latest.getDivision());
+            overall.setDivision(entry.getKey().division());
             List<MatchCompetitor> bestResults = bestResults(results, shooterLogPeriod);
             overall.setPercentageInLog(averagePercentage(bestResults));
             overall.setMatches(matchesOfResults(bestResults));
             overall.setDateCalculated(dateCalculated);
-            groups.computeIfAbsent(latest.getDivision(), group -> new ArrayList<>()).add(overall);
+            groups.computeIfAbsent(entry.getKey().division(), group -> new ArrayList<>()).add(overall);
         }
 
         List<CompetitorLog> toSave = new ArrayList<>();
@@ -118,9 +132,9 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
             rank(group);
             toSave.addAll(group);
         }
-        // A competitor who no longer has a result in the log no longer has an overall in it
-        List<CompetitorLog> toDelete = existingByCompetitorId.entrySet().stream()
-                .filter(existing -> !resultsByCompetitorId.containsKey(existing.getKey()))
+        // A competitor who no longer has a result in a division in the log no longer has a competitor log in it
+        List<CompetitorLog> toDelete = existingByCompetitorDivision.entrySet().stream()
+                .filter(existing -> !resultsByCompetitorDivision.containsKey(existing.getKey()))
                 .map(Map.Entry::getValue)
                 .toList();
         transactionService.replaceCompetitorLogResults(toSave, toDelete);
@@ -177,36 +191,37 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
     }
 
     /**
-     * Whether a shooter log period's overall results are up to date: exactly the competitors with a match competitor in the
-     * log have one, each has been calculated, and none of the match competitors, the shooter log period or its matches was
+     * Whether a shooter log period's competitor logs are up to date: exactly the competitors with a match competitor in
+     * a division in the log have one for it, each has been calculated, and none of the match competitors, the shooter log period or its matches was
      * updated at least {@link #RECALCULATION_THRESHOLD} after the oldest overall was calculated. A match updated
      * within the log's dates, such as one rescheduled to another day, can change which of a competitor's matches is
      * the most recent.
      *
      * @param shooterLogPeriod            the shooter log period the overall results are for.
-     * @param resultsByCompetitorId the log's match competitors, by competitor ID.
-     * @param existingByCompetitorId the log's existing overall results, by competitor ID.
+     * @param resultsByCompetitorDivision  the log's match competitors, by competitor and division.
+     * @param existingByCompetitorDivision the log's existing competitor logs, by competitor and division.
      * @return {@code true} if the overall results can be returned as they are; {@code false} if they must be
      * recalculated.
      */
-    private boolean isUpToDate(ShooterLogPeriod shooterLogPeriod, Map<Long, List<MatchCompetitor>> resultsByCompetitorId,
-                               Map<Long, CompetitorLog> existingByCompetitorId) {
-        if (!resultsByCompetitorId.keySet().equals(existingByCompetitorId.keySet())) {
+    private boolean isUpToDate(ShooterLogPeriod shooterLogPeriod,
+                               Map<CompetitorDivision, List<MatchCompetitor>> resultsByCompetitorDivision,
+                               Map<CompetitorDivision, CompetitorLog> existingByCompetitorDivision) {
+        if (!resultsByCompetitorDivision.keySet().equals(existingByCompetitorDivision.keySet())) {
             return false;
         }
-        if (existingByCompetitorId.isEmpty()) {
+        if (existingByCompetitorDivision.isEmpty()) {
             // No competitors, so there is nothing to calculate
             return true;
         }
 
         LocalDateTime oldestCalculated = null;
-        for (Map.Entry<Long, CompetitorLog> entry : existingByCompetitorId.entrySet()) {
+        for (Map.Entry<CompetitorDivision, CompetitorLog> entry : existingByCompetitorDivision.entrySet()) {
             CompetitorLog existing = entry.getValue();
             if (existing.getDateCalculated() == null) {
                 return false;
             }
             // An overall calculated before its matches were recorded, or from other matches, is out of date
-            Set<Long> expectedMatchIds = matchesOfResults(bestResults(resultsByCompetitorId.get(entry.getKey()), shooterLogPeriod))
+            Set<Long> expectedMatchIds = matchesOfResults(bestResults(resultsByCompetitorDivision.get(entry.getKey()), shooterLogPeriod))
                     .stream().map(IpscMatch::getId).collect(Collectors.toSet());
             Set<Long> recordedMatchIds = (existing.getMatches() == null) ? Set.of()
                     : existing.getMatches().stream().map(IpscMatch::getId)
@@ -219,7 +234,7 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
             }
         }
 
-        for (List<MatchCompetitor> results : resultsByCompetitorId.values()) {
+        for (List<MatchCompetitor> results : resultsByCompetitorDivision.values()) {
             for (MatchCompetitor result : results) {
                 if (isUpdatedSignificantlyAfter(result.getDateUpdated(), oldestCalculated)) {
                     return false;

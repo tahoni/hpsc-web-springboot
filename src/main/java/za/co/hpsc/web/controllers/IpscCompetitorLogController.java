@@ -57,7 +57,7 @@ public class IpscCompetitorLogController {
     @PostMapping(value = "/logs/{shooterLogPeriodId}", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Calculate overall results for shooter log period",
             description = "Calculate every competitor's "
-            + "overall standing in a shooter log period: the average of their best "
+            + "overall standing in each division of a shooter log period, one row per competitor and division: the average of their best "
             + "match percentages across the log's matches, as many as the log's best matches count, or "
             + IpscConstants.SHOOTER_LOG_BEST_MATCHES + " if it has none, ranked within their division, regardless of competitor category, whether or not they are "
             + "verified. Every match must be scheduled within the log's "

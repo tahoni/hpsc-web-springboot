@@ -30,11 +30,11 @@ public interface CompetitorLogRepository extends JpaRepository<CompetitorLog, Lo
             + "order by cl.shooterLogPeriod.id")
     List<Long> findShooterLogPeriodIdsWithoutDateCalculated();
 
-    // The shooter log periods that have a competitor with points above zero in one of their matches who has no overall result
-    // in the log at all, such as a competitor who was not included before, which has no row to be marked as not yet
-    // calculated.
+    // The shooter log periods that have a competitor with points above zero in one of their matches who has no
+    // competitor log for that division in the period at all, such as a competitor who was not included before, which
+    // has no row to be marked as not yet calculated.
     @Query("select distinct sl.id from ShooterLogPeriod sl join sl.matches m join MatchCompetitor mc on mc.match.id = m.id "
             + "where mc.points > 0 and not exists (select 1 from CompetitorLog cl where cl.shooterLogPeriod.id = sl.id "
-            + "and cl.competitor.id = mc.competitor.id) order by sl.id")
+            + "and cl.competitor.id = mc.competitor.id and cl.division = mc.division) order by sl.id")
     List<Long> findShooterLogPeriodIdsWithoutCompetitorLogForScoringCompetitor();
 }
