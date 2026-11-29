@@ -153,6 +153,7 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
 
     @Override
     public CompetitorLogResponseHolder getCompetitorLogResults(Long shooterLogPeriodId) throws NonFatalException {
+        startupRecalculationStatus.ensureNotRunning();
         ShooterLogPeriod shooterLogPeriod = findShooterLogPeriodOrThrow(shooterLogPeriodId);
         List<CompetitorLogResponse> competitorLogResults =
                 competitorLogRepository.findAllByShooterLogPeriodIdWithDetails(shooterLogPeriodId).stream()
@@ -163,6 +164,7 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
 
     @Override
     public List<CompetitorLogResponseHolder> getAllCompetitorLogResults() {
+        startupRecalculationStatus.ensureNotRunning();
         // Grouped by shooter log period ID, so a log without overall results is still returned, with none
         Map<Long, List<CompetitorLogResponse>> overallResultsByShooterLogPeriodId = new HashMap<>();
         for (CompetitorLog competitorLog : competitorLogRepository.findAllWithDetails()) {

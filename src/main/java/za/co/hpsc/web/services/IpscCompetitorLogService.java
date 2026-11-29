@@ -69,7 +69,8 @@ public interface IpscCompetitorLogService {
      * @return the shooter log period, linked to its overall results in order of creation; the overall results are empty if
      * none has been
      * calculated.
-     * @throws NonFatalException if no shooter log period with {@code shooterLogPeriodId} exists.
+     * @throws NonFatalException if no shooter log period with {@code shooterLogPeriodId} exists, or the application is
+     *                           still recalculating results after it started.
      * @since 16.1.0
      */
     CompetitorLogResponseHolder getCompetitorLogResults(Long shooterLogPeriodId) throws NonFatalException;
@@ -79,7 +80,8 @@ public interface IpscCompetitorLogService {
      *
      * @return one holder per shooter log period, ordered by start date, earliest first, each linking the log to its
      * overall results, which are empty for a log none has been calculated for; empty if there are no shooter log periods.
+     * @throws NonFatalException if the application is still recalculating results after it started.
      * @since 16.1.0
      */
-    List<CompetitorLogResponseHolder> getAllCompetitorLogResults();
+    List<CompetitorLogResponseHolder> getAllCompetitorLogResults() throws NonFatalException;
 }

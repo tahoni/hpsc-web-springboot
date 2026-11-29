@@ -8,6 +8,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import za.co.hpsc.web.exceptions.NonFatalException;
+import za.co.hpsc.web.exceptions.RecalculationInProgressException;
 import za.co.hpsc.web.models.ipsc.competitorresult.response.CompetitorResponseHolder;
 import za.co.hpsc.web.services.IpscCompetitorResultService;
 
@@ -53,6 +54,28 @@ class IpscCompetitorResultControllerTest {
         // Assert
         assertEquals(HttpStatus.OK, result.getStatusCode());
         assertSame(response, result.getBody());
+    }
+
+    @Test
+    void testGetAllCompetitorResults_whenRecalculationIsRunning_thenPropagatesTheConflict() {
+        // Arrange
+        when(ipscCompetitorResultService.getAllCompetitorResults())
+                .thenThrow(new RecalculationInProgressException("busy"));
+
+        // Act & Assert
+        assertThrows(RecalculationInProgressException.class,
+                () -> ipscCompetitorResultController.getAllCompetitorResults());
+    }
+
+    @Test
+    void testGetCompetitorResults_whenRecalculationIsRunning_thenPropagatesTheConflict() throws NonFatalException {
+        // Arrange
+        when(ipscCompetitorResultService.getCompetitorResults(1L))
+                .thenThrow(new RecalculationInProgressException("busy"));
+
+        // Act & Assert
+        assertThrows(RecalculationInProgressException.class,
+                () -> ipscCompetitorResultController.getCompetitorResults(1L));
     }
 
     // getCompetitorResults()

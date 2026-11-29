@@ -84,7 +84,8 @@ public class IpscCompetitorResultController {
      *
      * @param matchId the identifier of the match to retrieve results for.
      * @return the {@link CompetitorResponseHolder} linking the match to its competitor results.
-     * @throws NonFatalException if no match with {@code matchId} exists.
+     * @throws NonFatalException if no match with {@code matchId} exists, or the application is still recalculating
+     *                           results after it started.
      * @since 15.0.0
      */
     @GetMapping(value = "/matches/{matchId}", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -95,6 +96,10 @@ public class IpscCompetitorResultController {
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = CompetitorResponseHolder.class))),
             @ApiResponse(responseCode = "404", description = "No match with this ID could be found.",
+                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = ControllerResponse.class))),
+            @ApiResponse(responseCode = "409", description = "The application is still recalculating results after "
+                    + "it started; try again shortly.",
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = ControllerResponse.class)))
     })
@@ -109,6 +114,7 @@ public class IpscCompetitorResultController {
      *
      * @return one {@link CompetitorResponseHolder} per match, oldest match date first, including those without
      * results.
+     * @throws NonFatalException if the application is still recalculating results after it started.
      * @since 15.0.0
      */
     @GetMapping(value = "", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -117,9 +123,13 @@ public class IpscCompetitorResultController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Competitor results retrieved.",
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            array = @ArraySchema(schema = @Schema(implementation = CompetitorResponseHolder.class))))
+                            array = @ArraySchema(schema = @Schema(implementation = CompetitorResponseHolder.class)))),
+            @ApiResponse(responseCode = "409", description = "The application is still recalculating results after "
+                    + "it started; try again shortly.",
+                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = ControllerResponse.class)))
     })
-    ResponseEntity<List<CompetitorResponseHolder>> getAllCompetitorResults() {
+    ResponseEntity<List<CompetitorResponseHolder>> getAllCompetitorResults() throws NonFatalException {
         return ResponseEntity.ok(ipscCompetitorResultService.getAllCompetitorResults());
     }
 }

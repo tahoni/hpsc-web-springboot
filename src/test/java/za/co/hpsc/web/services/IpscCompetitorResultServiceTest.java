@@ -69,6 +69,18 @@ class IpscCompetitorResultServiceTest {
                 transactionService);
     }
 
+    // getCompetitorResults() and getAllCompetitorResults() while the startup recalculation runs
+    @Test
+    void testGetCompetitorResults_whenTheStartupRecalculationIsRunning_thenThrowsAndTouchesNothing() {
+        // Arrange
+        doThrow(new RecalculationInProgressException("busy")).when(startupRecalculationStatus).ensureNotRunning();
+
+        // Act & Assert
+        assertThrows(RecalculationInProgressException.class, () -> ipscCompetitorResultService.getCompetitorResults(2L));
+        assertThrows(RecalculationInProgressException.class, () -> ipscCompetitorResultService.getAllCompetitorResults());
+        verifyNoInteractions(ipscMatchRepository, competitorResultRepository);
+    }
+
     // calculateMatchCompetitorResult()
     @Test
     void testCalculateMatchCompetitorResult_whenNoCompetitorHasPoints_thenSavesThemWithoutAPercentageOrARank()

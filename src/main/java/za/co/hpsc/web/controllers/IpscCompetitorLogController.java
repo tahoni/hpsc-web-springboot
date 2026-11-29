@@ -89,7 +89,8 @@ public class IpscCompetitorLogController {
      *
      * @param shooterLogPeriodId the identifier of the shooter log period to retrieve overall results for.
      * @return the {@link CompetitorLogResponseHolder} linking the shooter log period to its overall results.
-     * @throws NonFatalException if no shooter log period with {@code shooterLogPeriodId} exists.
+     * @throws NonFatalException if no shooter log period with {@code shooterLogPeriodId} exists, or the application is
+     *                           still recalculating results after it started.
      * @since 16.1.0
      */
     @GetMapping(value = "/logs/{shooterLogPeriodId}", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -100,6 +101,10 @@ public class IpscCompetitorLogController {
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = CompetitorLogResponseHolder.class))),
             @ApiResponse(responseCode = "404", description = "No shooter log period with this ID could be found.",
+                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = ControllerResponse.class))),
+            @ApiResponse(responseCode = "409", description = "The application is still recalculating results after "
+                    + "it started; try again shortly.",
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = ControllerResponse.class)))
     })
@@ -114,6 +119,7 @@ public class IpscCompetitorLogController {
      *
      * @return one {@link CompetitorLogResponseHolder} per shooter log period, earliest start date first, including
      * those without overall results.
+     * @throws NonFatalException if the application is still recalculating results after it started.
      * @since 16.1.0
      */
     @GetMapping(value = "", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -123,9 +129,13 @@ public class IpscCompetitorLogController {
             @ApiResponse(responseCode = "200", description = "Competitor log results retrieved.",
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             array = @ArraySchema(schema = @Schema(
-                                    implementation = CompetitorLogResponseHolder.class))))
+                                    implementation = CompetitorLogResponseHolder.class)))),
+            @ApiResponse(responseCode = "409", description = "The application is still recalculating results after "
+                    + "it started; try again shortly.",
+                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = ControllerResponse.class)))
     })
-    ResponseEntity<List<CompetitorLogResponseHolder>> getAllCompetitorLogResults() {
+    ResponseEntity<List<CompetitorLogResponseHolder>> getAllCompetitorLogResults() throws NonFatalException {
         return ResponseEntity.ok(ipscCompetitorLogService.getAllCompetitorLogResults());
     }
 }

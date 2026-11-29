@@ -70,6 +70,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 - **`IpscCompetitorLogServiceImpl`:** A match in which a competitor's points are none, or zero, has no percentage of
   its own but counts as zero towards their average in the division. A competitor who scored in none of their matches in a division
   gets no competitor log for it.
+- **`IpscCompetitorResultServiceImpl` and `IpscCompetitorLogServiceImpl`:** The retrieve methods, `getCompetitorResults`,
+  `getAllCompetitorResults`, `getCompetitorLogResults` and `getAllCompetitorLogResults`, now also throw a
+  `RecalculationInProgressException` while the application is recalculating results after it started, as the calculate
+  methods do, so the `IpscCompetitorResultController` and `IpscCompetitorLogController` GET endpoints return `409` then.
 - **`IpscCompetitorLogServiceImpl`:** Calculates a competitor log from the `CompetitorResult`s of the shooter log
   period's matches instead of from their `MatchCompetitor`s: each match's competitor results are calculated first, and
   a competitor's average is that of their best `percentageInLog` values in the division, a result without one counting as

@@ -78,6 +78,18 @@ class IpscCompetitorLogServiceTest {
         verifyNoInteractions(shooterLogPeriodRepository, competitorLogRepository, competitorResultRepository, transactionService);
     }
 
+    // getCompetitorLogResults() and getAllCompetitorLogResults() while the startup recalculation runs
+    @Test
+    void testGetCompetitorLogResults_whenTheStartupRecalculationIsRunning_thenThrowsAndTouchesNothing() {
+        // Arrange
+        doThrow(new RecalculationInProgressException("busy")).when(startupRecalculationStatus).ensureNotRunning();
+
+        // Act & Assert
+        assertThrows(RecalculationInProgressException.class, () -> ipscCompetitorLogService.getCompetitorLogResults(1L));
+        assertThrows(RecalculationInProgressException.class, () -> ipscCompetitorLogService.getAllCompetitorLogResults());
+        verifyNoInteractions(shooterLogPeriodRepository, competitorLogRepository);
+    }
+
     // calculateCompetitorLog()
     @Test
     void testCalculateCompetitorLog_whenCompetitorHasFewerMatchesThanCount_thenAveragesAllOfThem()

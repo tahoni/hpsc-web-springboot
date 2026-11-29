@@ -143,6 +143,7 @@ public class IpscCompetitorResultServiceImpl implements IpscCompetitorResultServ
 
     @Override
     public CompetitorResponseHolder getCompetitorResults(Long matchId) throws NonFatalException {
+        startupRecalculationStatus.ensureNotRunning();
         IpscMatch match = findMatchOrThrow(matchId);
         List<CompetitorResultResponse> competitorResults =
                 competitorResultRepository.findAllByMatchIdWithDetails(matchId).stream()
@@ -153,6 +154,7 @@ public class IpscCompetitorResultServiceImpl implements IpscCompetitorResultServ
 
     @Override
     public List<CompetitorResponseHolder> getAllCompetitorResults() {
+        startupRecalculationStatus.ensureNotRunning();
         // Grouped by match ID, so a match without results is still returned, with none
         Map<Long, List<CompetitorResultResponse>> competitorResultsByMatchId = new HashMap<>();
         for (CompetitorResult competitorResult : competitorResultRepository.findAllWithDetails()) {

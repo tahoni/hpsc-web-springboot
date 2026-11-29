@@ -50,7 +50,8 @@ public interface IpscCompetitorResultService {
      * @param matchId the identifier of the match to retrieve results for.
      * @return the match, linked to its competitor results in order of creation; the results are empty if nobody has a
      * result in the match.
-     * @throws NonFatalException if no match with {@code matchId} exists.
+     * @throws NonFatalException if no match with {@code matchId} exists, or the application is still recalculating
+     *                           results after it started.
      * @since 15.0.0
      */
     CompetitorResponseHolder getCompetitorResults(Long matchId) throws NonFatalException;
@@ -60,7 +61,8 @@ public interface IpscCompetitorResultService {
      *
      * @return one holder per match, ordered by match date, oldest first, each linking the match to its competitor
      * results, which are empty for a match nobody has a result in; empty if there are no matches.
+     * @throws NonFatalException if the application is still recalculating results after it started.
      * @since 15.0.0
      */
-    List<CompetitorResponseHolder> getAllCompetitorResults();
+    List<CompetitorResponseHolder> getAllCompetitorResults() throws NonFatalException;
 }
