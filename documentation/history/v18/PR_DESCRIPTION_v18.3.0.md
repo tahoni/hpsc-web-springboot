@@ -35,7 +35,7 @@
   is set, meeting the 97% line and branch minimums at 98.6% line and 99.5% branch coverage
 - [x] `CHANGELOG.md`'s `[Unreleased]` section synced against the branch and renamed to `[18.3.0]`
 - [x] `./mvnw dependency:list` still resolves `h2` to 2.5.252 and `mysql-connector-j` to 26.10.0
-- [ ] Run the migrations against MySQL, with `FLYWAY_MYSQL_URL` set, and confirm `V11_16_0` applies
+- [x] Run the migrations against MySQL, with `FLYWAY_MYSQL_URL` set, and confirm `V11_16_0` applies
 - [ ] Start the application against data calculated before this release and confirm the log reports the recalculation,
   including match results, and that a `POST /ipsc/match-results/matches/{matchId}` during it answers `409`
 - [ ] Calculate a match that has an unverified competitor with points and confirm they are ranked in
