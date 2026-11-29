@@ -163,6 +163,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 
 ##### Repositories
 
+- **`CompetitorRepository.findAllByFullNameIgnoreCase`, `IpscMatchRepository.findAllByClubId` and
+  `MatchCompetitorRepository.findAllByCompetitorIdAndMatchId`, `findAllByMatchIdAndFirearmType`,
+  `findAllByCompetitorIdAndFirearmTypeAndIsVisitorFalse` and `findAllByMatchIdInWithCompetitorAndMatch`:** Removed, as
+  nothing called them.
 - **`CompetitorLogRepository.findAllByShooterLogPeriodId`:** Removed, as only tests called it; they use
   `findAllByShooterLogPeriodIdWithDetails`.
 
