@@ -21,6 +21,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.timeout;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -112,6 +113,47 @@ class StartupRecalculationRunnerTest {
         assertDoesNotThrow(() -> runner.recalculate());
         verify(ipscMatchResultService).calculateMatchResults(2L);
         verify(ipscShooterLogOverallService).calculateShooterLogOverall(7L);
+    }
+
+    @Test
+    void testRecalculate_whenScoringCompetitorsHaveNoResultAtAll_thenRecalculatesTheirMatchesAndLogs()
+            throws NonFatalException {
+        // Arrange: nothing is marked as not yet calculated, but some scoring competitors have no row to mark
+        when(shooterResultRepository.findMatchIdsWithoutResultForScoringCompetitor()).thenReturn(List.of(4L));
+        when(matchResultRepository.findMatchIdsWithoutResultForScoringCompetitor()).thenReturn(List.of(5L));
+        when(shooterLogOverallRepository.findShooterLogIdsWithoutOverallForScoringCompetitor())
+                .thenReturn(List.of(8L));
+
+        // Act
+        runner.recalculate();
+
+        // Assert
+        verify(ipscShooterResultService).calculateMatchShooterResult(4L);
+        verify(ipscMatchResultService).calculateMatchResults(5L);
+        verify(ipscShooterLogOverallService).calculateShooterLogOverall(8L);
+    }
+
+    @Test
+    void testRecalculate_whenAMatchIsBothUncalculatedAndMissingAResult_thenCalculatesItOnce()
+            throws NonFatalException {
+        // Arrange
+        when(shooterResultRepository.findMatchIdsWithoutDateCalculated()).thenReturn(List.of(1L, 2L));
+        when(shooterResultRepository.findMatchIdsWithoutResultForScoringCompetitor()).thenReturn(List.of(2L, 3L));
+        when(shooterLogOverallRepository.findShooterLogIdsWithoutDateCalculated()).thenReturn(List.of(7L));
+        when(shooterLogOverallRepository.findShooterLogIdsWithoutOverallForScoringCompetitor())
+                .thenReturn(List.of(7L));
+
+        // Act
+        runner.recalculate();
+
+        // Assert
+        var order = inOrder(ipscShooterResultService, ipscShooterLogOverallService);
+        order.verify(ipscShooterResultService).calculateMatchShooterResult(1L);
+        order.verify(ipscShooterResultService).calculateMatchShooterResult(2L);
+        order.verify(ipscShooterResultService).calculateMatchShooterResult(3L);
+        order.verify(ipscShooterLogOverallService).calculateShooterLogOverall(7L);
+        verify(ipscShooterResultService, times(1)).calculateMatchShooterResult(2L);
+        verify(ipscShooterLogOverallService, times(1)).calculateShooterLogOverall(7L);
     }
 
     @Test

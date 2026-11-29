@@ -27,4 +27,10 @@ public interface ShooterResultRepository extends JpaRepository<ShooterResult, Lo
     // The matches that have a result which was never calculated, or was marked for recalculation.
     @Query("select distinct sr.match.id from ShooterResult sr where sr.dateCalculated is null order by sr.match.id")
     List<Long> findMatchIdsWithoutDateCalculated();
+
+    // The matches that have a competitor with points above zero who has no shooter result at all, such as a competitor
+    // who was not included before, which has no row to be marked as not yet calculated.
+    @Query("select distinct mc.match.id from MatchCompetitor mc where mc.points > 0 and not exists "
+            + "(select 1 from ShooterResult sr where sr.matchCompetitor.id = mc.id) order by mc.match.id")
+    List<Long> findMatchIdsWithoutResultForScoringCompetitor();
 }

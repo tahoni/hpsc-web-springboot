@@ -41,6 +41,18 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 
 #### 🔄 Changed
 
+##### Services
+
+- **`StartupRecalculationRunner`:** Also recalculates a match, and a shooter log, that has a competitor who scored but
+  no shooter result, match result or overall result at all, such as one who was not included before, as there is no
+  row to mark as not yet calculated; a match or log found both ways is calculated once
+
+##### Repositories
+
+- **`ShooterResultRepository`, `MatchResultRepository` and `ShooterLogOverallRepository`:** New queries
+  `findMatchIdsWithoutResultForScoringCompetitor` and `findShooterLogIdsWithoutOverallForScoringCompetitor` for the
+  matches and shooter logs with a competitor with points above zero who has no result of that kind
+
 ##### Constants
 
 - **`IpscConstants.SHOOTER_LOG_BEST_MATCHES`:** Raised from 4 to 6, so a competitor's overall in a shooter log averages
@@ -66,6 +78,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 
 ##### Tests
 
+- **`StartupRecalculationRunnerTest` and the repository integration tests:** Cover recalculating matches and logs with
+  a scoring competitor who has no result, and calculating one found both ways once
 - **`NumberUtilTest`:** Expects `calculatePercentage` to cut off rather than round, with tests for dropped digits, a
   negative part, and a part equal to the whole
 - **`NumberUtilTest`:** Expects `formatBigDecimal` to round down, with tests that dropped digits such as 9s never round
