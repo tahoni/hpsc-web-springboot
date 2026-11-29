@@ -149,6 +149,11 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 - **`IpscConstants.SHOOTER_LOG_BEST_MATCHES`:** Removed, as nothing falls back on it any more: a shooter log period
   with no best matches count averages all of its matches.
 
+##### Utilities
+
+- **`NumberUtil.calculatePercentage`:** Removed with its tests, as nothing calls it any more: a competitor result's
+  percentage is now the match competitor's percentage multiplied by 100.
+
 ##### Database
 
 - Migration `V11_18_0__drop_match_result.sql` drops the `match_result` table, which `V11_14_0` created. Its rows are
