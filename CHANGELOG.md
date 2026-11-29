@@ -12,7 +12,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 ### Table of Contents
 
 - [🧪 Unreleased](#-unreleased)
-- [🧾 Version 18.3.0](#-1830---2026-11-29) ← Current
+- [🧾 Version 18.3.1](#-1831---2026-11-29) ← Current
+- [🧾 Version 18.3.0](#-1830---2026-11-29)
 - [🧾 Version 18.2.0](#-1820---2026-11-26)
 - [🧾 Version 18.1.0](#-1810---2026-11-15)
 - [🧾 Version 18.0.0](#-1800---2026-11-14)
@@ -30,6 +31,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 ---
 
 ### 🧪 [Unreleased]
+
+---
+
+### 🧾 [18.3.1] - 2026-11-29
 
 #### ➕ Added
 
@@ -78,6 +83,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 - **`IpscShooterLogOverallController`:** The OpenAPI description of the calculation endpoint states the number of best
   match percentages from `IpscConstants.SHOOTER_LOG_BEST_MATCHES` instead of a hardcoded "four", so it stays true when
   the constant changes
+- **`flyway-migration-versioning.md`:** Adds the `V11_17_0` migration to the Current State table
 
 ##### Tests
 
@@ -602,7 +608,8 @@ For issues, feature requests or questions:
 
 **Last Updated:** 2026-08-25
 
-[Unreleased]: https://github.com/tahoni/hpsc-web-springboot/compare/v18.3.0...HEAD
+[Unreleased]: https://github.com/tahoni/hpsc-web-springboot/compare/v18.3.1...HEAD
+[18.3.1]: https://github.com/tahoni/hpsc-web-springboot/compare/v18.3.0...v18.3.1
 [18.3.0]: https://github.com/tahoni/hpsc-web-springboot/compare/v18.2.0...v18.3.0
 [18.2.0]: https://github.com/tahoni/hpsc-web-springboot/compare/v18.1.0...v18.2.0
 [18.1.0]: https://github.com/tahoni/hpsc-web-springboot/compare/v18.0.0...v18.1.0
