@@ -137,7 +137,7 @@ class IpscCompetitorResultServiceTest {
         List<CompetitorResult> saved = savedCompetitorResults();
         assertEquals(2, saved.size());
         assertEquals(1, rankOf(saved, scored));
-        assertEquals(new BigDecimal("100.00"), percentageOf(saved, scored));
+        assertEquals(new BigDecimal("80.00"), percentageOf(saved, scored));
         assertNull(rankOf(saved, unscored));
         assertNull(percentageOf(saved, unscored));
     }
@@ -161,7 +161,7 @@ class IpscCompetitorResultServiceTest {
         List<CompetitorResult> saved = savedCompetitorResults();
         assertEquals(2, saved.size());
         assertEquals(1, rankOf(saved, scored));
-        assertEquals(new BigDecimal("100.00"), percentageOf(saved, scored));
+        assertEquals(new BigDecimal("80.00"), percentageOf(saved, scored));
         assertNull(rankOf(saved, zero));
         assertNull(percentageOf(saved, zero));
     }
@@ -235,7 +235,7 @@ class IpscCompetitorResultServiceTest {
         assertEquals(CompetitorCategory.JUNIOR, saved.getCompetitorCategory());
         assertEquals(Division.OPEN, saved.getDivision());
         assertEquals(1, saved.getRankInLog());
-        assertEquals(new BigDecimal("100.00"), saved.getPercentageInLog());
+        assertEquals(new BigDecimal("80.00"), saved.getPercentageInLog());
         assertNotNull(saved.getDateCalculated());
     }
 
@@ -474,7 +474,7 @@ class IpscCompetitorResultServiceTest {
         assertEquals(2, rankOf(saved, lady));
         assertEquals(3, rankOf(saved, none));
         assertEquals(4, rankOf(saved, otherNone));
-        assertEquals(new BigDecimal("30.00"), percentageOf(saved, otherNone));
+        assertEquals(new BigDecimal("15.00"), percentageOf(saved, otherNone));
     }
 
     @Test
@@ -498,8 +498,10 @@ class IpscCompetitorResultServiceTest {
         assertEquals(3, saved.size());
         for (CompetitorResult competitorResult : saved) {
             assertEquals(1, competitorResult.getRankInLog());
-            assertEquals(new BigDecimal("100.00"), competitorResult.getPercentageInLog());
         }
+        assertEquals(new BigDecimal("50.00"), percentageOf(saved, handgunOpen));
+        assertEquals(new BigDecimal("40.00"), percentageOf(saved, rifleOpen));
+        assertEquals(new BigDecimal("30.00"), percentageOf(saved, handgunProduction));
     }
 
     @Test
@@ -524,10 +526,58 @@ class IpscCompetitorResultServiceTest {
         assertEquals(1, rankOf(saved, first));
         assertEquals(1, rankOf(saved, tied));
         assertEquals(3, rankOf(saved, third));
-        assertEquals(new BigDecimal("50.00"), percentageOf(saved, third));
+        assertEquals(new BigDecimal("45.00"), percentageOf(saved, third));
         assertEquals(4, saved.size());
         assertNull(rankOf(saved, unscored));
         assertNull(percentageOf(saved, unscored));
+    }
+
+    @Test
+    void testCalculateMatchCompetitorResult_whenPercentagesDifferFromThePointsOrder_thenRanksByPercentage()
+            throws NonFatalException {
+        // Arrange: the competitor with more points has the lower percentage
+        IpscMatch match = match(2L, "Club Championship");
+        MatchCompetitor morePoints = matchCompetitor(1L, FirearmType.HANDGUN, Division.OPEN, "90");
+        morePoints.setPercentage(new BigDecimal("0.6125"));
+        MatchCompetitor lessPoints = matchCompetitor(2L, FirearmType.HANDGUN, Division.OPEN, "70");
+        lessPoints.setPercentage(new BigDecimal("0.7999"));
+        when(ipscMatchRepository.findById(2L)).thenReturn(Optional.of(match));
+        when(matchCompetitorRepository.findAllByMatchIdWithCompetitorAndMatch(2L))
+                .thenReturn(List.of(morePoints, lessPoints));
+        when(competitorResultRepository.findAllByMatchIdWithDetails(2L)).thenReturn(List.of());
+
+        // Act
+        ipscCompetitorResultService.calculateMatchCompetitorResult(2L);
+
+        // Assert: multiplied by 100 and cut off, not rounded
+        List<CompetitorResult> saved = savedCompetitorResults();
+        assertEquals(1, rankOf(saved, lessPoints));
+        assertEquals(new BigDecimal("79.99"), percentageOf(saved, lessPoints));
+        assertEquals(2, rankOf(saved, morePoints));
+        assertEquals(new BigDecimal("61.25"), percentageOf(saved, morePoints));
+    }
+
+    @Test
+    void testCalculateMatchCompetitorResult_whenCompetitorScoredWithoutAPercentage_thenHasNoPercentageOrRank()
+            throws NonFatalException {
+        // Arrange
+        IpscMatch match = match(2L, "Club Championship");
+        MatchCompetitor ranked = matchCompetitor(1L, FirearmType.HANDGUN, Division.OPEN, "80");
+        MatchCompetitor unrecorded = matchCompetitor(2L, FirearmType.HANDGUN, Division.OPEN, "90");
+        unrecorded.setPercentage(null);
+        when(ipscMatchRepository.findById(2L)).thenReturn(Optional.of(match));
+        when(matchCompetitorRepository.findAllByMatchIdWithCompetitorAndMatch(2L))
+                .thenReturn(List.of(ranked, unrecorded));
+        when(competitorResultRepository.findAllByMatchIdWithDetails(2L)).thenReturn(List.of());
+
+        // Act
+        ipscCompetitorResultService.calculateMatchCompetitorResult(2L);
+
+        // Assert
+        List<CompetitorResult> saved = savedCompetitorResults();
+        assertEquals(1, rankOf(saved, ranked));
+        assertNull(rankOf(saved, unrecorded));
+        assertNull(percentageOf(saved, unrecorded));
     }
 
     // getAllCompetitorResults()
@@ -660,6 +710,8 @@ class IpscCompetitorResultServiceTest {
         matchCompetitor.setFirearmType(firearmType);
         matchCompetitor.setDivision(division);
         matchCompetitor.setPoints(points == null ? null : new BigDecimal(points));
+        // The percentage is a fraction, so points of 80 give a percentage of 0.80
+        matchCompetitor.setPercentage(points == null ? null : new BigDecimal(points).movePointLeft(2));
         return matchCompetitor;
     }
 

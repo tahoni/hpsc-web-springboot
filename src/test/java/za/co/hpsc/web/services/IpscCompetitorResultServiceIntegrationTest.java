@@ -96,9 +96,10 @@ class IpscCompetitorResultServiceIntegrationTest {
         CompetitorResultResponse second = holder.getCompetitorResults().stream()
                 .filter(result -> runnerUp.getId().equals(result.getCompetitorId())).findFirst().orElseThrow();
         assertEquals(1, first.getRankInLog());
-        assertEquals("100.00", first.getPercentageInLog());
+        // The percentage is the match competitor's percentage field, as a percent
+        assertEquals("200.00", first.getPercentageInLog());
         assertEquals(2, second.getRankInLog());
-        assertEquals("75.00", second.getPercentageInLog());
+        assertEquals("150.00", second.getPercentageInLog());
         assertNotNull(second.getDateCalculated());
     }
 
@@ -237,6 +238,8 @@ class IpscCompetitorResultServiceIntegrationTest {
         matchCompetitor.setDivision(Division.OPEN);
         matchCompetitor.setPowerFactor(PowerFactor.MAJOR);
         matchCompetitor.setPoints(new BigDecimal(points));
+        // The percentage is a fraction, so points of 80 give a percentage of 0.80
+        matchCompetitor.setPercentage(new BigDecimal(points).movePointLeft(2));
         return matchCompetitorRepository.saveAndFlush(matchCompetitor);
     }
 

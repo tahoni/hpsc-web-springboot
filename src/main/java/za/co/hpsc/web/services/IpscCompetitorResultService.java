@@ -17,12 +17,12 @@ public interface IpscCompetitorResultService {
      * for each of the match's competitors, and deleting the result of one who is no longer in the match.
      *
      * <p>
-     * Every competitor is included, whether or not they are verified. One whose points are none, or zero, gets a
-     * no percentage and no rank, and does not count towards the group winner's points. The others are ranked within
-     * their firearm type and division by match points, highest first, regardless of competitor category, and
-     * competitors on equal points sharing a rank and the next rank skipped.
-     * Each competitor's percentage is their points as a percentage of the group winner's points, to
-     * {@code IpscConstants.PERCENTAGE_SCALE} decimal places. Every result is stamped with the date and time it was
+     * Every competitor is included, whether or not they are verified. One whose points are none, or zero, or who has no
+     * percentage, gets no percentage and no rank. Each other competitor's percentage is the percentage of their
+     * {@link za.co.hpsc.web.domain.MatchCompetitor} multiplied by 100, cut off at
+     * {@code IpscConstants.PERCENTAGE_SCALE} decimal places. They are ranked within their firearm type and division by
+     * that percentage, highest first, regardless of competitor category, with competitors on an equal percentage
+     * sharing a rank and the next rank skipped. Every result is stamped with the date and time it was
      * calculated.
      * </p>
      *

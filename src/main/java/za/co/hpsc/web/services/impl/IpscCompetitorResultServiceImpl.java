@@ -18,9 +18,9 @@ import za.co.hpsc.web.repositories.MatchCompetitorRepository;
 import za.co.hpsc.web.repositories.CompetitorResultRepository;
 import za.co.hpsc.web.services.IpscCompetitorResultService;
 import za.co.hpsc.web.services.TransactionService;
-import za.co.hpsc.web.utils.NumberUtil;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -98,12 +98,6 @@ public class IpscCompetitorResultServiceImpl implements IpscCompetitorResultServ
         List<CompetitorResult> competitorResults = new ArrayList<>();
         for (List<MatchCompetitor> group : groups.values()) {
             Map<Long, Integer> ranks = rank(group);
-            // Nobody in the group may have scored, in which case there is no winner to measure against
-            BigDecimal winnerPoints = group.stream()
-                    .filter(this::hasPoints)
-                    .map(MatchCompetitor::getPoints)
-                    .max(Comparator.naturalOrder())
-                    .orElse(null);
 
             for (MatchCompetitor matchCompetitor : group) {
                 CompetitorResult competitorResult = existingByMatchCompetitorId
@@ -114,9 +108,9 @@ public class IpscCompetitorResultServiceImpl implements IpscCompetitorResultServ
                 competitorResult.setCompetitorCategory(matchCompetitor.getCompetitorCategory());
                 competitorResult.setDivision(matchCompetitor.getDivision());
                 competitorResult.setRankInLog(ranks.get(matchCompetitor.getId()));
-                competitorResult.setPercentageInLog(hasPoints(matchCompetitor)
-                        ? NumberUtil.calculatePercentage(winnerPoints, matchCompetitor.getPoints(),
-                        IpscConstants.PERCENTAGE_SCALE)
+                competitorResult.setPercentageInLog(isRanked(matchCompetitor)
+                        ? matchCompetitor.getPercentage().multiply(BigDecimal.valueOf(100))
+                        .setScale(IpscConstants.PERCENTAGE_SCALE, RoundingMode.DOWN)
                         : null);
                 competitorResult.setDateCalculated(dateCalculated);
                 competitorResults.add(competitorResult);
@@ -125,6 +119,16 @@ public class IpscCompetitorResultServiceImpl implements IpscCompetitorResultServ
         transactionService.replaceCompetitorResults(competitorResults, staleCompetitorResults);
 
         return getCompetitorResults(matchId);
+    }
+
+    /**
+     * Whether a match competitor is ranked: they scored, and have a percentage to rank them by.
+     *
+     * @param matchCompetitor the match competitor to check.
+     * @return {@code true} if the match competitor has points above zero and a percentage.
+     */
+    private boolean isRanked(MatchCompetitor matchCompetitor) {
+        return hasPoints(matchCompetitor) && (matchCompetitor.getPercentage() != null);
     }
 
     /**
@@ -195,7 +199,7 @@ public class IpscCompetitorResultServiceImpl implements IpscCompetitorResultServ
             }
             // Only a competitor who scored is ranked, so a result whose rank no longer fits the competitor's points,
             // such as after the points were cleared or entered, is out of date whatever it was calculated
-            if (hasPoints(matchCompetitor) != (existing.getRankInLog() != null)) {
+            if (isRanked(matchCompetitor) != (existing.getRankInLog() != null)) {
                 return false;
             }
             if ((oldestCalculated == null) || existing.getDateCalculated().isBefore(oldestCalculated)) {
@@ -224,23 +228,24 @@ public class IpscCompetitorResultServiceImpl implements IpscCompetitorResultServ
     }
 
     /**
-     * Ranks a group of match competitors by match points, highest first. Competitors on equal points share a rank
-     * and the next rank is skipped, so points of 90, 90 and 80 rank 1, 1 and 3.
+     * Ranks a group of match competitors by their percentage, highest first. Competitors on an equal percentage share a
+     * rank and the next rank is skipped, so percentages of 90, 90 and 80 rank 1, 1 and 3.
      *
      * @param group the match competitors to rank, who shot the same firearm type and division, whatever their
-     *              competitor category. Those without points are left out, and so are not ranked.
-     * @return each match competitor's rank, by match competitor ID, without one for a match competitor without points.
+     *              competitor category. Those without points, or a percentage, are left out, and so are not ranked.
+     * @return each match competitor's rank, by match competitor ID, without one for a match competitor that is not
+     * ranked.
      */
     private Map<Long, Integer> rank(List<MatchCompetitor> group) {
         List<MatchCompetitor> scored = group.stream()
-                .filter(this::hasPoints)
-                .sorted(Comparator.comparing(MatchCompetitor::getPoints, Comparator.reverseOrder()))
+                .filter(this::isRanked)
+                .sorted(Comparator.comparing(MatchCompetitor::getPercentage, Comparator.reverseOrder()))
                 .toList();
         Map<Long, Integer> ranks = new HashMap<>();
         int rank = 0;
         for (int index = 0; index < scored.size(); index++) {
             boolean tiedWithPrevious = (index > 0)
-                    && (scored.get(index).getPoints().compareTo(scored.get(index - 1).getPoints()) == 0);
+                    && (scored.get(index).getPercentage().compareTo(scored.get(index - 1).getPercentage()) == 0);
             if (!tiedWithPrevious) {
                 rank = index + 1;
             }

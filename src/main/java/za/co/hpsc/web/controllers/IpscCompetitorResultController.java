@@ -54,9 +54,10 @@ public class IpscCompetitorResultController {
      */
     @PostMapping(value = "/matches/{matchId}", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Calculate competitor results for match", description = "Calculate the result of "
-            + "every competitor in a match: each who scored is ranked by match points within "
-            + "their firearm type and division, regardless of competitor category, with their "
-            + "percentage set relative to the group winner. Competitors with no points, or zero, get "
+            + "every competitor in a match: each who scored is ranked by their percentage, "
+            + "highest first, within their firearm type and division, regardless of competitor category. A "
+            + "result's percentage is the competitor's match percentage multiplied by 100. Competitors with no "
+            + "points, or zero, or no percentage get "
             + "no percentage and no rank, whether or not they are verified. Calculating again updates the "
             + "existing results and removes those of competitors who are no "
             + "longer in the match.")

@@ -62,8 +62,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
   replace request leaves it out or gives zero, so every match in the log counts. A negative count is still
   refused. A partial update that leaves it out, or gives zero, leaves it unchanged.
 - **`IpscCompetitorResultServiceImpl`:** Includes every match competitor, instead of only those with points above zero.
-  One whose points are none, or zero, is saved with no percentage and no rank, and does not count towards the
-  group winner or the ranking. A result whose rank no longer fits whether its competitor scored is recalculated, and
+  One whose points are none, or zero, or who has no percentage, is saved with no percentage and no rank. The
+  percentage in the log is now the match competitor's `percentage` multiplied by 100, cut off at two decimal places,
+  instead of their points as a percentage of the group winner's, and competitors are ranked by it, highest first,
+  instead of by points. A result whose rank no longer fits whether its competitor scored is recalculated, and
   one is deleted only when its match competitor is no longer in the match.
 - **`IpscCompetitorLogServiceImpl`:** A match in which a competitor's points are none, or zero, has no percentage of
   its own but counts as zero towards their average in the division. A competitor who scored in none of their matches in a division

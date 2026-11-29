@@ -36,8 +36,8 @@ Practical Shooting Club platform. It currently provides RESTful APIs for:
 - **IPSC Match Competitors**: CRUD for a competitor's entry in a match, including competitor, match, division and
   category resolution, plus bulk CSV import
 - **IPSC Competitor Results**: Calculation of each competitor's rank and percentage within their firearm type, division
-  and competitor category in a match, and reading the results. A competitor with no points, or zero, gets no percentage and no
-  rank
+  and competitor category in a match, and reading the results. The percentage is the competitor's match percentage multiplied by 100, and the rank is by it, highest
+  first. A competitor with no points, or zero, gets no percentage and no rank
 - **IPSC Shooter Log Periods**: CRUD for a shooter log period: a date range, the matches it covers, set by match ID, and an optional number of best matches that count towards an overall, plus bulk
   CSV import, replace and update that report each failed row and still save the rest
 - **IPSC Competitor Log Results**: Calculation of each competitor's overall rank and percentage within each
