@@ -156,34 +156,6 @@ public class NumberUtilTest {
     }
 
     @Test
-    void testFormatBigDecimal_whenRoundingUp_thenReturnsFormattedString() {
-        // Arrange
-        BigDecimal value = new BigDecimal("99.995");
-        int scale = 2;
-        String expected = "99.99";
-
-        // Act
-        String result = NumberUtil.formatBigDecimal(value, scale);
-
-        // Assert
-        assertEquals(expected, result);
-    }
-
-    @Test
-    void testFormatBigDecimal_whenRoundingDown_thenReturnsFormattedString() {
-        // Arrange
-        BigDecimal value = new BigDecimal("123.454");
-        int scale = 2;
-        String expected = "123.45";
-
-        // Act
-        String result = NumberUtil.formatBigDecimal(value, scale);
-
-        // Assert
-        assertEquals(expected, result);
-    }
-
-    @Test
     void testFormatBigDecimal_whenDroppedDigitsWouldRoundUp_thenAlwaysRoundsDown() {
         // Arrange
         int scale = 2;
@@ -205,6 +177,52 @@ public class NumberUtilTest {
         assertEquals("1.20", NumberUtil.formatBigDecimal(new BigDecimal("1.2"), 2));
         assertEquals("1.23", NumberUtil.formatBigDecimal(new BigDecimal("1.23"), 2));
         assertEquals("100.00", NumberUtil.formatBigDecimal(new BigDecimal("100"), 2));
+    }
+
+    @Test
+    void testFormatBigDecimal_whenValueIsZero_thenReturnsZeroPaddedToTheScale() {
+        // Act & Assert
+        assertEquals("0.00", NumberUtil.formatBigDecimal(BigDecimal.ZERO, 2));
+        assertEquals("0.00", NumberUtil.formatBigDecimal(new BigDecimal("0.00"), 2));
+        assertEquals("0", NumberUtil.formatBigDecimal(BigDecimal.ZERO, 0));
+    }
+
+    @Test
+    void testFormatBigDecimal_whenValueIsBelowTheScale_thenReturnsZero() {
+        // Act & Assert
+        assertEquals("0.00", NumberUtil.formatBigDecimal(new BigDecimal("0.009"), 2));
+        assertEquals("0.00", NumberUtil.formatBigDecimal(new BigDecimal("0.001"), 2));
+        assertEquals("0.00", NumberUtil.formatBigDecimal(new BigDecimal("1E-10"), 2));
+    }
+
+    @Test
+    void testFormatBigDecimal_whenValueIsLarge_thenKeepsEveryIntegerDigitAndRoundsDown() {
+        // Act & Assert
+        assertEquals("123456789012.34", NumberUtil.formatBigDecimal(new BigDecimal("123456789012.349"), 2));
+        assertEquals("1000.00", NumberUtil.formatBigDecimal(new BigDecimal("1E+3"), 2));
+    }
+
+    @Test
+    void testFormatBigDecimal_whenScaleIsHigherThanTheValue_thenPadsWithZerosWithoutChangingIt() {
+        // Act & Assert
+        assertEquals("1.234500", NumberUtil.formatBigDecimal(new BigDecimal("1.2345"), 6));
+        assertEquals("5.0000", NumberUtil.formatBigDecimal(new BigDecimal("5"), 4));
+    }
+
+    @Test
+    void testFormatBigDecimal_whenValueIsNegative_thenRoundsTowardsNegativeInfinity() {
+        // Act & Assert
+        // FLOOR rounds down on the number line, so a negative value moves away from zero rather than being cut off
+        assertEquals("-1.24", NumberUtil.formatBigDecimal(new BigDecimal("-1.231"), 2));
+        assertEquals("-0.01", NumberUtil.formatBigDecimal(new BigDecimal("-0.001"), 2));
+        assertEquals("-1.23", NumberUtil.formatBigDecimal(new BigDecimal("-1.23"), 2));
+    }
+
+    @Test
+    void testFormatBigDecimal_whenNullValueAndNoDecimals_thenReturnsZeroWithoutADecimalPoint() {
+        // Act & Assert
+        assertEquals("0", NumberUtil.formatBigDecimal(null, 0));
+        assertEquals("0.0000", NumberUtil.formatBigDecimal(null, 4));
     }
 
     @Test
