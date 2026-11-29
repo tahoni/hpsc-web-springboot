@@ -40,6 +40,12 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 
 ##### Utilities
 
+- **`NumberUtil.calculatePercentage`:** Cuts the percentage off at its scale with `RoundingMode.DOWN` instead of
+  rounding it half up, so a shooter result's percentage is never rounded up, such as `2` of `3` as `66.66` rather than
+  `66.67`
+- **`NumberUtil.calculatePercentage`:** Takes the whole before the part, `(whole, part, scale)` instead of
+  `(part, whole, scale)`, so `IpscShooterResultServiceImpl` and `IpscMatchResultServiceImpl` pass the winner's points
+  first
 - **`NumberUtil.formatBigDecimal`:** Rounds down with `RoundingMode.DOWN` instead of half up, so a formatted percentage
   or points value is cut off at its scale towards zero and never rounded up, such as `99.995` as `99.99` rather than
   `100.00`
@@ -52,6 +58,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 
 ##### Tests
 
+- **`NumberUtilTest`:** Expects `calculatePercentage` to cut off rather than round, with tests for dropped digits, a
+  negative part, and a part equal to the whole
 - **`NumberUtilTest`:** Expects `formatBigDecimal` to round down, with tests that dropped digits such as 9s never round
   up, and that a value needing no rounding keeps its digits and is padded with zeros
 - **`IpscShooterLogOverallServiceTest` and `IpscShooterLogOverallServiceIntegrationTest`:** Build one more match than
