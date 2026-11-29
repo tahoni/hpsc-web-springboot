@@ -151,8 +151,20 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 
 ##### Utilities
 
+- **`CompetitorHelpers.getCompetitorNumberAsInteger`:** Removed with its tests, as only tests called it.
+  `IpscConstants.EXCLUDE_ICS_ALIAS` stays, as other code uses it.
 - **`NumberUtil.calculatePercentage`:** Removed with its tests, as nothing calls it any more: a competitor result's
   percentage is now the match competitor's percentage multiplied by 100.
+
+##### Services
+
+- **`StartupRecalculationStatus.isRunning`:** Removed, as only tests called it; its tests now check
+  `ensureNotRunning` alone.
+
+##### Repositories
+
+- **`CompetitorLogRepository.findAllByShooterLogPeriodId`:** Removed, as only tests called it; they use
+  `findAllByShooterLogPeriodIdWithDetails`.
 
 ##### Database
 

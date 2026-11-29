@@ -257,7 +257,7 @@ class IpscCompetitorLogServiceIntegrationTest {
         assertEquals(2L * BEST_MATCHES, countOverallMatchRows(shooterLogPeriod));
 
         // Act
-        competitorLogRepository.deleteAll(competitorLogRepository.findAllByShooterLogPeriodId(shooterLogPeriod.getId()));
+        competitorLogRepository.deleteAll(competitorLogRepository.findAllByShooterLogPeriodIdWithDetails(shooterLogPeriod.getId()));
         competitorLogRepository.flush();
 
         // Assert
@@ -317,7 +317,7 @@ class IpscCompetitorLogServiceIntegrationTest {
                     && (holder.getCompetitorLogResults().size() == 2)));
         } finally {
             if (shooterLogPeriod != null) {
-                competitorLogRepository.deleteAll(competitorLogRepository.findAllByShooterLogPeriodId(shooterLogPeriod.getId()));
+                competitorLogRepository.deleteAll(competitorLogRepository.findAllByShooterLogPeriodIdWithDetails(shooterLogPeriod.getId()));
             }
             matches.forEach(match -> competitorResultRepository.deleteAll(
                     competitorResultRepository.findAllByMatchIdWithDetails(match.getId())));

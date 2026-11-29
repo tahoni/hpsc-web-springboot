@@ -41,15 +41,6 @@ public class StartupRecalculationStatus {
     }
 
     /**
-     * Whether the recalculation is running.
-     *
-     * @return {@code true} while it is.
-     */
-    public boolean isRunning() {
-        return running.get();
-    }
-
-    /**
      * Refuses a calculation made while the recalculation is running, other than by the recalculation itself.
      *
      * @throws RecalculationInProgressException if the recalculation is running and the calling thread is not its own.

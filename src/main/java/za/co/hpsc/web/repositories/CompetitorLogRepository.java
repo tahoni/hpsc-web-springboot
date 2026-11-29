@@ -8,8 +8,6 @@ import za.co.hpsc.web.domain.CompetitorLog;
 import java.util.List;
 
 public interface CompetitorLogRepository extends JpaRepository<CompetitorLog, Long> {
-    List<CompetitorLog> findAllByShooterLogPeriodId(Long shooterLogPeriodId);
-
     boolean existsByCompetitorId(Long competitorId);
 
     boolean existsByShooterLogPeriodId(Long shooterLogPeriodId);
