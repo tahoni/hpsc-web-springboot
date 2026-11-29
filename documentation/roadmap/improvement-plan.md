@@ -166,7 +166,7 @@ number or a newly met precondition on an existing gap — see the `update-improv
   - #57 `ARCHITECTURE.md` and `README.md` still say shooter results and overall results are ranked per competitor
     category, which the ranking no longer does — closed in v18.2.0 (System Overview rows and feature bullet reworded)
   - #58 `ARCHITECTURE.md` still says shooter log overall results are calculated from shooter results — closed in
-    v18.2.1 (System Overview row reworded)
+    v18.3.0 (System Overview row reworded)
 - **🟡 Partially Completed (0):**
   - *No gaps are currently partially completed.*
 - **⚪ Open (0):**
@@ -1874,7 +1874,7 @@ firearm type and division, its **Shooter Logs** row says overall results are ran
 none says the category is still stored, which the proposal had also asked for. `HISTORY.md` and the per-version
 release notes are unchanged, as they record what each version did at the time.
 
-#### 58. `ARCHITECTURE.md` still says shooter log overall results are calculated from shooter results — ✅ Closed in v18.2.1
+#### 58. `ARCHITECTURE.md` still says shooter log overall results are calculated from shooter results — ✅ Closed in v18.3.0
 
 **Evidence:** `IpscShooterLogOverallServiceImpl` now calculates a competitor's overall from the `match_competitor` rows
 of the log's matches, averaging `MatchCompetitor.percentage`, and no longer reads `shooter_result` or calculates each
@@ -1899,7 +1899,7 @@ log's matches' match competitors, and `README.md`'s **IPSC Shooter Log Overall R
 still reads correctly. Still open: confirm the Release Checklist's reverse-sync carries the wording into the release's
 documentation when the version that ships this change is cut, and close the gap in that version.
 
-**Outcome:** Done as proposed in v18.2.1. `ARCHITECTURE.md`'s **Shooter Logs** row says overall results are calculated
+**Outcome:** Done as proposed in v18.3.0. `ARCHITECTURE.md`'s **Shooter Logs** row says overall results are calculated
 from the log's matches' match competitors, not their shooter results, `README.md`'s **IPSC Shooter Log Overall
 Results** bullet names no source and needed no change, and the release's reverse-sync found nothing else describing the
 overall as built from shooter results.
@@ -1922,10 +1922,10 @@ but hasn't yet reached a final **Outcome** — it moves on to ✅ Completed once
 
 | Phase       | Focus                                                                                                                                                                                                                                                                                                                                                                                                      |
 |-------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **Now**     | No items currently scoped — #58 closed in v18.2.1, #57 closed in v18.2.0, #56 closed in v18.1.0, #53, #54 and #55 closed in v18.0.0, #51 and #52 closed in v17.0.0, #48, #49 and #50 closed in v16.4.0, #47 in v16.3.0, #46 in v16.2.0, #45 in v16.1.2, #43 and #44 in v16.1.1, #6 and #42 in v16.1.0 after the match competitor half shipped in v9.1.0 and grew in v10.0.0 and v15.0.0                                                                                         |
+| **Now**     | No items currently scoped — #58 closed in v18.3.0, #57 closed in v18.2.0, #56 closed in v18.1.0, #53, #54 and #55 closed in v18.0.0, #51 and #52 closed in v17.0.0, #48, #49 and #50 closed in v16.4.0, #47 in v16.3.0, #46 in v16.2.0, #45 in v16.1.2, #43 and #44 in v16.1.1, #6 and #42 in v16.1.0 after the match competitor half shipped in v9.1.0 and grew in v10.0.0 and v15.0.0                                                                                         |
 | **Next**    | No items currently scoped — #36 and #37 closed in v12.0.0, #38, #39 and #40 in v14.0.0, #41 in v16.1.0                                                                                                                                                                                                                                                                                                     |
 | **Later**   | No items currently scoped — #23 (not applicable) and #24 closed in v8.9.0                                                                                                                                                                                                                                                                                                                                  |
-| **Ongoing** | #5's overrides are gone as of v8.1.1, but `tomcat.version` was pinned from v8.3.1 until v16.0.0 (#26, closed) and is pinned again from v18.2.0 for a vulnerability in the version Spring Boot manages, and `asm.version` from v15.0.0 until `json-smart` was excluded from the test classpath, and `flyway-mysql` until v16.4.0 (#50, closed), and `logback.version` is set above the 1.6.6 Spring Boot 4.2.0 manages, while `h2.version` and the pinned `mysql-connector-j` version were dropped in v18.2.1 once the parent managed the versions they pinned; re-check each release whether the parent's managed version has caught up, and drop any override that has become redundant per the Release Checklist |
+| **Ongoing** | #5's overrides are gone as of v8.1.1, but `tomcat.version` was pinned from v8.3.1 until v16.0.0 (#26, closed) and is pinned again from v18.2.0 for a vulnerability in the version Spring Boot manages, and `asm.version` from v15.0.0 until `json-smart` was excluded from the test classpath, and `flyway-mysql` until v16.4.0 (#50, closed), and `logback.version` is set above the 1.6.6 Spring Boot 4.2.0 manages, while `h2.version` and the pinned `mysql-connector-j` version were dropped in v18.3.0 once the parent managed the versions they pinned; re-check each release whether the parent's managed version has caught up, and drop any override that has become redundant per the Release Checklist |
 
 ---
 
@@ -2063,7 +2063,7 @@ but hasn't yet reached a final **Outcome** — it moves on to ✅ Completed once
 - ✅ Met in v18.2.0: `ARCHITECTURE.md` and `README.md` say shooter results are ranked per firearm type and division,
   and shooter log overall results per division, regardless of competitor category, as the services rank them, closing
   Gap #57.
-- ✅ Met in v18.2.1: `ARCHITECTURE.md`'s Shooter Logs row says shooter log overall results are calculated from the
+- ✅ Met in v18.3.0: `ARCHITECTURE.md`'s Shooter Logs row says shooter log overall results are calculated from the
   log's matches' match competitors, as `IpscShooterLogOverallServiceImpl` does, closing Gap #58.
 - This document's Gaps section shrinks over time as items close — closed items should move into `HISTORY.md`'s
   Future Roadmap Implications section (or its Historical Timeline entries) rather than being deleted silently from
