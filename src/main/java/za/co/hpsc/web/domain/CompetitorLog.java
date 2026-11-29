@@ -20,7 +20,7 @@ import java.util.List;
 @NoArgsConstructor
 @Entity
 @Table(name = "competitor_log",
-        uniqueConstraints = @UniqueConstraint(columnNames = {"shooter_log_id", "competitor_id"}))
+        uniqueConstraints = @UniqueConstraint(columnNames = {"shooter_log_id", "competitor_id", "division"}))
 public class CompetitorLog {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

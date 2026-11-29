@@ -70,6 +70,14 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
   `competitor_log` and `shooter_log_overall_match` to `competitor_log_match`, the join table's
   `shooter_log_overall_id` column to `competitor_log_id`, and the foreign keys, unique key and index named after the
   old names.
+- Migration `V11_23_0__truncate_competitor_log_and_add_division_to_unique_key.sql` deletes every row of
+  `competitor_log` and `competitor_log_match`, so each shooter log's competitor logs are calculated again, and replaces
+  the unique key over `shooter_log_id` and `competitor_id` with `uk_cl_log_competitor_division` over `shooter_log_id`,
+  `competitor_id` and `division`.
+
+##### Domain
+
+- **`CompetitorLog`:** Its unique constraint now includes `division`.
 
 ##### Renamed
 
