@@ -8,8 +8,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import za.co.hpsc.web.exceptions.FatalException;
-import za.co.hpsc.web.exceptions.NonFatalException;
-import za.co.hpsc.web.exceptions.ValidationException;
 import za.co.hpsc.web.models.ipsc.shooterlog.request.ShooterLogPatchRequest;
 import za.co.hpsc.web.models.ipsc.shooterlog.request.ShooterLogRequest;
 import za.co.hpsc.web.models.ipsc.shooterlog.response.ShooterLogBulkResponse;

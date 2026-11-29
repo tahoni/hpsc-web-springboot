@@ -1,6 +1,5 @@
 package za.co.hpsc.web.services;
 
-import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
@@ -22,7 +21,6 @@ import static org.junit.jupiter.api.Assertions.*;
  * includes JPA-backed components such as {@code IpscMatchServiceImpl} — so only messaging is
  * excluded to keep the context as lightweight as it can be.
  */
-@Slf4j
 @ActiveProfiles("test")
 @EnableAutoConfiguration(excludeName = "org.springframework.boot.amqp.autoconfigure.RabbitAutoConfiguration")
 @SpringBootTest
