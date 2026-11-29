@@ -21,6 +21,35 @@ evolution of architecture, features and design philosophy across all versions.
 
 ## 📅 Historical Timeline
 
+### Version 19.0.0 (November 29, 2026)
+
+**Theme:** Naming Results for Competitors, and Scoring by Percentage
+
+**Key Focus:**
+
+- `ShooterResult`, `ShooterLogOverall` and `ShooterLog` are renamed `CompetitorResult`, `CompetitorLog` and
+  `ShooterLogPeriod`, with their repositories, services, controllers and models, and the endpoints move to
+  `/ipsc/competitor-results`, `/ipsc/competitor-log-results` and `/ipsc/shooter-log-periods`; `shooterLogId` becomes
+  `shooterLogPeriodId`, a breaking change for their callers
+- `MatchResult`, `IpscMatchResultController` and the `/ipsc/match-results` endpoints are removed, and `V11_18_0` drops
+  the `match_result` table
+- `IpscCompetitorResultServiceImpl` includes every match competitor and bases a result's percentage on the match
+  competitor's own `percentage`, ranking by it; a competitor without points is saved with no percentage and no rank
+- `IpscCompetitorLogServiceImpl` calculates one competitor log per competitor and division from the match's competitor
+  results, averaging the best `percentageInLog` values, with a match without a percentage counting as zero
+- A shooter log period gains a nullable `bestMatchesCount` through `V11_19_0`, replacing
+  `IpscConstants.SHOOTER_LOG_BEST_MATCHES`; with none, every match in the period counts
+- The retrieve endpoints for competitor results and logs bring them up to date before returning them, and return `409`
+  while the startup recalculation runs
+- `V11_20_0` to `V11_25_0` rename the tables and keys, empty `competitor_result` and `competitor_log`, add `division`
+  to the competitor log's unique key and mark every stored result for recalculation
+- Unused repository methods, `NumberUtil.calculatePercentage` and `StartupRecalculationStatus.isRunning` are removed
+- Scoped as `v19.0.0` **MAJOR**: three endpoint families are renamed and one removed, each flagged **Breaking** in
+  `CHANGELOG.md`
+- Improvement plan: no gap is added, leaving all 58 gaps closed and none open
+- The suite stands at 1,543 tests, three of which are skipped unless `FLYWAY_MYSQL_URL` is set
+- Project version bumped to 19.0.0 in `pom.xml` and the `@OpenAPIDefinition` annotation in `HpscWebApplication.java`
+
 ### Version 18.3.1 (November 29, 2026)
 
 **Theme:** Cutting Percentages Off, and Counting the Best Six
@@ -295,6 +324,17 @@ Milestones 51 to 60 (versions 14.0.0 to 16.4.1) are archived, unchanged, in
   match or shooter log with a scoring competitor who has no result at all
 - No endpoint, request field or response field is added, removed or changed, and the only addition is a migration, so
   the release is a PATCH
+- Improvement plan: no gap is added, so every tracked gap stays closed
+
+### Milestone 67: Naming Results for Competitors and Scoring by Percentage (v19.0.0)
+
+- Shooter results, shooter log overalls and shooter logs become competitor results, competitor logs and shooter log
+  periods in code, tables and endpoints, and the match result and its endpoints are removed
+- A competitor result takes the match competitor's own percentage and includes competitors without points, and a
+  competitor log is calculated per division from competitor results, with an optional best matches count on the
+  shooter log period replacing the fixed six
+- Retrieving results brings them up to date first, and a migration marks every stored result for recalculation
+- Three endpoint families are renamed and one removed, so the release is a MAJOR, the project's eleventh consecutive
 - Improvement plan: no gap is added, so every tracked gap stays closed
 
 ---
@@ -607,6 +647,10 @@ The entries for versions 10.0.0 to 13.3.0 are archived, unchanged, in
   v18.3.1 then cuts calculated percentages off at their scale instead of rounding them and counts a competitor's best
   six matches towards their overall instead of the best four, and is a PATCH because it adds nothing to the API and
   changes no request or response field, only the values calculated.
+- **Version 19.x (v19.0.0):** Name results for the competitors they describe and score them by the percentage already
+  on the match competitor, rather than by points the service recalculated, while letting a shooter log period say how
+  many of a competitor's best matches count. Because that renames three endpoint families and removes one, v19.0.0 is
+  the project's eleventh consecutive major version, with each breaking change flagged in `CHANGELOG.md` as it landed.
 
 ### Initial Phase (v1.0.0)
 
@@ -905,7 +949,7 @@ The entries for versions 10.0.0 to 13.3.0 are archived, unchanged, in
 
 ## 🛤️ Future Roadmap Implications
 
-Based on the evolution to v18.3.1, the following areas are identified for future enhancement:
+Based on the evolution to v19.0.0, the following areas are identified for future enhancement:
 
 The completed-work logs for versions 5.4.0 and earlier up to 7.2.0 are archived, unchanged, in
 [`documentation/archive/v5-v7/HISTORY_v5-v7.md`](/documentation/archive/v5-v7/HISTORY_v5-v7.md).
@@ -919,7 +963,20 @@ The completed-work logs for versions 10.0.0 to 13.3.0 are archived, unchanged, i
 The completed-work logs for versions 14.0.0 to 16.4.1 are archived, unchanged, in
 [`documentation/archive/v14-v16/HISTORY_v14-v16.md`](/documentation/archive/v14-v16/HISTORY_v14-v16.md).
 
-### Recently Completed (v18.3.1)
+### Recently Completed (v19.0.0)
+
+- `ShooterResult`, `ShooterLogOverall` and `ShooterLog` are renamed `CompetitorResult`, `CompetitorLog` and
+  `ShooterLogPeriod` across code, tables and endpoints, and `MatchResult` with its `/ipsc/match-results` endpoints is
+  removed
+- Competitor results include every match competitor and use the match competitor's percentage; competitor logs are
+  calculated per competitor and division from them
+- A shooter log period's nullable `bestMatchesCount` replaces `IpscConstants.SHOOTER_LOG_BEST_MATCHES`
+- The retrieve endpoints bring results up to date first and return `409` during the startup recalculation
+- `V11_18_0` to `V11_25_0` drop, add, rename and truncate tables and mark every stored result for recalculation
+- Improvement plan: no gap is added, so all 58 stay closed and none is open
+- Project version bumped to 19.0.0 in `pom.xml` and the `@OpenAPIDefinition` annotation
+
+### Previously Completed (v18.3.1)
 
 - `NumberUtil.calculatePercentage` cuts a percentage off at its scale with `RoundingMode.DOWN` instead of rounding it
   half up, and takes the whole before the part, so a shooter result's or match result's percentage is never rounded up

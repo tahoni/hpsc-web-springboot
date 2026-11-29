@@ -331,3 +331,53 @@ Phases 51 to 60 (versions 14.0.0 to 16.4.1) are archived, unchanged, in
   branch coverage at 99.5%; `NumberUtilTest` expects percentages and formatted values to be cut off, the overall tests
   derive their expectations from `SHOOTER_LOG_BEST_MATCHES`, and the runner and repository tests cover a scoring
   competitor with no result
+
+---
+
+### Phase 67: Naming Results for Competitors and Scoring by Percentage (v19.0.0)
+
+**Domain**
+
+- `ShooterResult`, `ShooterLogOverall` and `ShooterLog` become `CompetitorResult`, `CompetitorLog` and
+  `ShooterLogPeriod`; `ShooterLogPeriod` gains a nullable `bestMatchesCount` and `CompetitorLog`'s unique constraint
+  includes `division`
+- `MatchResult` is removed with `MatchResultRepository`
+
+**Database**
+
+- `V11_18_0` drops `match_result` and `V11_19_0` adds `shooter_log.best_matches_count`
+- `V11_20_0`, `V11_22_0` and `V11_24_0` rename the tables, join tables, columns and keys; `V11_21_0` and `V11_23_0`
+  empty `competitor_result` and `competitor_log`, the latter adding `division` to the unique key
+- `V11_25_0` clears `date_calculated` on both, so each is calculated again by the new rules
+
+**Services**
+
+- `IpscCompetitorResultServiceImpl` includes every match competitor, takes the percentage from the match competitor's
+  `percentage` cut off at two places and ranks by it
+- `IpscCompetitorLogServiceImpl` calculates one log per competitor and division from the match's competitor results,
+  and the retrieve methods of both services calculate first and throw `RecalculationInProgressException` during the
+  startup recalculation
+- `IpscShooterLogPeriodServiceImpl` stores a null or zero `bestMatchesCount` as null, so every match counts
+- `IpscMatchResultService` and its controller are removed, and `StartupRecalculationRunner` no longer recalculates
+  match results
+
+**Cleanup**
+
+- `NumberUtil.calculatePercentage`, `IpscConstants.SHOOTER_LOG_BEST_MATCHES`,
+  `CompetitorHelpers.getCompetitorNumberAsInteger`, `StartupRecalculationStatus.isRunning` and unused repository methods
+  are removed
+
+**Build & Metadata**
+
+- Improvement plan: no gap is added, leaving all 58 gaps closed and none open
+- Project version bumped to 19.0.0 in `pom.xml` and the `@OpenAPIDefinition` annotation in `HpscWebApplication.java`
+
+**Technical Focus:**
+
+- Naming results for what they describe, scoring by the percentage the match competitor already holds, and scoping the
+  release as a MAJOR because three endpoint families are renamed and one removed
+
+**Test Coverage:**
+
+- The suite stands at 1,543 tests, three skipped unless `FLYWAY_MYSQL_URL` is set, with line coverage at 98.4% and
+  branch coverage at 99.5%; the tests of removed or renamed classes are removed or renamed with them

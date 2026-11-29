@@ -12,7 +12,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 ### Table of Contents
 
 - [🧪 Unreleased](#-unreleased)
-- [🧾 Version 18.3.1](#-1831---2026-11-29) ← Current
+- [🧾 Version 19.0.0](#-1900---2026-11-29) ← Current
+- [🧾 Version 18.3.1](#-1831---2026-11-29)
 - [🧾 Version 18.3.0](#-1830---2026-11-29)
 - [🧾 Version 18.2.0](#-1820---2026-11-26)
 - [🧾 Version 18.1.0](#-1810---2026-11-15)
@@ -32,24 +33,28 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 
 ### 🧪 [Unreleased]
 
+---
+
+### 🧾 [19.0.0] - 2026-11-29
+
 #### ➕ Added
 
 ##### Database
 
 - Migration `V11_19_0__add_shooter_log_best_matches_count.sql` adds the nullable `best_matches_count` column to
-  `shooter_log`.
+  `shooter_log`, which `V11_24_0` then renames `shooter_log_period`.
 
 ##### Domain
 
-- **`ShooterLog.bestMatchesCount`:** A nullable `Integer` mapped to `shooter_log.best_matches_count`, the number of a
-  competitor's best matches in the shooter log that count towards their overall percentage.
+- **`ShooterLogPeriod.bestMatchesCount`:** A nullable `Integer` mapped to `shooter_log_period.best_matches_count`, the
+  number of a competitor's best matches in the shooter log period that count towards their overall percentage.
 
 ##### Models
 
-- **`bestMatchesCount`:** Added to `ShooterLogRequest`, `ShooterLogPatchRequest`, `ShooterLogResponse` and
-  `ShooterLogRow`, and to the `BestMatchesCount` column of the bulk shooter log CSV imports. It must be at least 1 when
-  given. A replacement or create sets it, so leaving it out clears it; a partial update leaves it unchanged when
-  omitted.
+- **`bestMatchesCount`:** Added to `ShooterLogPeriodRequest`, `ShooterLogPeriodPatchRequest`,
+  `ShooterLogPeriodResponse` and `ShooterLogPeriodRow`, and to the `BestMatchesCount` column of the bulk shooter log
+  period CSV imports. It must be at least 1 when given. A replacement or create sets it, so leaving it out clears it;
+  a partial update leaves it unchanged when omitted.
 
 #### 🔄 Changed
 
@@ -123,24 +128,24 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 
 ##### Renamed
 
-- **`ShooterResult`:** Renamed `CompetitorResult`, together with `ShooterResultRepository`, `IpscShooterResultService`
-  and its implementation, `IpscShooterResultController`, `ShooterResultResponse`, `ShooterMatchResultResponse`,
-  `ShooterResponseHolder`, `TransactionService.replaceShooterResults` and the `models/ipsc/shooterresult/response`
-  package, which become their `Competitor` counterparts. The `/ipsc/shooter-results` endpoints are now
-  `/ipsc/competitor-results`, a breaking change for their callers.
-- **`ShooterLogOverall`:** Renamed `CompetitorLog`, together with `ShooterLogOverallRepository`,
+- **`ShooterResult`:** **Breaking:** Renamed `CompetitorResult`, together with `ShooterResultRepository`,
+  `IpscShooterResultService` and its implementation, `IpscShooterResultController`, `ShooterResultResponse`,
+  `ShooterMatchResultResponse`, `ShooterResponseHolder`, `TransactionService.replaceShooterResults` and the
+  `models/ipsc/shooterresult/response` package, which become their `Competitor` counterparts. The
+  `/ipsc/shooter-results` endpoints are now `/ipsc/competitor-results`, a breaking change for their callers.
+- **`ShooterLogOverall`:** **Breaking:** Renamed `CompetitorLog`, together with `ShooterLogOverallRepository`,
   `IpscShooterLogOverallService` and its implementation, `IpscShooterLogOverallController`,
   `ShooterLogOverallResponse`, `ShooterLogOverallResponseHolder`, `TransactionService.replaceShooterLogOverallResults`
   and the `models/ipsc/shooterlogoverall/response` package, which become their `CompetitorLog` counterparts. The
   `/ipsc/shooter-log-overall-results` endpoints are now `/ipsc/competitor-log-results`, a breaking change for their
   callers.
-- **`ShooterLog`:** Renamed `ShooterLogPeriod`, together with `ShooterLogRepository`, `IpscShooterLogService` and its
-  implementation, `IpscShooterLogController`, `ShooterLogHelpers`, the `ShooterLog` request and response models
-  (`ShooterLogRequest`, `ShooterLogPatchRequest`, `ShooterLogBulkRequest`, `ShooterLogResponse`, `ShooterLogRow` and
-  the bulk response classes) and the `models/ipsc/shooterlog` package, which become their `ShooterLogPeriod`
-  counterparts. The `/ipsc/shooter-logs` endpoints are now `/ipsc/shooter-log-periods`, and the `shooterLogId` field,
-  path variable and CSV column `ShooterLogId` are now `shooterLogPeriodId` and `ShooterLogPeriodId`, a breaking change
-  for their callers.
+- **`ShooterLog`:** **Breaking:** Renamed `ShooterLogPeriod`, together with `ShooterLogRepository`,
+  `IpscShooterLogService` and its implementation, `IpscShooterLogController`, `ShooterLogHelpers`, the `ShooterLog`
+  request and response models (`ShooterLogRequest`, `ShooterLogPatchRequest`, `ShooterLogBulkRequest`,
+  `ShooterLogResponse`, `ShooterLogRow` and the bulk response classes) and the `models/ipsc/shooterlog` package, which
+  become their `ShooterLogPeriod` counterparts. The `/ipsc/shooter-logs` endpoints are now
+  `/ipsc/shooter-log-periods`, and the `shooterLogId` field, path variable and CSV column `ShooterLogId` are now
+  `shooterLogPeriodId` and `ShooterLogPeriodId`, a breaking change for their callers.
 
 #### 🗑️ Removed
 
@@ -186,8 +191,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 
 ##### Controllers
 
-- **`IpscMatchResultController`:** Removed, together with its `/ipsc/match-results` endpoints, which were
-  `POST /ipsc/match-results/matches/{matchId}`, `GET /ipsc/match-results/matches/{matchId}` and
+- **`IpscMatchResultController`:** **Breaking:** Removed, together with its `/ipsc/match-results` endpoints, which
+  were `POST /ipsc/match-results/matches/{matchId}`, `GET /ipsc/match-results/matches/{matchId}` and
   `GET /ipsc/match-results`.
 
 ##### Models
@@ -771,7 +776,8 @@ For issues, feature requests or questions:
 
 **Last Updated:** 2026-08-25
 
-[Unreleased]: https://github.com/tahoni/hpsc-web-springboot/compare/v18.3.1...HEAD
+[Unreleased]: https://github.com/tahoni/hpsc-web-springboot/compare/v19.0.0...HEAD
+[19.0.0]: https://github.com/tahoni/hpsc-web-springboot/compare/v18.3.1...v19.0.0
 [18.3.1]: https://github.com/tahoni/hpsc-web-springboot/compare/v18.3.0...v18.3.1
 [18.3.0]: https://github.com/tahoni/hpsc-web-springboot/compare/v18.2.0...v18.3.0
 [18.2.0]: https://github.com/tahoni/hpsc-web-springboot/compare/v18.1.0...v18.2.0
