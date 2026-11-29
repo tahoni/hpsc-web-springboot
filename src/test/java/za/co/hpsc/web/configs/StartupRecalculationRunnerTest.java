@@ -7,9 +7,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import za.co.hpsc.web.exceptions.NonFatalException;
 import za.co.hpsc.web.repositories.ShooterLogOverallRepository;
-import za.co.hpsc.web.repositories.ShooterResultRepository;
+import za.co.hpsc.web.repositories.CompetitorResultRepository;
 import za.co.hpsc.web.services.IpscShooterLogOverallService;
-import za.co.hpsc.web.services.IpscShooterResultService;
+import za.co.hpsc.web.services.IpscCompetitorResultService;
 
 import java.util.List;
 
@@ -28,13 +28,13 @@ import static org.mockito.Mockito.when;
 class StartupRecalculationRunnerTest {
 
     @Mock
-    private ShooterResultRepository shooterResultRepository;
+    private CompetitorResultRepository competitorResultRepository;
 
     @Mock
     private ShooterLogOverallRepository shooterLogOverallRepository;
 
     @Mock
-    private IpscShooterResultService ipscShooterResultService;
+    private IpscCompetitorResultService ipscCompetitorResultService;
 
     @Mock
     private IpscShooterLogOverallService ipscShooterLogOverallService;
@@ -48,30 +48,30 @@ class StartupRecalculationRunnerTest {
     @Test
     void testRecalculate_whenNothingIsUncalculated_thenCalculatesNothing() {
         // Arrange
-        when(shooterResultRepository.findMatchIdsWithoutDateCalculated()).thenReturn(List.of());
+        when(competitorResultRepository.findMatchIdsWithoutDateCalculated()).thenReturn(List.of());
         when(shooterLogOverallRepository.findShooterLogIdsWithoutDateCalculated()).thenReturn(List.of());
 
         // Act
         runner.recalculate();
 
         // Assert
-        verifyNoInteractions(ipscShooterResultService, ipscShooterLogOverallService);
+        verifyNoInteractions(ipscCompetitorResultService, ipscShooterLogOverallService);
     }
 
     @Test
     void testRecalculate_whenMatchesAndLogsAreUncalculated_thenCalculatesEachMatchBeforeTheLogs()
             throws NonFatalException {
         // Arrange
-        when(shooterResultRepository.findMatchIdsWithoutDateCalculated()).thenReturn(List.of(1L, 2L));
+        when(competitorResultRepository.findMatchIdsWithoutDateCalculated()).thenReturn(List.of(1L, 2L));
         when(shooterLogOverallRepository.findShooterLogIdsWithoutDateCalculated()).thenReturn(List.of(7L));
 
         // Act
         runner.recalculate();
 
         // Assert
-        var order = inOrder(ipscShooterResultService, ipscShooterLogOverallService);
-        order.verify(ipscShooterResultService).calculateMatchShooterResult(1L);
-        order.verify(ipscShooterResultService).calculateMatchShooterResult(2L);
+        var order = inOrder(ipscCompetitorResultService, ipscShooterLogOverallService);
+        order.verify(ipscCompetitorResultService).calculateMatchCompetitorResult(1L);
+        order.verify(ipscCompetitorResultService).calculateMatchCompetitorResult(2L);
         order.verify(ipscShooterLogOverallService).calculateShooterLogOverall(7L);
     }
 
@@ -79,7 +79,7 @@ class StartupRecalculationRunnerTest {
     void testRecalculate_whenScoringCompetitorsHaveNoResultAtAll_thenRecalculatesTheirMatchesAndLogs()
             throws NonFatalException {
         // Arrange: nothing is marked as not yet calculated, but some scoring competitors have no row to mark
-        when(shooterResultRepository.findMatchIdsWithoutResultForScoringCompetitor()).thenReturn(List.of(4L));
+        when(competitorResultRepository.findMatchIdsWithoutResultForScoringCompetitor()).thenReturn(List.of(4L));
         when(shooterLogOverallRepository.findShooterLogIdsWithoutOverallForScoringCompetitor())
                 .thenReturn(List.of(8L));
 
@@ -87,7 +87,7 @@ class StartupRecalculationRunnerTest {
         runner.recalculate();
 
         // Assert
-        verify(ipscShooterResultService).calculateMatchShooterResult(4L);
+        verify(ipscCompetitorResultService).calculateMatchCompetitorResult(4L);
         verify(ipscShooterLogOverallService).calculateShooterLogOverall(8L);
     }
 
@@ -95,8 +95,8 @@ class StartupRecalculationRunnerTest {
     void testRecalculate_whenAMatchIsBothUncalculatedAndMissingAResult_thenCalculatesItOnce()
             throws NonFatalException {
         // Arrange
-        when(shooterResultRepository.findMatchIdsWithoutDateCalculated()).thenReturn(List.of(1L, 2L));
-        when(shooterResultRepository.findMatchIdsWithoutResultForScoringCompetitor()).thenReturn(List.of(2L, 3L));
+        when(competitorResultRepository.findMatchIdsWithoutDateCalculated()).thenReturn(List.of(1L, 2L));
+        when(competitorResultRepository.findMatchIdsWithoutResultForScoringCompetitor()).thenReturn(List.of(2L, 3L));
         when(shooterLogOverallRepository.findShooterLogIdsWithoutDateCalculated()).thenReturn(List.of(7L));
         when(shooterLogOverallRepository.findShooterLogIdsWithoutOverallForScoringCompetitor())
                 .thenReturn(List.of(7L));
@@ -105,26 +105,26 @@ class StartupRecalculationRunnerTest {
         runner.recalculate();
 
         // Assert
-        var order = inOrder(ipscShooterResultService, ipscShooterLogOverallService);
-        order.verify(ipscShooterResultService).calculateMatchShooterResult(1L);
-        order.verify(ipscShooterResultService).calculateMatchShooterResult(2L);
-        order.verify(ipscShooterResultService).calculateMatchShooterResult(3L);
+        var order = inOrder(ipscCompetitorResultService, ipscShooterLogOverallService);
+        order.verify(ipscCompetitorResultService).calculateMatchCompetitorResult(1L);
+        order.verify(ipscCompetitorResultService).calculateMatchCompetitorResult(2L);
+        order.verify(ipscCompetitorResultService).calculateMatchCompetitorResult(3L);
         order.verify(ipscShooterLogOverallService).calculateShooterLogOverall(7L);
-        verify(ipscShooterResultService, times(1)).calculateMatchShooterResult(2L);
+        verify(ipscCompetitorResultService, times(1)).calculateMatchCompetitorResult(2L);
         verify(ipscShooterLogOverallService, times(1)).calculateShooterLogOverall(7L);
     }
 
     @Test
     void testRecalculate_whenAMatchFails_thenStillCalculatesTheOthersAndTheLogs() throws NonFatalException {
         // Arrange
-        when(shooterResultRepository.findMatchIdsWithoutDateCalculated()).thenReturn(List.of(1L, 2L));
+        when(competitorResultRepository.findMatchIdsWithoutDateCalculated()).thenReturn(List.of(1L, 2L));
         when(shooterLogOverallRepository.findShooterLogIdsWithoutDateCalculated()).thenReturn(List.of(7L));
         doThrow(new NonFatalException("No IPSC match found with ID 1"))
-                .when(ipscShooterResultService).calculateMatchShooterResult(1L);
+                .when(ipscCompetitorResultService).calculateMatchCompetitorResult(1L);
 
         // Act & Assert
         assertDoesNotThrow(() -> runner.recalculate());
-        verify(ipscShooterResultService).calculateMatchShooterResult(2L);
+        verify(ipscCompetitorResultService).calculateMatchCompetitorResult(2L);
         verify(ipscShooterLogOverallService).calculateShooterLogOverall(7L);
     }
 
@@ -132,44 +132,44 @@ class StartupRecalculationRunnerTest {
     void testRecalculate_whenALogFailsUnexpectedly_thenStillCalculatesTheOtherLogsWithoutThrowing()
             throws NonFatalException {
         // Arrange
-        when(shooterResultRepository.findMatchIdsWithoutDateCalculated()).thenReturn(List.of());
+        when(competitorResultRepository.findMatchIdsWithoutDateCalculated()).thenReturn(List.of());
         when(shooterLogOverallRepository.findShooterLogIdsWithoutDateCalculated()).thenReturn(List.of(7L, 8L));
         doThrow(new IllegalStateException("boom")).when(ipscShooterLogOverallService).calculateShooterLogOverall(7L);
 
         // Act & Assert
         assertDoesNotThrow(() -> runner.recalculate());
         verify(ipscShooterLogOverallService).calculateShooterLogOverall(8L);
-        verify(ipscShooterResultService, never()).calculateMatchShooterResult(anyLong());
+        verify(ipscCompetitorResultService, never()).calculateMatchCompetitorResult(anyLong());
     }
 
     @Test
     void testRecalculate_whenTheQueryFails_thenDoesNotThrow() {
         // Arrange
-        when(shooterResultRepository.findMatchIdsWithoutDateCalculated())
+        when(competitorResultRepository.findMatchIdsWithoutDateCalculated())
                 .thenThrow(new IllegalStateException("database unavailable"));
 
         // Act & Assert
         assertDoesNotThrow(() -> runner.recalculate());
-        verifyNoInteractions(ipscShooterResultService, ipscShooterLogOverallService);
+        verifyNoInteractions(ipscCompetitorResultService, ipscShooterLogOverallService);
     }
 
     @Test
     void testRun_whenMatchesAreUncalculated_thenCalculatesThemOnAnotherThread() throws NonFatalException {
         // Arrange
-        when(shooterResultRepository.findMatchIdsWithoutDateCalculated()).thenReturn(List.of(1L));
+        when(competitorResultRepository.findMatchIdsWithoutDateCalculated()).thenReturn(List.of(1L));
         when(shooterLogOverallRepository.findShooterLogIdsWithoutDateCalculated()).thenReturn(List.of());
 
         // Act
         runner.run(null);
 
         // Assert
-        verify(ipscShooterResultService, timeout(5000)).calculateMatchShooterResult(1L);
+        verify(ipscCompetitorResultService, timeout(5000)).calculateMatchCompetitorResult(1L);
     }
 
     @Test
     void testRun_whenItRuns_thenMarksTheRecalculationRunningBeforeTheThreadAndFinishedAfterIt() {
         // Arrange
-        when(shooterResultRepository.findMatchIdsWithoutDateCalculated()).thenReturn(List.of());
+        when(competitorResultRepository.findMatchIdsWithoutDateCalculated()).thenReturn(List.of());
         when(shooterLogOverallRepository.findShooterLogIdsWithoutDateCalculated()).thenReturn(List.of());
 
         // Act
@@ -185,7 +185,7 @@ class StartupRecalculationRunnerTest {
     @Test
     void testRun_whenTheRecalculationFails_thenStillMarksItFinished() {
         // Arrange
-        when(shooterResultRepository.findMatchIdsWithoutDateCalculated())
+        when(competitorResultRepository.findMatchIdsWithoutDateCalculated())
                 .thenThrow(new IllegalStateException("database unavailable"));
 
         // Act

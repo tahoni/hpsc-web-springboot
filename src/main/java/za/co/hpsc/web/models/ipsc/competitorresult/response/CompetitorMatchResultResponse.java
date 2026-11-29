@@ -1,4 +1,4 @@
-package za.co.hpsc.web.models.ipsc.shooterresult.response;
+package za.co.hpsc.web.models.ipsc.competitorresult.response;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -9,17 +9,17 @@ import za.co.hpsc.web.domain.IpscMatch;
 import java.time.LocalDateTime;
 
 /**
- * The match that a set of {@link ShooterResultResponse}s were shot in, as returned by
- * {@code IpscShooterResultController}.
+ * The match that a set of {@link CompetitorResultResponse}s were shot in, as returned by
+ * {@code IpscCompetitorResultController}.
  *
- * @see ShooterResponseHolder
+ * @see CompetitorResponseHolder
  * @since 15.0.0
  */
 @Getter
 @Setter
 @AllArgsConstructor
 @NoArgsConstructor
-public class ShooterMatchResultResponse {
+public class CompetitorMatchResultResponse {
     /** The identifier of the match. */
     private Long matchId;
     /** The name of the match. */
@@ -33,7 +33,7 @@ public class ShooterMatchResultResponse {
      * @param match the match to convert. Must not be null.
      * @since 15.0.0
      */
-    public ShooterMatchResultResponse(IpscMatch match) {
+    public CompetitorMatchResultResponse(IpscMatch match) {
         this.matchId = match.getId();
         this.matchName = match.getName();
         this.matchDate = match.getScheduledDate();

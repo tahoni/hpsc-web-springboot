@@ -14,13 +14,13 @@ import za.co.hpsc.web.domain.IpscMatch;
 import za.co.hpsc.web.domain.MatchCompetitor;
 import za.co.hpsc.web.domain.ShooterLog;
 import za.co.hpsc.web.domain.ShooterLogOverall;
-import za.co.hpsc.web.domain.ShooterResult;
+import za.co.hpsc.web.domain.CompetitorResult;
 import za.co.hpsc.web.repositories.CompetitorRepository;
 import za.co.hpsc.web.repositories.IpscMatchRepository;
 import za.co.hpsc.web.repositories.MatchCompetitorRepository;
 import za.co.hpsc.web.repositories.ShooterLogOverallRepository;
 import za.co.hpsc.web.repositories.ShooterLogRepository;
-import za.co.hpsc.web.repositories.ShooterResultRepository;
+import za.co.hpsc.web.repositories.CompetitorResultRepository;
 import za.co.hpsc.web.services.impl.TransactionServiceImpl;
 
 import java.util.List;
@@ -48,7 +48,7 @@ public class TransactionServiceTest {
     private MatchCompetitorRepository matchCompetitorRepository;
 
     @Mock
-    private ShooterResultRepository shooterResultRepository;
+    private CompetitorResultRepository competitorResultRepository;
 
     @Mock
     private ShooterLogOverallRepository shooterLogOverallRepository;
@@ -67,7 +67,7 @@ public class TransactionServiceTest {
     @BeforeEach
     void setUp() {
         transactionService = new TransactionServiceImpl(competitorRepository, ipscMatchRepository,
-                matchCompetitorRepository, shooterResultRepository, shooterLogOverallRepository,
+                matchCompetitorRepository, competitorResultRepository, shooterLogOverallRepository,
                 shooterLogRepository, transactionManager);
     }
 
@@ -236,36 +236,36 @@ public class TransactionServiceTest {
         verify(transactionManager, never()).commit(any());
     }
 
-    // replaceShooterResults()
+    // replaceCompetitorResults()
     @Test
-    void testReplaceShooterResults_whenCalled_thenDeletesSavesAndFlushesInOneTransaction() {
+    void testReplaceCompetitorResults_whenCalled_thenDeletesSavesAndFlushesInOneTransaction() {
         // Arrange
         stubTransaction();
-        ShooterResult toSave = new ShooterResult();
-        ShooterResult toDelete = new ShooterResult();
-        when(shooterResultRepository.save(any(ShooterResult.class)))
+        CompetitorResult toSave = new CompetitorResult();
+        CompetitorResult toDelete = new CompetitorResult();
+        when(competitorResultRepository.save(any(CompetitorResult.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         // Act
-        List<ShooterResult> result = transactionService.replaceShooterResults(List.of(toSave), List.of(toDelete));
+        List<CompetitorResult> result = transactionService.replaceCompetitorResults(List.of(toSave), List.of(toDelete));
 
         // Assert
         assertEquals(List.of(toSave), result);
-        verify(shooterResultRepository).deleteAll(List.of(toDelete));
-        verify(shooterResultRepository).flush();
+        verify(competitorResultRepository).deleteAll(List.of(toDelete));
+        verify(competitorResultRepository).flush();
         verify(transactionManager, times(1)).getTransaction(any());
         verify(transactionManager).commit(transactionStatus);
     }
 
     @Test
-    void testReplaceShooterResults_whenFlushFails_thenRollsBackAndPropagates() {
+    void testReplaceCompetitorResults_whenFlushFails_thenRollsBackAndPropagates() {
         // Arrange
         stubTransaction();
-        doThrow(new DataIntegrityViolationException("duplicate")).when(shooterResultRepository).flush();
+        doThrow(new DataIntegrityViolationException("duplicate")).when(competitorResultRepository).flush();
 
         // Act & Assert
         assertThrows(DataIntegrityViolationException.class,
-                () -> transactionService.replaceShooterResults(List.of(), List.of(new ShooterResult())));
+                () -> transactionService.replaceCompetitorResults(List.of(), List.of(new CompetitorResult())));
         verify(transactionManager).rollback(transactionStatus);
         verify(transactionManager, never()).commit(any());
     }

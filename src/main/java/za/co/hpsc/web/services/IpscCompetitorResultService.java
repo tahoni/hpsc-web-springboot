@@ -1,19 +1,19 @@
 package za.co.hpsc.web.services;
 
 import za.co.hpsc.web.exceptions.NonFatalException;
-import za.co.hpsc.web.models.ipsc.shooterresult.response.ShooterResponseHolder;
+import za.co.hpsc.web.models.ipsc.competitorresult.response.CompetitorResponseHolder;
 
 import java.util.List;
 
 /**
- * The {@code IpscShooterResultService} interface provides access to shooter results: each competitor's result
+ * The {@code IpscCompetitorResultService} interface provides access to competitor results: each competitor's result
  * in a match, calculated from the match's competitors who scored and read back by match.
  *
  * @since 15.0.0
  */
-public interface IpscShooterResultService {
+public interface IpscCompetitorResultService {
     /**
-     * Calculates the shooter results for one match, creating or updating a {@link za.co.hpsc.web.domain.ShooterResult}
+     * Calculates the competitor results for one match, creating or updating a {@link za.co.hpsc.web.domain.CompetitorResult}
      * for each of the match's competitors with points above zero, and deleting the result of one who no longer
      * qualifies, such as after their points were cleared.
      *
@@ -35,32 +35,32 @@ public interface IpscShooterResultService {
      * </p>
      *
      * @param matchId the identifier of the match to calculate results for.
-     * @return the match, linked to its shooter results, freshly calculated unless they were already up to date; the
+     * @return the match, linked to its competitor results, freshly calculated unless they were already up to date; the
      * results are empty if the match has no qualifying competitors.
      * @throws NonFatalException if no match with {@code matchId} exists.
      * @throws za.co.hpsc.web.exceptions.RecalculationInProgressException if the application is still recalculating
      *                                                                   results after it started.
      * @since 15.0.0
      */
-    ShooterResponseHolder calculateMatchShooterResult(Long matchId) throws NonFatalException;
+    CompetitorResponseHolder calculateMatchCompetitorResult(Long matchId) throws NonFatalException;
 
     /**
-     * Retrieves the shooter results for one match.
+     * Retrieves the competitor results for one match.
      *
      * @param matchId the identifier of the match to retrieve results for.
-     * @return the match, linked to its shooter results in order of creation; the results are empty if nobody has a
+     * @return the match, linked to its competitor results in order of creation; the results are empty if nobody has a
      * result in the match.
      * @throws NonFatalException if no match with {@code matchId} exists.
      * @since 15.0.0
      */
-    ShooterResponseHolder getShooterResults(Long matchId) throws NonFatalException;
+    CompetitorResponseHolder getCompetitorResults(Long matchId) throws NonFatalException;
 
     /**
-     * Retrieves the shooter results for every match.
+     * Retrieves the competitor results for every match.
      *
-     * @return one holder per match, ordered by match date, oldest first, each linking the match to its shooter
+     * @return one holder per match, ordered by match date, oldest first, each linking the match to its competitor
      * results, which are empty for a match nobody has a result in; empty if there are no matches.
      * @since 15.0.0
      */
-    List<ShooterResponseHolder> getAllShooterResults();
+    List<CompetitorResponseHolder> getAllCompetitorResults();
 }

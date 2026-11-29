@@ -59,6 +59,19 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
   `bestMatchesCount`, or `IpscConstants.SHOOTER_LOG_BEST_MATCHES` (6) when the log has none. A change to the count
   changes which matches are recorded for an overall, so the next calculation recalculates it.
 
+##### Database
+
+- Migration `V11_20_0__rename_shooter_result_to_competitor_result.sql` renames the `shooter_result` table to
+  `competitor_result`. Its foreign keys and unique key keep their `fk_sr_` and `uk_sr_` names.
+
+##### Renamed
+
+- **`ShooterResult`:** Renamed `CompetitorResult`, together with `ShooterResultRepository`, `IpscShooterResultService`
+  and its implementation, `IpscShooterResultController`, `ShooterResultResponse`, `ShooterMatchResultResponse`,
+  `ShooterResponseHolder`, `TransactionService.replaceShooterResults` and the `models/ipsc/shooterresult/response`
+  package, which become their `Competitor` counterparts. The `/ipsc/shooter-results` endpoints are now
+  `/ipsc/competitor-results`, a breaking change for their callers.
+
 #### 🗑️ Removed
 
 ##### Database

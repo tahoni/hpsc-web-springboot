@@ -18,9 +18,9 @@ import java.time.LocalDateTime;
 @Data
 @NoArgsConstructor
 @Entity
-@Table(name = "shooter_result",
+@Table(name = "competitor_result",
         uniqueConstraints = @UniqueConstraint(columnNames = {"match_id", "match_competitor_id"}))
-public class ShooterResult {
+public class CompetitorResult {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

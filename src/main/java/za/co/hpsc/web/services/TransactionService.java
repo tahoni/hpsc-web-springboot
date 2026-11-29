@@ -5,7 +5,7 @@ import za.co.hpsc.web.domain.IpscMatch;
 import za.co.hpsc.web.domain.MatchCompetitor;
 import za.co.hpsc.web.domain.ShooterLog;
 import za.co.hpsc.web.domain.ShooterLogOverall;
-import za.co.hpsc.web.domain.ShooterResult;
+import za.co.hpsc.web.domain.CompetitorResult;
 
 import java.util.List;
 
@@ -122,19 +122,19 @@ public interface TransactionService {
     void deleteShooterLog(ShooterLog shooterLog);
 
     /**
-     * Saves some shooter results and deletes others in one transaction, flushing before it commits so a constraint
+     * Saves some competitor results and deletes others in one transaction, flushing before it commits so a constraint
      * violation surfaces from this call rather than at commit.
      *
-     * @param toSave   the shooter results to save; a new one is created when its ID is {@code null}. Must not be
+     * @param toSave   the competitor results to save; a new one is created when its ID is {@code null}. Must not be
      *                 null.
-     * @param toDelete the shooter results to delete. Must not be null.
-     * @return the saved shooter results, in the order given.
+     * @param toDelete the competitor results to delete. Must not be null.
+     * @return the saved competitor results, in the order given.
      * @throws org.springframework.dao.DataIntegrityViolationException if a unique constraint is violated, such as
      *                                                                  a second result for the same match and match
      *                                                                  competitor.
      * @since 16.1.1
      */
-    List<ShooterResult> replaceShooterResults(List<ShooterResult> toSave, List<ShooterResult> toDelete);
+    List<CompetitorResult> replaceCompetitorResults(List<CompetitorResult> toSave, List<CompetitorResult> toDelete);
 
     /**
      * Saves some shooter log overall results and deletes others in one transaction, flushing before it commits so a

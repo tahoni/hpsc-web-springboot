@@ -17,13 +17,13 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import za.co.hpsc.web.exceptions.NonFatalException;
 import za.co.hpsc.web.models.ControllerResponse;
-import za.co.hpsc.web.models.ipsc.shooterresult.response.ShooterResponseHolder;
-import za.co.hpsc.web.services.IpscShooterResultService;
+import za.co.hpsc.web.models.ipsc.competitorresult.response.CompetitorResponseHolder;
+import za.co.hpsc.web.services.IpscCompetitorResultService;
 
 import java.util.List;
 
 /**
- * Controller responsible for handling IPSC shooter result API endpoints.
+ * Controller responsible for handling IPSC competitor result API endpoints.
  *
  * <p>
  * Provides endpoints for calculating each competitor's result in a match, and for retrieving them for a
@@ -33,27 +33,27 @@ import java.util.List;
  * @since 15.0.0
  */
 @Controller
-@RequestMapping("/ipsc/shooter-results")
-@Tag(name = "IPSC Shooter Results", description = "IPSC Match Shooter Results API")
-public class IpscShooterResultController {
-    private final IpscShooterResultService ipscShooterResultService;
+@RequestMapping("/ipsc/competitor-results")
+@Tag(name = "IPSC Competitor Results", description = "IPSC Match Competitor Results API")
+public class IpscCompetitorResultController {
+    private final IpscCompetitorResultService ipscCompetitorResultService;
 
-    public IpscShooterResultController(IpscShooterResultService ipscShooterResultService) {
-        this.ipscShooterResultService = ipscShooterResultService;
+    public IpscCompetitorResultController(IpscCompetitorResultService ipscCompetitorResultService) {
+        this.ipscCompetitorResultService = ipscCompetitorResultService;
     }
 
     /**
-     * Calculates the shooter results for one match, creating or updating one for each of its competitors with points
+     * Calculates the competitor results for one match, creating or updating one for each of its competitors with points
      * above zero.
      *
      * @param matchId the identifier of the match to calculate results for.
-     * @return the {@link ShooterResponseHolder} linking the match to its freshly calculated shooter results.
+     * @return the {@link CompetitorResponseHolder} linking the match to its freshly calculated competitor results.
      * @throws NonFatalException if no match with {@code matchId} exists, or the application is still recalculating
      *                           results after it started.
      * @since 15.0.0
      */
     @PostMapping(value = "/matches/{matchId}", produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "Calculate shooter results for match", description = "Calculate the result of "
+    @Operation(summary = "Calculate competitor results for match", description = "Calculate the result of "
             + "every competitor with points above zero in a match: each is ranked by match points within "
             + "their firearm type and division, regardless of competitor category, with their "
             + "percentage set relative to the group winner. Competitors with no points get "
@@ -61,9 +61,9 @@ public class IpscShooterResultController {
             + "those of competitors who no "
             + "longer qualify.")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Shooter results calculated.",
+            @ApiResponse(responseCode = "200", description = "Competitor results calculated.",
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ShooterResponseHolder.class))),
+                            schema = @Schema(implementation = CompetitorResponseHolder.class))),
             @ApiResponse(responseCode = "404", description = "No match with this ID could be found.",
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = ControllerResponse.class))),
@@ -72,53 +72,53 @@ public class IpscShooterResultController {
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = ControllerResponse.class)))
     })
-    ResponseEntity<ShooterResponseHolder> createShooterResults(
+    ResponseEntity<CompetitorResponseHolder> createCompetitorResults(
             @Parameter(description = "Identifier of the match to calculate results for.")
             @PathVariable Long matchId) throws NonFatalException {
-        return ResponseEntity.ok(ipscShooterResultService.calculateMatchShooterResult(matchId));
+        return ResponseEntity.ok(ipscCompetitorResultService.calculateMatchCompetitorResult(matchId));
     }
 
     /**
-     * Retrieves the shooter results for one match.
+     * Retrieves the competitor results for one match.
      *
      * @param matchId the identifier of the match to retrieve results for.
-     * @return the {@link ShooterResponseHolder} linking the match to its shooter results.
+     * @return the {@link CompetitorResponseHolder} linking the match to its competitor results.
      * @throws NonFatalException if no match with {@code matchId} exists.
      * @since 15.0.0
      */
     @GetMapping(value = "/matches/{matchId}", produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "Get shooter results for match",
-            description = "Retrieve every calculated shooter result in a match.")
+    @Operation(summary = "Get competitor results for match",
+            description = "Retrieve every calculated competitor result in a match.")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Shooter results retrieved.",
+            @ApiResponse(responseCode = "200", description = "Competitor results retrieved.",
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ShooterResponseHolder.class))),
+                            schema = @Schema(implementation = CompetitorResponseHolder.class))),
             @ApiResponse(responseCode = "404", description = "No match with this ID could be found.",
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = ControllerResponse.class)))
     })
-    ResponseEntity<ShooterResponseHolder> getShooterResults(
+    ResponseEntity<CompetitorResponseHolder> getCompetitorResults(
             @Parameter(description = "Identifier of the match to retrieve results for.")
             @PathVariable Long matchId) throws NonFatalException {
-        return ResponseEntity.ok(ipscShooterResultService.getShooterResults(matchId));
+        return ResponseEntity.ok(ipscCompetitorResultService.getCompetitorResults(matchId));
     }
 
     /**
-     * Retrieves the shooter results for every match.
+     * Retrieves the competitor results for every match.
      *
-     * @return one {@link ShooterResponseHolder} per match, oldest match date first, including those without
+     * @return one {@link CompetitorResponseHolder} per match, oldest match date first, including those without
      * results.
      * @since 15.0.0
      */
     @GetMapping(value = "", produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "Get all shooter results",
-            description = "Retrieve every calculated shooter result in every match.")
+    @Operation(summary = "Get all competitor results",
+            description = "Retrieve every calculated competitor result in every match.")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Shooter results retrieved.",
+            @ApiResponse(responseCode = "200", description = "Competitor results retrieved.",
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            array = @ArraySchema(schema = @Schema(implementation = ShooterResponseHolder.class))))
+                            array = @ArraySchema(schema = @Schema(implementation = CompetitorResponseHolder.class))))
     })
-    ResponseEntity<List<ShooterResponseHolder>> getAllShooterResults() {
-        return ResponseEntity.ok(ipscShooterResultService.getAllShooterResults());
+    ResponseEntity<List<CompetitorResponseHolder>> getAllCompetitorResults() {
+        return ResponseEntity.ok(ipscCompetitorResultService.getAllCompetitorResults());
     }
 }

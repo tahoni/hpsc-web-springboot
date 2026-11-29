@@ -9,7 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import za.co.hpsc.web.domain.Competitor;
 import za.co.hpsc.web.domain.IpscMatch;
 import za.co.hpsc.web.domain.MatchCompetitor;
-import za.co.hpsc.web.domain.ShooterResult;
+import za.co.hpsc.web.domain.CompetitorResult;
 import za.co.hpsc.web.enums.CompetitorCategory;
 import za.co.hpsc.web.enums.Division;
 
@@ -22,16 +22,16 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Spring-context integration test for {@link ShooterResultRepository}'s {@code findMatchIdsWithoutDateCalculated}
+ * Spring-context integration test for {@link CompetitorResultRepository}'s {@code findMatchIdsWithoutDateCalculated}
  * query, against the H2 {@code test} profile database.
  */
 @ActiveProfiles("test")
 @SpringBootTest
 @Transactional
-class ShooterResultRepositoryIntegrationTest {
+class CompetitorResultRepositoryIntegrationTest {
 
     @Autowired
-    private ShooterResultRepository shooterResultRepository;
+    private CompetitorResultRepository competitorResultRepository;
 
     @Autowired
     private EntityManager entityManager;
@@ -49,7 +49,7 @@ class ShooterResultRepositoryIntegrationTest {
         entityManager.clear();
 
         // Act
-        List<Long> found = shooterResultRepository.findMatchIdsWithoutDateCalculated();
+        List<Long> found = competitorResultRepository.findMatchIdsWithoutDateCalculated();
 
         // Assert
         assertTrue(found.contains(uncalculated.getId()));
@@ -73,7 +73,7 @@ class ShooterResultRepositoryIntegrationTest {
         entityManager.clear();
 
         // Act
-        List<Long> found = shooterResultRepository.findMatchIdsWithoutResultForScoringCompetitor();
+        List<Long> found = competitorResultRepository.findMatchIdsWithoutResultForScoringCompetitor();
 
         // Assert
         assertTrue(found.contains(missing.getId()));
@@ -92,7 +92,7 @@ class ShooterResultRepositoryIntegrationTest {
         entityManager.clear();
 
         // Act
-        List<Long> found = shooterResultRepository.findMatchIdsWithoutResultForScoringCompetitor();
+        List<Long> found = competitorResultRepository.findMatchIdsWithoutResultForScoringCompetitor();
 
         // Assert
         assertTrue(found.contains(match.getId()));
@@ -106,7 +106,7 @@ class ShooterResultRepositoryIntegrationTest {
     }
 
     private void persistResultFor(MatchCompetitor matchCompetitor) {
-        ShooterResult result = new ShooterResult();
+        CompetitorResult result = new CompetitorResult();
         result.setMatch(matchCompetitor.getMatch());
         result.setCompetitor(matchCompetitor.getCompetitor());
         result.setMatchCompetitor(matchCompetitor);
@@ -119,7 +119,7 @@ class ShooterResultRepositoryIntegrationTest {
     private void persistResult(IpscMatch match, String firstName, LocalDateTime dateCalculated) {
         Competitor competitor = ScoringFixtures.competitor(entityManager, firstName);
         MatchCompetitor matchCompetitor = ScoringFixtures.matchCompetitor(entityManager, competitor, match);
-        ShooterResult result = new ShooterResult();
+        CompetitorResult result = new CompetitorResult();
         result.setMatch(match);
         result.setCompetitor(competitor);
         result.setMatchCompetitor(matchCompetitor);

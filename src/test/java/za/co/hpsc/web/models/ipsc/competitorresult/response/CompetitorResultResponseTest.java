@@ -1,27 +1,27 @@
-package za.co.hpsc.web.models.ipsc.shooterresult.response;
+package za.co.hpsc.web.models.ipsc.competitorresult.response;
 
 import org.junit.jupiter.api.Test;
 import za.co.hpsc.web.domain.Competitor;
 import za.co.hpsc.web.domain.IpscMatch;
 import za.co.hpsc.web.domain.MatchCompetitor;
-import za.co.hpsc.web.domain.ShooterResult;
+import za.co.hpsc.web.domain.CompetitorResult;
 
 import java.math.BigDecimal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-class ShooterResultResponseTest {
+class CompetitorResultResponseTest {
 
-    // ShooterResultResponse(ShooterResult)
+    // CompetitorResultResponse(CompetitorResult)
     @Test
     void testConstructor_whenPercentageInLogIsSet_thenFormatsItForDisplay() {
         // Arrange
-        ShooterResult shooterResult = shooterResult();
-        shooterResult.setPercentageInLog(new BigDecimal("93.5"));
+        CompetitorResult competitorResult = competitorResult();
+        competitorResult.setPercentageInLog(new BigDecimal("93.5"));
 
         // Act
-        ShooterResultResponse response = new ShooterResultResponse(shooterResult);
+        CompetitorResultResponse response = new CompetitorResultResponse(competitorResult);
 
         // Assert
         assertEquals("93.50", response.getPercentageInLog());
@@ -30,18 +30,18 @@ class ShooterResultResponseTest {
     @Test
     void testConstructor_whenPercentageInLogIsNotCalculatedYet_thenLeavesItNull() {
         // Arrange
-        ShooterResult shooterResult = shooterResult();
-        shooterResult.setPercentageInLog(null);
+        CompetitorResult competitorResult = competitorResult();
+        competitorResult.setPercentageInLog(null);
 
         // Act
-        ShooterResultResponse response = new ShooterResultResponse(shooterResult);
+        CompetitorResultResponse response = new CompetitorResultResponse(competitorResult);
 
         // Assert
         assertNull(response.getPercentageInLog());
     }
 
     // Helpers
-    private ShooterResult shooterResult() {
+    private CompetitorResult competitorResult() {
         IpscMatch match = new IpscMatch();
         match.setId(1L);
         Competitor competitor = new Competitor();
@@ -51,11 +51,11 @@ class ShooterResultResponseTest {
         MatchCompetitor matchCompetitor = new MatchCompetitor();
         matchCompetitor.setId(3L);
 
-        ShooterResult shooterResult = new ShooterResult();
-        shooterResult.setId(4L);
-        shooterResult.setMatch(match);
-        shooterResult.setCompetitor(competitor);
-        shooterResult.setMatchCompetitor(matchCompetitor);
-        return shooterResult;
+        CompetitorResult competitorResult = new CompetitorResult();
+        competitorResult.setId(4L);
+        competitorResult.setMatch(match);
+        competitorResult.setCompetitor(competitor);
+        competitorResult.setMatchCompetitor(matchCompetitor);
+        return competitorResult;
     }
 }

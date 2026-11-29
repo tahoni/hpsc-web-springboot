@@ -19,7 +19,7 @@ public interface IpscShooterLogOverallService {
      *
      * <p>
      * The overall is calculated from the {@link za.co.hpsc.web.domain.MatchCompetitor}s of the log's matches, not from
-     * their shooter results, so no match's shooter results are calculated or need to be up to date. Only competitors
+     * their competitor results, so no match's competitor results are calculated or need to be up to date. Only competitors
      * whose points are above zero in a match are included, whether or not they are verified; the overall of one who no
      * longer has a match in the log is removed. Every match must be scheduled within the log's start and end dates,
      * both inclusive. That is checked again here, since a match can be rescheduled after it was added to the log, and

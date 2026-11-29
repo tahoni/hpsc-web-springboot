@@ -30,7 +30,7 @@ import za.co.hpsc.web.repositories.IpscMatchRepository;
 import za.co.hpsc.web.repositories.MatchCompetitorRepository;
 import za.co.hpsc.web.repositories.ShooterLogOverallRepository;
 import za.co.hpsc.web.repositories.ShooterLogRepository;
-import za.co.hpsc.web.repositories.ShooterResultRepository;
+import za.co.hpsc.web.repositories.CompetitorResultRepository;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -74,7 +74,7 @@ class IpscShooterLogOverallServiceIntegrationTest {
     private ClubRepository clubRepository;
 
     @Autowired
-    private ShooterResultRepository shooterResultRepository;
+    private CompetitorResultRepository competitorResultRepository;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -317,8 +317,8 @@ class IpscShooterLogOverallServiceIntegrationTest {
             if (shooterLog != null) {
                 shooterLogOverallRepository.deleteAll(shooterLogOverallRepository.findAllByShooterLogId(shooterLog.getId()));
             }
-            matches.forEach(match -> shooterResultRepository.deleteAll(
-                    shooterResultRepository.findAllByMatchIdWithDetails(match.getId())));
+            matches.forEach(match -> competitorResultRepository.deleteAll(
+                    competitorResultRepository.findAllByMatchIdWithDetails(match.getId())));
             if (shooterLog != null) {
                 shooterLogRepository.deleteById(shooterLog.getId());
             }

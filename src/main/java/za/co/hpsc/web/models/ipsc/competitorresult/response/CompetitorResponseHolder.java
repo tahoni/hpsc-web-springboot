@@ -1,4 +1,4 @@
-package za.co.hpsc.web.models.ipsc.shooterresult.response;
+package za.co.hpsc.web.models.ipsc.competitorresult.response;
 
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
@@ -10,20 +10,20 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A container class linking one match with the {@link ShooterResultResponse}s of all the competitors who shot it.
+ * A container class linking one match with the {@link CompetitorResultResponse}s of all the competitors who shot it.
  *
- * @see za.co.hpsc.web.controllers.IpscShooterResultController
+ * @see za.co.hpsc.web.controllers.IpscCompetitorResultController
  * @since 15.0.0
  */
 @Getter
 @Setter
 @AllArgsConstructor
 @NoArgsConstructor
-public class ShooterResponseHolder {
+public class CompetitorResponseHolder {
     /** The match the results were shot in. */
     @NotNull
-    private ShooterMatchResultResponse match;
+    private CompetitorMatchResultResponse match;
     /** The results of the competitors who shot the match; empty if nobody has a result in it. */
     @NotNull
-    private List<ShooterResultResponse> shooterResults = new ArrayList<>();
+    private List<CompetitorResultResponse> competitorResults = new ArrayList<>();
 }

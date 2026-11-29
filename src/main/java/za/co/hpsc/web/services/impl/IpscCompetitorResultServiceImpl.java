@@ -6,17 +6,17 @@ import za.co.hpsc.web.configs.StartupRecalculationStatus;
 import za.co.hpsc.web.constants.IpscConstants;
 import za.co.hpsc.web.domain.IpscMatch;
 import za.co.hpsc.web.domain.MatchCompetitor;
-import za.co.hpsc.web.domain.ShooterResult;
+import za.co.hpsc.web.domain.CompetitorResult;
 import za.co.hpsc.web.enums.Division;
 import za.co.hpsc.web.enums.FirearmType;
 import za.co.hpsc.web.exceptions.NonFatalException;
-import za.co.hpsc.web.models.ipsc.shooterresult.response.ShooterMatchResultResponse;
-import za.co.hpsc.web.models.ipsc.shooterresult.response.ShooterResponseHolder;
-import za.co.hpsc.web.models.ipsc.shooterresult.response.ShooterResultResponse;
+import za.co.hpsc.web.models.ipsc.competitorresult.response.CompetitorMatchResultResponse;
+import za.co.hpsc.web.models.ipsc.competitorresult.response.CompetitorResponseHolder;
+import za.co.hpsc.web.models.ipsc.competitorresult.response.CompetitorResultResponse;
 import za.co.hpsc.web.repositories.IpscMatchRepository;
 import za.co.hpsc.web.repositories.MatchCompetitorRepository;
-import za.co.hpsc.web.repositories.ShooterResultRepository;
-import za.co.hpsc.web.services.IpscShooterResultService;
+import za.co.hpsc.web.repositories.CompetitorResultRepository;
+import za.co.hpsc.web.services.IpscCompetitorResultService;
 import za.co.hpsc.web.services.TransactionService;
 import za.co.hpsc.web.utils.NumberUtil;
 
@@ -26,12 +26,12 @@ import java.time.LocalDateTime;
 import java.util.*;
 
 /**
- * Default {@link IpscShooterResultService}, reading shooter results from the persisted {@link ShooterResult}s.
+ * Default {@link IpscCompetitorResultService}, reading competitor results from the persisted {@link CompetitorResult}s.
  *
  * @since 15.0.0
  */
 @Service
-public class IpscShooterResultServiceImpl implements IpscShooterResultService {
+public class IpscCompetitorResultServiceImpl implements IpscCompetitorResultService {
     /**
      * How long after the results were calculated the match or one of its competitors must have been updated for the
      * results to be recalculated. A smaller difference is treated as no change, so updates made around the time of
@@ -40,25 +40,25 @@ public class IpscShooterResultServiceImpl implements IpscShooterResultService {
     private static final Duration RECALCULATION_THRESHOLD = Duration.ofMinutes(5);
 
     private final IpscMatchRepository ipscMatchRepository;
-    private final ShooterResultRepository shooterResultRepository;
+    private final CompetitorResultRepository competitorResultRepository;
     private final MatchCompetitorRepository matchCompetitorRepository;
     private final TransactionService transactionService;
     private final StartupRecalculationStatus startupRecalculationStatus;
 
-    public IpscShooterResultServiceImpl(IpscMatchRepository ipscMatchRepository,
-                                        ShooterResultRepository shooterResultRepository,
+    public IpscCompetitorResultServiceImpl(IpscMatchRepository ipscMatchRepository,
+                                        CompetitorResultRepository competitorResultRepository,
                                         MatchCompetitorRepository matchCompetitorRepository,
                                         TransactionService transactionService,
                                         StartupRecalculationStatus startupRecalculationStatus) {
         this.ipscMatchRepository = ipscMatchRepository;
-        this.shooterResultRepository = shooterResultRepository;
+        this.competitorResultRepository = competitorResultRepository;
         this.matchCompetitorRepository = matchCompetitorRepository;
         this.transactionService = transactionService;
         this.startupRecalculationStatus = startupRecalculationStatus;
     }
 
     @Override
-    public ShooterResponseHolder calculateMatchShooterResult(Long matchId) throws NonFatalException {
+    public CompetitorResponseHolder calculateMatchCompetitorResult(Long matchId) throws NonFatalException {
         startupRecalculationStatus.ensureNotRunning();
         IpscMatch match = findMatchOrThrow(matchId);
         // Competitors are included whether or not they are verified. Competitors without points (none, or 0) did not
@@ -74,19 +74,19 @@ public class IpscShooterResultServiceImpl implements IpscShooterResultService {
 
         // Results already calculated, found by their match competitor, so calculating again updates them. A result
         // whose competitor no longer has points, such as after the points were cleared, is stale and removed.
-        Map<Long, ShooterResult> existingByMatchCompetitorId = new HashMap<>();
-        List<ShooterResult> staleShooterResults = new ArrayList<>();
-        for (ShooterResult existing : shooterResultRepository.findAllByMatchIdWithDetails(matchId)) {
+        Map<Long, CompetitorResult> existingByMatchCompetitorId = new HashMap<>();
+        List<CompetitorResult> staleCompetitorResults = new ArrayList<>();
+        for (CompetitorResult existing : competitorResultRepository.findAllByMatchIdWithDetails(matchId)) {
             Long matchCompetitorId = existing.getMatchCompetitor().getId();
             if (scoredMatchCompetitorIds.contains(matchCompetitorId)) {
                 existingByMatchCompetitorId.put(matchCompetitorId, existing);
             } else {
-                staleShooterResults.add(existing);
+                staleCompetitorResults.add(existing);
             }
         }
 
-        if (staleShooterResults.isEmpty() && isUpToDate(match, matchCompetitors, existingByMatchCompetitorId)) {
-            return getShooterResults(matchId);
+        if (staleCompetitorResults.isEmpty() && isUpToDate(match, matchCompetitors, existingByMatchCompetitorId)) {
+            return getCompetitorResults(matchId);
         }
 
         // Competitors are ranked against the others in their firearm type and division, regardless of competitor
@@ -98,7 +98,7 @@ public class IpscShooterResultServiceImpl implements IpscShooterResultService {
         }
 
         LocalDateTime dateCalculated = LocalDateTime.now();
-        List<ShooterResult> shooterResults = new ArrayList<>();
+        List<CompetitorResult> competitorResults = new ArrayList<>();
         for (List<MatchCompetitor> group : groups.values()) {
             Map<Long, Integer> ranks = rank(group);
             BigDecimal winnerPoints = group.stream()
@@ -107,23 +107,23 @@ public class IpscShooterResultServiceImpl implements IpscShooterResultService {
                     .orElseThrow();
 
             for (MatchCompetitor matchCompetitor : group) {
-                ShooterResult shooterResult = existingByMatchCompetitorId
-                        .getOrDefault(matchCompetitor.getId(), new ShooterResult());
-                shooterResult.setMatch(match);
-                shooterResult.setCompetitor(matchCompetitor.getCompetitor());
-                shooterResult.setMatchCompetitor(matchCompetitor);
-                shooterResult.setCompetitorCategory(matchCompetitor.getCompetitorCategory());
-                shooterResult.setDivision(matchCompetitor.getDivision());
-                shooterResult.setRankInLog(ranks.get(matchCompetitor.getId()));
-                shooterResult.setPercentageInLog(NumberUtil.calculatePercentage(winnerPoints, matchCompetitor.getPoints(),
+                CompetitorResult competitorResult = existingByMatchCompetitorId
+                        .getOrDefault(matchCompetitor.getId(), new CompetitorResult());
+                competitorResult.setMatch(match);
+                competitorResult.setCompetitor(matchCompetitor.getCompetitor());
+                competitorResult.setMatchCompetitor(matchCompetitor);
+                competitorResult.setCompetitorCategory(matchCompetitor.getCompetitorCategory());
+                competitorResult.setDivision(matchCompetitor.getDivision());
+                competitorResult.setRankInLog(ranks.get(matchCompetitor.getId()));
+                competitorResult.setPercentageInLog(NumberUtil.calculatePercentage(winnerPoints, matchCompetitor.getPoints(),
                         IpscConstants.PERCENTAGE_SCALE));
-                shooterResult.setDateCalculated(dateCalculated);
-                shooterResults.add(shooterResult);
+                competitorResult.setDateCalculated(dateCalculated);
+                competitorResults.add(competitorResult);
             }
         }
-        transactionService.replaceShooterResults(shooterResults, staleShooterResults);
+        transactionService.replaceCompetitorResults(competitorResults, staleCompetitorResults);
 
-        return getShooterResults(matchId);
+        return getCompetitorResults(matchId);
     }
 
     /**
@@ -137,28 +137,28 @@ public class IpscShooterResultServiceImpl implements IpscShooterResultService {
     }
 
     @Override
-    public ShooterResponseHolder getShooterResults(Long matchId) throws NonFatalException {
+    public CompetitorResponseHolder getCompetitorResults(Long matchId) throws NonFatalException {
         IpscMatch match = findMatchOrThrow(matchId);
-        List<ShooterResultResponse> shooterResults =
-                shooterResultRepository.findAllByMatchIdWithDetails(matchId).stream()
-                        .map(ShooterResultResponse::new)
+        List<CompetitorResultResponse> competitorResults =
+                competitorResultRepository.findAllByMatchIdWithDetails(matchId).stream()
+                        .map(CompetitorResultResponse::new)
                         .toList();
-        return new ShooterResponseHolder(new ShooterMatchResultResponse(match), shooterResults);
+        return new CompetitorResponseHolder(new CompetitorMatchResultResponse(match), competitorResults);
     }
 
     @Override
-    public List<ShooterResponseHolder> getAllShooterResults() {
+    public List<CompetitorResponseHolder> getAllCompetitorResults() {
         // Grouped by match ID, so a match without results is still returned, with none
-        Map<Long, List<ShooterResultResponse>> shooterResultsByMatchId = new HashMap<>();
-        for (ShooterResult shooterResult : shooterResultRepository.findAllWithDetails()) {
-            shooterResultsByMatchId
-                    .computeIfAbsent(shooterResult.getMatch().getId(), id -> new ArrayList<>())
-                    .add(new ShooterResultResponse(shooterResult));
+        Map<Long, List<CompetitorResultResponse>> competitorResultsByMatchId = new HashMap<>();
+        for (CompetitorResult competitorResult : competitorResultRepository.findAllWithDetails()) {
+            competitorResultsByMatchId
+                    .computeIfAbsent(competitorResult.getMatch().getId(), id -> new ArrayList<>())
+                    .add(new CompetitorResultResponse(competitorResult));
         }
 
         return ipscMatchRepository.findAll(Sort.by("scheduledDate", "id")).stream()
-                .map(match -> new ShooterResponseHolder(new ShooterMatchResultResponse(match),
-                        shooterResultsByMatchId.getOrDefault(match.getId(), List.of())))
+                .map(match -> new CompetitorResponseHolder(new CompetitorMatchResultResponse(match),
+                        competitorResultsByMatchId.getOrDefault(match.getId(), List.of())))
                 .toList();
     }
 
@@ -175,7 +175,7 @@ public class IpscShooterResultServiceImpl implements IpscShooterResultService {
     }
 
     /**
-     * Whether a match's shooter results are up to date: every competitor has a result, each result has been
+     * Whether a match's competitor results are up to date: every competitor has a result, each result has been
      * calculated, and neither the match nor any competitor was updated at least {@link #RECALCULATION_THRESHOLD}
      * after the oldest result was calculated.
      *
@@ -185,10 +185,10 @@ public class IpscShooterResultServiceImpl implements IpscShooterResultService {
      * @return {@code true} if the results can be returned as they are; {@code false} if they must be recalculated.
      */
     private boolean isUpToDate(IpscMatch match, List<MatchCompetitor> matchCompetitors,
-                               Map<Long, ShooterResult> existingByMatchCompetitorId) {
+                               Map<Long, CompetitorResult> existingByMatchCompetitorId) {
         LocalDateTime oldestCalculated = null;
         for (MatchCompetitor matchCompetitor : matchCompetitors) {
-            ShooterResult existing = existingByMatchCompetitorId.get(matchCompetitor.getId());
+            CompetitorResult existing = existingByMatchCompetitorId.get(matchCompetitor.getId());
             if ((existing == null) || (existing.getDateCalculated() == null)) {
                 return false;
             }

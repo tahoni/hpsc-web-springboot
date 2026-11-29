@@ -111,6 +111,7 @@ current at the time it's authored. Treat any resemblance between the two as coin
 | `V11_17_0__mark_results_for_recalculation_by_new_rules.sql`                 | v18.3.1                | Clears `date_calculated` on `shooter_result`, `match_result` and `shooter_log_overall`, so their results are calculated again by the new rounding and best-match rules                |
 | `V11_18_0__drop_match_result.sql`                                           | Unreleased             | Drops the `match_result` table, along with the `MatchResult` entity                                                                                                                   |
 | `V11_19_0__add_shooter_log_best_matches_count.sql`                          | Unreleased             | Adds the nullable `best_matches_count` column to `shooter_log`, backing `ShooterLog.bestMatchesCount`                                                                                 |
+| `V11_20_0__rename_shooter_result_to_competitor_result.sql`                  | Unreleased             | Renames `shooter_result` to `competitor_result`, backing the renamed `CompetitorResult` entity                                                                                        |
 
 ---
 

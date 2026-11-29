@@ -9,18 +9,18 @@ import org.springframework.transaction.annotation.Transactional;
 import za.co.hpsc.web.domain.Competitor;
 import za.co.hpsc.web.domain.IpscMatch;
 import za.co.hpsc.web.domain.MatchCompetitor;
-import za.co.hpsc.web.domain.ShooterResult;
+import za.co.hpsc.web.domain.CompetitorResult;
 import za.co.hpsc.web.enums.CompetitorCategory;
 import za.co.hpsc.web.enums.Division;
 import za.co.hpsc.web.enums.FirearmType;
 import za.co.hpsc.web.enums.PowerFactor;
 import za.co.hpsc.web.exceptions.NonFatalException;
-import za.co.hpsc.web.models.ipsc.shooterresult.response.ShooterResponseHolder;
-import za.co.hpsc.web.models.ipsc.shooterresult.response.ShooterResultResponse;
+import za.co.hpsc.web.models.ipsc.competitorresult.response.CompetitorResponseHolder;
+import za.co.hpsc.web.models.ipsc.competitorresult.response.CompetitorResultResponse;
 import za.co.hpsc.web.repositories.CompetitorRepository;
 import za.co.hpsc.web.repositories.IpscMatchRepository;
 import za.co.hpsc.web.repositories.MatchCompetitorRepository;
-import za.co.hpsc.web.repositories.ShooterResultRepository;
+import za.co.hpsc.web.repositories.CompetitorResultRepository;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -29,17 +29,17 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Spring-context integration test for {@link IpscShooterResultService} - exercised through the interface type, with
- * a real Spring-wired {@code IpscShooterResultServiceImpl} bean backed by the H2 {@code test} profile database.
+ * Spring-context integration test for {@link IpscCompetitorResultService} - exercised through the interface type, with
+ * a real Spring-wired {@code IpscCompetitorResultServiceImpl} bean backed by the H2 {@code test} profile database.
  */
 @ActiveProfiles("test")
 @EnableAutoConfiguration(excludeName = "org.springframework.boot.amqp.autoconfigure.RabbitAutoConfiguration")
 @SpringBootTest
 @Transactional
-class IpscShooterResultServiceIntegrationTest {
+class IpscCompetitorResultServiceIntegrationTest {
 
     @Autowired
-    private IpscShooterResultService ipscShooterResultService;
+    private IpscCompetitorResultService ipscCompetitorResultService;
 
     @Autowired
     private CompetitorRepository competitorRepository;
@@ -51,33 +51,33 @@ class IpscShooterResultServiceIntegrationTest {
     private MatchCompetitorRepository matchCompetitorRepository;
 
     @Autowired
-    private ShooterResultRepository shooterResultRepository;
+    private CompetitorResultRepository competitorResultRepository;
 
-    // calculateMatchShooterResult()
+    // calculateMatchCompetitorResult()
     @Test
-    void testCalculateMatchShooterResult_whenCalledTwice_thenUpdatesTheSameResults() throws NonFatalException {
+    void testCalculateMatchCompetitorResult_whenCalledTwice_thenUpdatesTheSameResults() throws NonFatalException {
         // Arrange
         IpscMatch match = createMatch("Match A", LocalDate.of(2026, 9, 12));
         createMatchCompetitor(createCompetitor("HPSC-SR-006"), match, "100");
         createMatchCompetitor(createCompetitor("HPSC-SR-007"), match, "50");
-        ipscShooterResultService.calculateMatchShooterResult(match.getId());
+        ipscCompetitorResultService.calculateMatchCompetitorResult(match.getId());
 
         // Act
-        ShooterResponseHolder holder = ipscShooterResultService.calculateMatchShooterResult(match.getId());
+        CompetitorResponseHolder holder = ipscCompetitorResultService.calculateMatchCompetitorResult(match.getId());
 
         // Assert
-        assertEquals(2, holder.getShooterResults().size());
-        assertEquals(2, shooterResultRepository.findAllByMatchIdWithDetails(match.getId()).size());
+        assertEquals(2, holder.getCompetitorResults().size());
+        assertEquals(2, competitorResultRepository.findAllByMatchIdWithDetails(match.getId()).size());
     }
 
     @Test
-    void testCalculateMatchShooterResult_whenMatchDoesNotExist_thenThrowsNonFatalException() {
+    void testCalculateMatchCompetitorResult_whenMatchDoesNotExist_thenThrowsNonFatalException() {
         // Act & Assert
-        assertThrows(NonFatalException.class, () -> ipscShooterResultService.calculateMatchShooterResult(999_999L));
+        assertThrows(NonFatalException.class, () -> ipscCompetitorResultService.calculateMatchCompetitorResult(999_999L));
     }
 
     @Test
-    void testCalculateMatchShooterResult_whenMatchHasCompetitors_thenPersistsRanksAndPercentages()
+    void testCalculateMatchCompetitorResult_whenMatchHasCompetitors_thenPersistsRanksAndPercentages()
             throws NonFatalException {
         // Arrange
         IpscMatch match = createMatch("Match A", LocalDate.of(2026, 9, 12));
@@ -87,13 +87,13 @@ class IpscShooterResultServiceIntegrationTest {
         createMatchCompetitor(runnerUp, match, "150");
 
         // Act
-        ShooterResponseHolder holder = ipscShooterResultService.calculateMatchShooterResult(match.getId());
+        CompetitorResponseHolder holder = ipscCompetitorResultService.calculateMatchCompetitorResult(match.getId());
 
         // Assert
-        assertEquals(2, holder.getShooterResults().size());
-        ShooterResultResponse first = holder.getShooterResults().stream()
+        assertEquals(2, holder.getCompetitorResults().size());
+        CompetitorResultResponse first = holder.getCompetitorResults().stream()
                 .filter(result -> winner.getId().equals(result.getCompetitorId())).findFirst().orElseThrow();
-        ShooterResultResponse second = holder.getShooterResults().stream()
+        CompetitorResultResponse second = holder.getCompetitorResults().stream()
                 .filter(result -> runnerUp.getId().equals(result.getCompetitorId())).findFirst().orElseThrow();
         assertEquals(1, first.getRankInLog());
         assertEquals("100.00", first.getPercentageInLog());
@@ -103,7 +103,7 @@ class IpscShooterResultServiceIntegrationTest {
     }
 
     @Test
-    void testCalculateMatchShooterResult_whenPointsAreLaterCleared_thenRemovesThatCompetitorsResult()
+    void testCalculateMatchCompetitorResult_whenPointsAreLaterCleared_thenRemovesThatCompetitorsResult()
             throws NonFatalException {
         // Arrange
         IpscMatch match = createMatch("Match A", LocalDate.of(2026, 9, 12));
@@ -112,29 +112,29 @@ class IpscShooterResultServiceIntegrationTest {
         createMatchCompetitor(kept, match, "100");
         MatchCompetitor clearedMatchCompetitor = createMatchCompetitor(cleared, match, "50");
         createMatchCompetitor(createCompetitor("HPSC-SR-012"), match, "0");
-        assertEquals(2, ipscShooterResultService.calculateMatchShooterResult(match.getId())
-                .getShooterResults().size());
+        assertEquals(2, ipscCompetitorResultService.calculateMatchCompetitorResult(match.getId())
+                .getCompetitorResults().size());
         clearedMatchCompetitor.setPoints(null);
         matchCompetitorRepository.saveAndFlush(clearedMatchCompetitor);
 
         // Act
-        ShooterResponseHolder holder = ipscShooterResultService.calculateMatchShooterResult(match.getId());
+        CompetitorResponseHolder holder = ipscCompetitorResultService.calculateMatchCompetitorResult(match.getId());
 
         // Assert
-        assertEquals(1, holder.getShooterResults().size());
-        assertEquals(kept.getId(), holder.getShooterResults().getFirst().getCompetitorId());
-        assertEquals(1, shooterResultRepository.findAllByMatchIdWithDetails(match.getId()).size());
+        assertEquals(1, holder.getCompetitorResults().size());
+        assertEquals(kept.getId(), holder.getCompetitorResults().getFirst().getCompetitorId());
+        assertEquals(1, competitorResultRepository.findAllByMatchIdWithDetails(match.getId()).size());
     }
 
-    // getAllShooterResults()
+    // getAllCompetitorResults()
     @Test
-    void testGetAllShooterResults_whenMatchesHaveDifferentDates_thenOrdersThemByDate() {
+    void testGetAllCompetitorResults_whenMatchesHaveDifferentDates_thenOrdersThemByDate() {
         // Arrange
         IpscMatch later = createMatch("Later Match", LocalDate.of(2090, 6, 20));
         IpscMatch earlier = createMatch("Earlier Match", LocalDate.of(2090, 1, 10));
 
         // Act
-        List<Long> matchIds = ipscShooterResultService.getAllShooterResults().stream()
+        List<Long> matchIds = ipscCompetitorResultService.getAllCompetitorResults().stream()
                 .map(holder -> holder.getMatch().getMatchId())
                 .toList();
 
@@ -143,65 +143,65 @@ class IpscShooterResultServiceIntegrationTest {
     }
 
     @Test
-    void testGetAllShooterResults_whenSeveralMatches_thenGroupsThemByMatchIncludingOnesWithNoResults() {
+    void testGetAllCompetitorResults_whenSeveralMatches_thenGroupsThemByMatchIncludingOnesWithNoResults() {
         // Arrange
         IpscMatch match = createMatch("Match A", LocalDate.of(2026, 9, 12));
         IpscMatch otherMatch = createMatch("Match B", LocalDate.of(2026, 9, 12));
         Competitor competitor = createCompetitor("HPSC-SR-004");
-        createShooterResult(competitor, match, "80");
-        createShooterResult(competitor, otherMatch, "70");
+        createCompetitorResult(competitor, match, "80");
+        createCompetitorResult(competitor, otherMatch, "70");
         IpscMatch emptyMatch = createMatch("Match C", LocalDate.of(2026, 9, 12));
 
         // Act
-        List<ShooterResponseHolder> holders = ipscShooterResultService.getAllShooterResults();
+        List<CompetitorResponseHolder> holders = ipscCompetitorResultService.getAllCompetitorResults();
 
         // Assert
         assertTrue(holders.stream().anyMatch(holder -> match.getId().equals(holder.getMatch().getMatchId())
-                && (holder.getShooterResults().size() == 1)));
+                && (holder.getCompetitorResults().size() == 1)));
         assertTrue(holders.stream().anyMatch(holder -> otherMatch.getId().equals(holder.getMatch().getMatchId())
-                && (holder.getShooterResults().size() == 1)));
+                && (holder.getCompetitorResults().size() == 1)));
         assertTrue(holders.stream().anyMatch(holder -> emptyMatch.getId().equals(holder.getMatch().getMatchId())
-                && holder.getShooterResults().isEmpty()));
+                && holder.getCompetitorResults().isEmpty()));
     }
 
-    // getShooterResults()
+    // getCompetitorResults()
     @Test
-    void testGetShooterResults_whenMatchDoesNotExist_thenThrowsNonFatalException() {
+    void testGetCompetitorResults_whenMatchDoesNotExist_thenThrowsNonFatalException() {
         // Act & Assert
-        assertThrows(NonFatalException.class, () -> ipscShooterResultService.getShooterResults(999_999L));
+        assertThrows(NonFatalException.class, () -> ipscCompetitorResultService.getCompetitorResults(999_999L));
     }
 
     @Test
-    void testGetShooterResults_whenMatchHasNoResults_thenReturnsTheMatchWithNoResults() throws NonFatalException {
+    void testGetCompetitorResults_whenMatchHasNoResults_thenReturnsTheMatchWithNoResults() throws NonFatalException {
         // Arrange
         IpscMatch match = createMatch("Empty Match", LocalDate.of(2026, 9, 12));
 
         // Act
-        ShooterResponseHolder holder = ipscShooterResultService.getShooterResults(match.getId());
+        CompetitorResponseHolder holder = ipscCompetitorResultService.getCompetitorResults(match.getId());
 
         // Assert
         assertEquals(match.getId(), holder.getMatch().getMatchId());
-        assertTrue(holder.getShooterResults().isEmpty());
+        assertTrue(holder.getCompetitorResults().isEmpty());
     }
 
     @Test
-    void testGetShooterResults_whenMatchHasResults_thenReturnsOnlyThatMatchsResults() throws NonFatalException {
+    void testGetCompetitorResults_whenMatchHasResults_thenReturnsOnlyThatMatchsResults() throws NonFatalException {
         // Arrange
         IpscMatch match = createMatch("Match A", LocalDate.of(2026, 9, 12));
         IpscMatch otherMatch = createMatch("Match B", LocalDate.of(2026, 9, 12));
         Competitor first = createCompetitor("HPSC-SR-001");
         Competitor second = createCompetitor("HPSC-SR-002");
-        ShooterResult firstResult = createShooterResult(first, match, "90");
-        ShooterResult secondResult = createShooterResult(second, match, "80");
-        createShooterResult(first, otherMatch, "100");
+        CompetitorResult firstResult = createCompetitorResult(first, match, "90");
+        CompetitorResult secondResult = createCompetitorResult(second, match, "80");
+        createCompetitorResult(first, otherMatch, "100");
 
         // Act
-        ShooterResponseHolder holder = ipscShooterResultService.getShooterResults(match.getId());
+        CompetitorResponseHolder holder = ipscCompetitorResultService.getCompetitorResults(match.getId());
 
         // Assert
         assertEquals("Match A", holder.getMatch().getMatchName());
         assertEquals(List.of(firstResult.getId(), secondResult.getId()),
-                holder.getShooterResults().stream().map(ShooterResultResponse::getShooterResultId).toList());
+                holder.getCompetitorResults().stream().map(CompetitorResultResponse::getCompetitorResultId).toList());
     }
 
     // Helpers
@@ -233,7 +233,7 @@ class IpscShooterResultServiceIntegrationTest {
         return matchCompetitorRepository.saveAndFlush(matchCompetitor);
     }
 
-    private ShooterResult createShooterResult(Competitor competitor, IpscMatch match, String percentageInLog) {
+    private CompetitorResult createCompetitorResult(Competitor competitor, IpscMatch match, String percentageInLog) {
         MatchCompetitor matchCompetitor = new MatchCompetitor();
         matchCompetitor.setCompetitor(competitor);
         matchCompetitor.setMatch(match);
@@ -243,13 +243,13 @@ class IpscShooterResultServiceIntegrationTest {
         matchCompetitor.setPowerFactor(PowerFactor.MAJOR);
         matchCompetitorRepository.saveAndFlush(matchCompetitor);
 
-        ShooterResult shooterResult = new ShooterResult();
-        shooterResult.setMatch(match);
-        shooterResult.setCompetitor(competitor);
-        shooterResult.setMatchCompetitor(matchCompetitor);
-        shooterResult.setCompetitorCategory(CompetitorCategory.JUNIOR);
-        shooterResult.setDivision(Division.OPEN);
-        shooterResult.setPercentageInLog(new BigDecimal(percentageInLog));
-        return shooterResultRepository.saveAndFlush(shooterResult);
+        CompetitorResult competitorResult = new CompetitorResult();
+        competitorResult.setMatch(match);
+        competitorResult.setCompetitor(competitor);
+        competitorResult.setMatchCompetitor(matchCompetitor);
+        competitorResult.setCompetitorCategory(CompetitorCategory.JUNIOR);
+        competitorResult.setDivision(Division.OPEN);
+        competitorResult.setPercentageInLog(new BigDecimal(percentageInLog));
+        return competitorResultRepository.saveAndFlush(competitorResult);
     }
 }
