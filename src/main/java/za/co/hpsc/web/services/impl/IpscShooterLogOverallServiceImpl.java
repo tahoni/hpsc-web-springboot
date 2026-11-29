@@ -22,6 +22,7 @@ import za.co.hpsc.web.services.TransactionService;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -34,6 +35,9 @@ import java.util.stream.Collectors;
  */
 @Service
 public class IpscShooterLogOverallServiceImpl implements IpscShooterLogOverallService {
+    /** How long after an overall was calculated an update to its source data must be to force a recalculation. */
+    private static final Duration RECALCULATION_THRESHOLD = Duration.ofMinutes(5);
+
     private final ShooterLogRepository shooterLogRepository;
     private final ShooterLogOverallRepository shooterLogOverallRepository;
     private final MatchCompetitorRepository matchCompetitorRepository;
@@ -176,9 +180,10 @@ public class IpscShooterLogOverallServiceImpl implements IpscShooterLogOverallSe
 
     /**
      * Whether a shooter log's overall results are up to date: exactly the competitors with a match competitor in the
-     * log have one, each has been calculated, no match competitor was calculated after the oldest overall was, and
-     * neither the shooter log nor any of its matches was updated after it either. A match updated within the log's
-     * dates, such as one rescheduled to another day, can change which of a competitor's matches is the most recent.
+     * log have one, each has been calculated, and none of the match competitors, the shooter log or its matches was
+     * updated at least {@link #RECALCULATION_THRESHOLD} after the oldest overall was calculated. A match updated
+     * within the log's dates, such as one rescheduled to another day, can change which of a competitor's matches is
+     * the most recent.
      *
      * @param shooterLog            the shooter log the overall results are for.
      * @param resultsByCompetitorId the log's match competitors, by competitor ID.
@@ -218,17 +223,22 @@ public class IpscShooterLogOverallServiceImpl implements IpscShooterLogOverallSe
 
         for (List<MatchCompetitor> results : resultsByCompetitorId.values()) {
             for (MatchCompetitor result : results) {
-                if ((result.getDateCalculated() == null) || result.getDateCalculated().isAfter(oldestCalculated)) {
+                if (isUpdatedSignificantlyAfter(result.getDateUpdated(), oldestCalculated)) {
                     return false;
                 }
             }
         }
         for (IpscMatch match : matchesOf(shooterLog)) {
-            if ((match.getDateUpdated() != null) && match.getDateUpdated().isAfter(oldestCalculated)) {
+            if (isUpdatedSignificantlyAfter(match.getDateUpdated(), oldestCalculated)) {
                 return false;
             }
         }
-        return (shooterLog.getDateUpdated() == null) || !shooterLog.getDateUpdated().isAfter(oldestCalculated);
+        return !isUpdatedSignificantlyAfter(shooterLog.getDateUpdated(), oldestCalculated);
+    }
+
+    private boolean isUpdatedSignificantlyAfter(@Nullable LocalDateTime dateUpdated, LocalDateTime dateCalculated) {
+        return (dateUpdated != null)
+                && (Duration.between(dateCalculated, dateUpdated).compareTo(RECALCULATION_THRESHOLD) >= 0);
     }
 
     /**

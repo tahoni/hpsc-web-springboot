@@ -529,14 +529,14 @@ class IpscShooterLogOverallServiceTest {
     }
 
     @Test
-    void testCalculateShooterLogOverall_whenAShooterResultWasCalculatedAfterTheOverall_thenRecalculates()
+    void testCalculateShooterLogOverall_whenAMatchCompetitorWasUpdatedAfterTheOverall_thenRecalculates()
             throws NonFatalException {
         // Arrange
         IpscMatch match = match(10L, 1);
         ShooterLog shooterLog = shooterLog(1L, match);
         Competitor competitor = competitor(5L);
         MatchCompetitor result = shooterResult(100L, match, competitor, "80", Division.OPEN);
-        result.setDateCalculated(LocalDateTime.of(2026, 10, 1, 10, 0));
+        result.setDateUpdated(LocalDateTime.of(2026, 10, 1, 10, 0));
         ShooterLogOverall existing = overall(50L, shooterLog, competitor, LocalDateTime.of(2026, 10, 1, 9, 0));
         stubLog(shooterLog, List.of(result), List.of(existing));
 
@@ -566,14 +566,14 @@ class IpscShooterLogOverallServiceTest {
     }
 
     @Test
-    void testCalculateShooterLogOverall_whenAShooterResultWasNeverCalculated_thenRecalculates()
+    void testCalculateShooterLogOverall_whenAMatchCompetitorWasUpdatedWithinTheThreshold_thenDoesNotRecalculate()
             throws NonFatalException {
         // Arrange
         IpscMatch match = match(10L, 1);
         ShooterLog shooterLog = shooterLog(1L, match);
         Competitor competitor = competitor(5L);
         MatchCompetitor result = shooterResult(100L, match, competitor, "80", Division.OPEN);
-        result.setDateCalculated(null);
+        result.setDateUpdated(LocalDateTime.of(2026, 10, 1, 9, 2));
         ShooterLogOverall existing = overall(50L, shooterLog, competitor, LocalDateTime.of(2026, 10, 1, 9, 0));
         stubLog(shooterLog, List.of(result), List.of(existing));
 
@@ -581,7 +581,7 @@ class IpscShooterLogOverallServiceTest {
         ipscShooterLogOverallService.calculateShooterLogOverall(1L);
 
         // Assert
-        verify(transactionService).replaceShooterLogOverallResults(any(), any());
+        verify(transactionService, never()).replaceShooterLogOverallResults(any(), any());
     }
 
     @Test
