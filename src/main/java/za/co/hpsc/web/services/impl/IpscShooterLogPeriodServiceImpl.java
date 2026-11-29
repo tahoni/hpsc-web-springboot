@@ -135,9 +135,6 @@ public class IpscShooterLogPeriodServiceImpl implements IpscShooterLogPeriodServ
         if (request.getEndDate() != null) {
             shooterLogPeriod.setEndDate(request.getEndDate());
         }
-        if (request.getBestMatchesCount() != null) {
-            shooterLogPeriod.setBestMatchesCount(request.getBestMatchesCount());
-        }
         if ((shooterLogPeriod.getStartDate() != null) && (shooterLogPeriod.getEndDate() != null)
                 && shooterLogPeriod.getEndDate().isBefore(shooterLogPeriod.getStartDate())) {
             throw new ValidationException("Shooter log period end date cannot be before its start date.");
@@ -148,6 +145,10 @@ public class IpscShooterLogPeriodServiceImpl implements IpscShooterLogPeriodServ
         if (hasIds(request.getAddMatchIds()) || hasIds(request.getRemoveMatchIds())) {
             shooterLogPeriod.setMatches(adjustMatches(shooterLogPeriod.getMatches(), request.getAddMatchIds(),
                     request.getRemoveMatchIds()));
+        }
+        // Left as it is when not given, or zero
+        if ((request.getBestMatchesCount() != null) && (request.getBestMatchesCount() > 0)) {
+            shooterLogPeriod.setBestMatchesCount(request.getBestMatchesCount());
         }
         validateMatchesWithinDates(shooterLogPeriod);
         return toResponse(transactionService.saveShooterLogPeriod(shooterLogPeriod));
@@ -301,8 +302,24 @@ public class IpscShooterLogPeriodServiceImpl implements IpscShooterLogPeriodServ
     protected void applyFields(ShooterLogPeriod shooterLogPeriod, ShooterLogPeriodRequest request) {
         shooterLogPeriod.setStartDate(request.getStartDate());
         shooterLogPeriod.setEndDate(request.getEndDate());
-        shooterLogPeriod.setBestMatchesCount(request.getBestMatchesCount());
         shooterLogPeriod.setMatches(resolveMatches(request.getMatchIds()));
+        shooterLogPeriod.setBestMatchesCount(
+                resolveBestMatchesCount(request.getBestMatchesCount(), shooterLogPeriod.getMatches()));
+    }
+
+    /**
+     * Works out the number of best matches that count towards a competitor's overall: the one given, or the total
+     * number of matches the shooter log period covers if none, or zero, is given.
+     *
+     * @param bestMatchesCount the number given; may be null or zero.
+     * @param matches          the matches the shooter log period covers; may be null.
+     * @return {@code bestMatchesCount} if it is above zero, otherwise the number of matches.
+     */
+    private static int resolveBestMatchesCount(Integer bestMatchesCount, List<IpscMatch> matches) {
+        if ((bestMatchesCount != null) && (bestMatchesCount > 0)) {
+            return bestMatchesCount;
+        }
+        return (matches == null) ? 0 : matches.size();
     }
 
     /**

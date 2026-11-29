@@ -42,8 +42,8 @@ public class ShooterLogPeriodRequest {
     private List<Long> matchIds = new ArrayList<>();
     /**
      * The number of a competitor's best matches in the shooter log period that count towards their overall percentage; may
-     * be null, in which case {@link IpscConstants#SHOOTER_LOG_BEST_MATCHES} applies. A replacement request's value
-     * replaces the log's, so null clears it.
+     * be null or zero, in which case the shooter log period's count is the number of matches it covers. A replacement
+     * request's value replaces the log's.
      */
     private Integer bestMatchesCount;
 
@@ -106,13 +106,14 @@ public class ShooterLogPeriodRequest {
     /**
      * Checks a best matches count.
      *
-     * @param bestMatchesCount the count to check; may be null.
-     * @throws ValidationException if the count is present and below 1.
+     * @param bestMatchesCount the count to check; may be null or zero, which the service replaces with the number of
+     *                         matches in the shooter log period.
+     * @throws ValidationException if the count is negative.
      * @since 18.4.0
      */
     static void validateBestMatchesCount(Integer bestMatchesCount) {
-        if ((bestMatchesCount != null) && (bestMatchesCount < 1)) {
-            throw new ValidationException("Shooter log period best matches count must be at least 1.");
+        if ((bestMatchesCount != null) && (bestMatchesCount < 0)) {
+            throw new ValidationException("Shooter log period best matches count must not be negative.");
         }
     }
 }

@@ -96,10 +96,10 @@ class ShooterLogPeriodPatchRequestTest {
     }
 
     @Test
-    void testValidate_whenBestMatchesCountIsBelowOne_thenThrowsValidationException() {
+    void testValidate_whenBestMatchesCountIsNegative_thenThrowsValidationException() {
         // Arrange
         ShooterLogPeriodPatchRequest request = new ShooterLogPeriodPatchRequest();
-        request.setBestMatchesCount(0);
+        request.setBestMatchesCount(-1);
 
         // Act & Assert
         org.junit.jupiter.api.Assertions.assertThrows(za.co.hpsc.web.exceptions.ValidationException.class, request::validate);

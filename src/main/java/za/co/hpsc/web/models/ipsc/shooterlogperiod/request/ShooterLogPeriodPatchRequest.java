@@ -54,7 +54,7 @@ public class ShooterLogPeriodPatchRequest {
     private List<Long> removeMatchIds;
     /**
      * The number of a competitor's best matches in the shooter log period that count towards their overall percentage;
-     * may be null, which leaves the log's count unchanged.
+     * may be null or zero, which leaves the log's count unchanged.
      */
     private Integer bestMatchesCount;
 

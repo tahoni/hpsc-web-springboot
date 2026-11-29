@@ -268,14 +268,83 @@ class IpscShooterLogPeriodServiceTest {
     }
 
     @Test
-    void testCreateShooterLogPeriod_whenBestMatchesCountIsBelowOne_thenThrowsValidationException() {
+    void testCreateShooterLogPeriod_whenBestMatchesCountIsNegative_thenThrowsValidationException() {
         // Arrange
         ShooterLogPeriodRequest request = new ShooterLogPeriodRequest(LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30),
-                List.of(), 0);
+                List.of(), -1);
 
         // Act & Assert
         assertThrows(ValidationException.class, () -> ipscShooterLogPeriodService.createShooterLogPeriod(request));
         verifyNoInteractions(transactionService);
+    }
+
+    @Test
+    void testCreateShooterLogPeriod_whenBestMatchesCountIsNullOrZero_thenUsesTheNumberOfMatches() {
+        // Arrange
+        when(ipscMatchRepository.findAllById(any())).thenReturn(List.of(match(10L), match(11L), match(12L)));
+        when(transactionService.saveShooterLogPeriod(any(ShooterLogPeriod.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        List<Long> matchIds = List.of(10L, 11L, 12L);
+
+        // Act
+        ShooterLogPeriodResponse withNull = ipscShooterLogPeriodService.createShooterLogPeriod(
+                new ShooterLogPeriodRequest(LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30), matchIds, null));
+        ShooterLogPeriodResponse withZero = ipscShooterLogPeriodService.createShooterLogPeriod(
+                new ShooterLogPeriodRequest(LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30), matchIds, 0));
+
+        // Assert
+        assertEquals(3, withNull.getBestMatchesCount());
+        assertEquals(3, withZero.getBestMatchesCount());
+    }
+
+    @Test
+    void testCreateShooterLogPeriod_whenBestMatchesCountIsNullAndThereAreNoMatches_thenItIsZero() {
+        // Arrange
+        when(transactionService.saveShooterLogPeriod(any(ShooterLogPeriod.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        // Act
+        ShooterLogPeriodResponse response = ipscShooterLogPeriodService.createShooterLogPeriod(
+                new ShooterLogPeriodRequest(LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30), List.of(), null));
+
+        // Assert
+        assertEquals(0, response.getBestMatchesCount());
+    }
+
+    @Test
+    void testUpdateShooterLogPeriod_whenBestMatchesCountIsNull_thenUsesTheNumberOfMatches() {
+        // Arrange
+        ShooterLogPeriod shooterLogPeriod = shooterLogPeriod(1L, match(10L));
+        shooterLogPeriod.setBestMatchesCount(6);
+        when(shooterLogPeriodRepository.findByIdWithMatches(1L)).thenReturn(Optional.of(shooterLogPeriod));
+        when(ipscMatchRepository.findAllById(any())).thenReturn(List.of(match(10L), match(11L)));
+        when(transactionService.saveShooterLogPeriod(shooterLogPeriod)).thenReturn(shooterLogPeriod);
+
+        // Act
+        ShooterLogPeriodResponse response = ipscShooterLogPeriodService.updateShooterLogPeriod(1L,
+                new ShooterLogPeriodRequest(LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30), List.of(10L, 11L), null));
+
+        // Assert
+        assertEquals(2, response.getBestMatchesCount());
+    }
+
+    @Test
+    void testPatchShooterLogPeriod_whenBestMatchesCountIsZero_thenLeavesItUnchanged() {
+        // Arrange
+        ShooterLogPeriod shooterLogPeriod = shooterLogPeriod(1L, match(10L));
+        shooterLogPeriod.setBestMatchesCount(1);
+        when(shooterLogPeriodRepository.findByIdWithMatches(1L)).thenReturn(Optional.of(shooterLogPeriod));
+        when(ipscMatchRepository.findAllById(any())).thenReturn(List.of(match(11L), match(12L)));
+        when(transactionService.saveShooterLogPeriod(shooterLogPeriod)).thenReturn(shooterLogPeriod);
+        ShooterLogPeriodPatchRequest request = new ShooterLogPeriodPatchRequest();
+        request.setAddMatchIds(List.of(11L, 12L));
+        request.setBestMatchesCount(0);
+
+        // Act
+        ShooterLogPeriodResponse response = ipscShooterLogPeriodService.patchShooterLogPeriod(1L, request);
+
+        // Assert
+        assertEquals(1, response.getBestMatchesCount());
     }
 
     // patchShooterLogPeriod()
