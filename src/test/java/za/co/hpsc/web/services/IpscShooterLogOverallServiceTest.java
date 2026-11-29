@@ -97,6 +97,25 @@ class IpscShooterLogOverallServiceTest {
     }
 
     @Test
+    void testCalculateShooterLogOverall_whenTheAverageNeedsRounding_thenCutsItOffInsteadOfRoundingUp()
+            throws NonFatalException {
+        // Arrange
+        ShooterLog shooterLog = shooterLog(1L, match(10L, 1), match(11L, 2), match(12L, 3));
+        Competitor competitor = competitor(5L);
+        stubLog(shooterLog, List.of(
+                shooterResult(100L, shooterLog.getMatches().get(0), competitor, "100", Division.OPEN),
+                shooterResult(101L, shooterLog.getMatches().get(1), competitor, "100", Division.OPEN),
+                shooterResult(102L, shooterLog.getMatches().get(2), competitor, "99.99", Division.OPEN)), List.of());
+
+        // Act
+        ipscShooterLogOverallService.calculateShooterLogOverall(1L);
+
+        // Assert
+        // 299.99 / 3 is 99.9966..., which rounds half up to 100.00 but is cut off at 99.99
+        assertEquals(new BigDecimal("99.99"), savedOverallResults().getFirst().getPercentageInLog());
+    }
+
+    @Test
     void testCalculateShooterLogOverall_whenTheLogsMatchesWereNotLoaded_thenCalculatesNothing()
             throws NonFatalException {
         // Arrange
@@ -174,7 +193,7 @@ class IpscShooterLogOverallServiceTest {
 
         // Assert
         // The worst percentage is dropped and the rest averaged
-        assertEquals(sumOfBest.divide(BigDecimal.valueOf(best), IpscConstants.PERCENTAGE_SCALE, RoundingMode.HALF_UP),
+        assertEquals(sumOfBest.divide(BigDecimal.valueOf(best), IpscConstants.PERCENTAGE_SCALE, RoundingMode.DOWN),
                 savedOverallResults().getFirst().getPercentageInLog());
         // The overall records the matches it was calculated from, best first, without the dropped one
         List<IpscMatch> expectedMatches = new ArrayList<>(matches);

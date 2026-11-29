@@ -43,6 +43,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 
 ##### Services
 
+- **`IpscShooterLogOverallServiceImpl`:** Cuts a competitor's overall percentage off at its scale with
+  `RoundingMode.DOWN` instead of rounding the average of their best matches half up, so an overall is never rounded up,
+  such as `99.9966` as `99.99` rather than `100.00`
 - **`StartupRecalculationRunner`:** Also recalculates a match, and a shooter log, that has a competitor who scored but
   no shooter result, match result or overall result at all, such as one who was not included before, as there is no
   row to mark as not yet calculated; a match or log found both ways is calculated once
@@ -87,6 +90,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 - **`IpscShooterLogOverallServiceTest` and `IpscShooterLogOverallServiceIntegrationTest`:** Build one more match than
   `IpscConstants.SHOOTER_LOG_BEST_MATCHES` counts and derive the expected averages, matches and rows from it, instead of
   assuming four
+- **`IpscShooterLogOverallServiceTest`:** Expects an overall's average to be cut off rather than rounded, with a test
+  for an average of `99.9966` that stays `99.99`
 
 ---
 

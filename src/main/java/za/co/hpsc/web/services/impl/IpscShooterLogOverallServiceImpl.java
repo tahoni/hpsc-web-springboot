@@ -297,8 +297,8 @@ public class IpscShooterLogOverallServiceImpl implements IpscShooterLogOverallSe
      * Averages the percentages of the results that count towards a competitor's overall.
      *
      * @param bestResults the competitor's best results, as picked by {@link #bestResults(List)}.
-     * @return the average of the results' percentages, to {@link IpscConstants#PERCENTAGE_SCALE} decimal places, or
-     * {@code null} if there are no results.
+     * @return the average of the results' percentages, cut off at {@link IpscConstants#PERCENTAGE_SCALE} decimal
+     * places rather than rounded, so it is never rounded up, or {@code null} if there are no results.
      */
     @Nullable private BigDecimal averagePercentage(List<MatchCompetitor> bestResults) {
         if (bestResults.isEmpty()) {
@@ -307,7 +307,7 @@ public class IpscShooterLogOverallServiceImpl implements IpscShooterLogOverallSe
         BigDecimal sum = bestResults.stream().map(MatchCompetitor::getPercentage)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         return sum.divide(BigDecimal.valueOf(bestResults.size()), IpscConstants.PERCENTAGE_SCALE,
-                RoundingMode.HALF_UP);
+                RoundingMode.DOWN);
     }
 
     /**
