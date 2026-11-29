@@ -79,8 +79,8 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
             List<MatchCompetitor> matchCompetitors =
                     matchCompetitorRepository.findAllByMatchIdInWithCompetitorAndMatch(matchIds);
             for (MatchCompetitor matchCompetitor : matchCompetitors) {
-                // Competitors are included whether or not they are verified. A match without points has no
-                // percentage, so it is kept with the competitor's others in the division, but does not count
+                // Competitors are included whether or not they are verified. A match without points is kept with
+                // the competitor's others in the division, where it counts as a percentage of zero
                 resultsByCompetitorDivision
                         .computeIfAbsent(new CompetitorDivision(matchCompetitor.getCompetitor().getId(),
                                 matchCompetitor.getDivision()), key -> new ArrayList<>())
@@ -266,14 +266,16 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
     }
 
     /**
-     * The percentage a match competitor counts for: their own, or none if they did not score, as their points are none
-     * or zero.
+     * The percentage a match competitor counts for: their own, or zero if they did not score, as their points are none
+     * or zero. The zero only counts towards the average of a competitor who scored in another match of the division: it
+     * is never stored, as a match without points has no percentage of its own.
      *
      * @param matchCompetitor the match competitor.
-     * @return the percentage; {@code null} if they did not score, or scored but have no percentage recorded.
+     * @return the percentage; {@code null} if they scored but have no percentage recorded.
      */
     @Nullable private BigDecimal percentageOf(MatchCompetitor matchCompetitor) {
-        return hasPoints(matchCompetitor) ? matchCompetitor.getPercentage() : null;
+        return hasPoints(matchCompetitor) ? matchCompetitor.getPercentage()
+                : BigDecimal.ZERO.setScale(IpscConstants.PERCENTAGE_SCALE);
     }
 
     /**
@@ -344,8 +346,7 @@ public class IpscCompetitorLogServiceImpl implements IpscCompetitorLogService {
      * Ranks a group of overall results by overall percentage, highest first, setting each one's rank. Competitors on an
      * equal percentage share a rank and the next rank is skipped, so percentages of 90, 90 and 80 rank 1, 1 and 3. An
      * overall without a percentage is not ranked, for the same reason {@link #averagePercentage} tolerates a missing
-     * percentage: it can only come from a row whose match competitors have no percentage, or who did not score in any of
-     * them.
+     * percentage: it can only come from a row whose match competitors have no percentage.
      *
      * @param group the overall results to rank, which are in the same division, whatever their competitor category.
      */

@@ -334,7 +334,7 @@ class IpscCompetitorLogServiceTest {
     }
 
     @Test
-    void testCalculateCompetitorLog_whenCompetitorHasNoPointsInOneMatchOfADivision_thenThatMatchHasNoPercentageAndDoesNotCount()
+    void testCalculateCompetitorLog_whenCompetitorHasNoPointsInOneMatchOfADivision_thenThatMatchCountsAsZero()
             throws NonFatalException {
         // Arrange: no best matches count, so every match counts, one of them without points
         IpscMatch first = match(10L, 1);
@@ -350,11 +350,11 @@ class IpscCompetitorLogServiceTest {
         // Act
         ipscCompetitorLogService.calculateCompetitorLog(1L);
 
-        // Assert: the competitor scored in the division, so has a row, averaged over the match they scored in
+        // Assert: the competitor scored in the division, so has a row, and the match without points counts as zero
         CompetitorLog saved = savedOverallResults().getFirst();
-        assertEquals(new BigDecimal("80.00"), saved.getPercentageInLog());
+        assertEquals(new BigDecimal("40.00"), saved.getPercentageInLog());
         assertEquals(1, saved.getRankInLog());
-        assertEquals(List.of(first), saved.getMatches());
+        assertEquals(2, saved.getMatches().size());
     }
 
     @Test

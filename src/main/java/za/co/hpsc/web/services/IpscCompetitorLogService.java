@@ -22,8 +22,8 @@ public interface IpscCompetitorLogService {
      * The overall is calculated from the {@link za.co.hpsc.web.domain.MatchCompetitor}s of the log's matches, not from
      * their competitor results, so no match's competitor results are calculated or need to be up to date. Competitors
      * are included whether or not they are verified. A match in which a competitor's points are none, or zero, has no
-     * percentage and does not count towards their average in the division, and one who scored in none of their matches
-     * in a division did not take part in it, so gets no overall for it. The overall of one who no
+     * percentage of its own but counts as zero towards their average in the division, and one who scored in none of
+     * their matches in a division did not take part in it, so gets no overall for it. The overall of one who no
      * longer has a match in the log is removed. Every match must be scheduled within the log's start and end dates,
      * both inclusive. That is checked again here, since a match can be rescheduled after it was added to the log, and
      * nothing is calculated or changed if one is outside them. A competitor's overall percentage in a division is
