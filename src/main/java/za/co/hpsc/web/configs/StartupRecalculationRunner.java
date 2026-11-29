@@ -18,9 +18,9 @@ import java.util.List;
 /**
  * Recalculates, in a background thread started when the application starts, every match's shooter results and match
  * results, and every shooter log's overall results, that have a row whose {@code date_calculated} is {@code null}.
- * Such a row was never calculated, or was marked for recalculation by a migration, such as {@code V11_15_0} or
- * {@code V11_16_0}, after the way results are ranked changed; the shooter result, match result and shooter log overall
- * services treat it as out of date, so calculating ranks it again.
+ * Such a row was never calculated, or was marked for recalculation by a migration, such as {@code V11_15_0},
+ * {@code V11_16_0} or {@code V11_17_0}, after the way results are ranked changed; the shooter result, match result and
+ * shooter log overall services treat it as out of date, so calculating ranks it again.
  *
  * <p>
  * It runs in the background so a large database does not delay startup: the application serves requests while it
