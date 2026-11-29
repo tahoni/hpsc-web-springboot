@@ -29,4 +29,12 @@ public interface ShooterLogOverallRepository extends JpaRepository<ShooterLogOve
     @Query("select distinct slo.shooterLog.id from ShooterLogOverall slo where slo.dateCalculated is null "
             + "order by slo.shooterLog.id")
     List<Long> findShooterLogIdsWithoutDateCalculated();
+
+    // The shooter logs that have a competitor with points above zero in one of their matches who has no overall result
+    // in the log at all, such as a competitor who was not included before, which has no row to be marked as not yet
+    // calculated.
+    @Query("select distinct sl.id from ShooterLog sl join sl.matches m join MatchCompetitor mc on mc.match.id = m.id "
+            + "where mc.points > 0 and not exists (select 1 from ShooterLogOverall slo where slo.shooterLog.id = sl.id "
+            + "and slo.competitor.id = mc.competitor.id) order by sl.id")
+    List<Long> findShooterLogIdsWithoutOverallForScoringCompetitor();
 }

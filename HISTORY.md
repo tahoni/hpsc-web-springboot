@@ -21,6 +21,32 @@ evolution of architecture, features and design philosophy across all versions.
 
 ## 📅 Historical Timeline
 
+### Version 18.3.1 (November 29, 2026)
+
+**Theme:** Cutting Percentages Off, and Counting the Best Six
+
+**Key Focus:**
+
+- `NumberUtil.calculatePercentage` cuts a percentage off at its scale with `RoundingMode.DOWN` instead of rounding it
+  half up, and takes the whole before the part, so `IpscShooterResultServiceImpl` and `IpscMatchResultServiceImpl` pass
+  the winner's points first and a competitor's percentage is never rounded up
+- `NumberUtil.formatBigDecimal` rounds down as well, so a formatted percentage or points value is cut off towards zero
+  and `99.995` is `99.99` rather than `100.00`, and `IpscShooterLogOverallServiceImpl` cuts a competitor's overall
+  average off too, so no percentage is rounded up
+- `IpscConstants.SHOOTER_LOG_BEST_MATCHES` is raised from four to six, so a competitor's overall averages their best six
+  match percentages in the log, and the calculation endpoint's OpenAPI text reads the constant instead of saying "four"
+- `V11_17_0` clears `date_calculated` on `shooter_result`, `match_result` and `shooter_log_overall`, so the services
+  treat every stored result as out of date and calculate each match and shooter log again by the new rules the next
+  time it is calculated
+- `StartupRecalculationRunner` also recalculates a match, and a shooter log, that has a competitor who scored but no
+  result at all, which a migration has no row to mark, through three new repository queries; a match or log found both
+  ways is calculated once
+- Scoped as `v18.3.1` **PATCH**: no endpoint, request field or response field is added, removed or changed, and the only
+  `Added` entry is a migration, though the percentages and overalls clients read can differ
+- Improvement plan: no gap is added, leaving all 58 gaps closed and none open
+- The suite stands at 1,580 tests, three of which are skipped unless `FLYWAY_MYSQL_URL` is set
+- Project version bumped to 18.3.1 in `pom.xml` and the `@OpenAPIDefinition` annotation in `HpscWebApplication.java`
+
 ### Version 18.3.0 (November 29, 2026)
 
 **Theme:** Calculating From Match Competitors, For Everyone Who Scored
@@ -258,6 +284,18 @@ Milestones 51 to 60 (versions 14.0.0 to 16.4.1) are archived, unchanged, in
   visible addition, so the release is a MINOR
 - `h2.version` and the pinned `mysql-connector-j` version are dropped, as Spring Boot 4.2.0 manages the same versions
 - Improvement plan Gap #58 is added and closed, so every tracked gap stays closed
+
+### Milestone 66: Cutting Percentages Off and Counting the Best Six (v18.3.1)
+
+- Calculated, averaged and formatted percentages are cut off at their scale instead of rounded, so a percentage is never
+  rounded up, and `NumberUtil.calculatePercentage` takes the whole before the part
+- A shooter log's overall averages a competitor's best six match percentages instead of the best four, and the OpenAPI
+  text reads the number from `IpscConstants.SHOOTER_LOG_BEST_MATCHES`
+- A migration marks every stored result for recalculation by the new rules, and the startup runner also recalculates a
+  match or shooter log with a scoring competitor who has no result at all
+- No endpoint, request field or response field is added, removed or changed, and the only addition is a migration, so
+  the release is a PATCH
+- Improvement plan: no gap is added, so every tracked gap stays closed
 
 ---
 
@@ -553,7 +591,7 @@ The entries for versions 10.0.0 to 13.3.0 are archived, unchanged, in
   Because that changes what the match import answers, what a bad row does to the request and the name of a response
   field, v17.0.0 is the project's ninth consecutive major version, with each breaking change flagged in `CHANGELOG.md`
   as it landed.
-- **Version 18.x (v18.0.0 – v18.3.0):** Make a shooter log overall say which matches it was calculated from — each competitor's
+- **Version 18.x (v18.0.0 – v18.3.1):** Make a shooter log overall say which matches it was calculated from — each competitor's
   best matches in the log — and keep that reliable once the persistence session has closed, while taking the OpenAPI
   document and Swagger UI off by default so a deployment serves them only on purpose. Because that changes what a
   running deployment serves, v18.0.0 is the project's tenth consecutive major version, with the breaking change flagged
@@ -566,6 +604,9 @@ The entries for versions 10.0.0 to 13.3.0 are archived, unchanged, in
   v18.3.0 then calculates a shooter log's overall from match competitors rather than shooter results, and includes
   every competitor who scored whether or not they are verified, and is a MINOR because the match result calculation
   gains a `409` response, though it changes no request or response field.
+  v18.3.1 then cuts calculated percentages off at their scale instead of rounding them and counts a competitor's best
+  six matches towards their overall instead of the best four, and is a PATCH because it adds nothing to the API and
+  changes no request or response field, only the values calculated.
 
 ### Initial Phase (v1.0.0)
 
@@ -864,7 +905,7 @@ The entries for versions 10.0.0 to 13.3.0 are archived, unchanged, in
 
 ## 🛤️ Future Roadmap Implications
 
-Based on the evolution to v18.3.0, the following areas are identified for future enhancement:
+Based on the evolution to v18.3.1, the following areas are identified for future enhancement:
 
 The completed-work logs for versions 5.4.0 and earlier up to 7.2.0 are archived, unchanged, in
 [`documentation/archive/v5-v7/HISTORY_v5-v7.md`](/documentation/archive/v5-v7/HISTORY_v5-v7.md).
@@ -878,7 +919,21 @@ The completed-work logs for versions 10.0.0 to 13.3.0 are archived, unchanged, i
 The completed-work logs for versions 14.0.0 to 16.4.1 are archived, unchanged, in
 [`documentation/archive/v14-v16/HISTORY_v14-v16.md`](/documentation/archive/v14-v16/HISTORY_v14-v16.md).
 
-### Recently Completed (v18.3.0)
+### Recently Completed (v18.3.1)
+
+- `NumberUtil.calculatePercentage` cuts a percentage off at its scale with `RoundingMode.DOWN` instead of rounding it
+  half up, and takes the whole before the part, so a shooter result's or match result's percentage is never rounded up
+- `NumberUtil.formatBigDecimal` rounds down, so a formatted percentage or points value is never rounded up, and
+  `IpscShooterLogOverallServiceImpl` cuts an overall's average off in the same way
+- `IpscConstants.SHOOTER_LOG_BEST_MATCHES` is raised from four to six, and the calculation endpoint's OpenAPI text reads
+  the constant instead of saying "four"
+- `V11_17_0` marks every stored shooter result, match result and shooter log overall result for recalculation by the new
+  rules, and `StartupRecalculationRunner` also recalculates a match or shooter log with a competitor who scored but has
+  no result at all, through three new repository queries
+- Improvement plan: no gap is added, so all 58 stay closed and none is open
+- Project version bumped to 18.3.1 in `pom.xml` and the `@OpenAPIDefinition` annotation
+
+### Previously Completed (v18.3.0)
 
 - `IpscShooterLogOverallServiceImpl` calculates overalls from match competitors and their `percentage` instead of from
   shooter results, and recalculates them by the five-minute update rule the other results use

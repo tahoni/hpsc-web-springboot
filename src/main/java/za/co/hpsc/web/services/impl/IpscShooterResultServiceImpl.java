@@ -115,8 +115,8 @@ public class IpscShooterResultServiceImpl implements IpscShooterResultService {
                 shooterResult.setCompetitorCategory(matchCompetitor.getCompetitorCategory());
                 shooterResult.setDivision(matchCompetitor.getDivision());
                 shooterResult.setRankInLog(ranks.get(matchCompetitor.getId()));
-                shooterResult.setPercentageInLog(NumberUtil.calculatePercentage(matchCompetitor.getPoints(),
-                        winnerPoints, IpscConstants.PERCENTAGE_SCALE));
+                shooterResult.setPercentageInLog(NumberUtil.calculatePercentage(winnerPoints, matchCompetitor.getPoints(),
+                        IpscConstants.PERCENTAGE_SCALE));
                 shooterResult.setDateCalculated(dateCalculated);
                 shooterResults.add(shooterResult);
             }
