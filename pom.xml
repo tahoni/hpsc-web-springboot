@@ -64,6 +64,13 @@
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
+            <!-- Mockito pulls in Objenesis 3.3 transitively, which is flagged as vulnerable, and Spring Boot doesn't
+                 manage it, so pin a fixed release here. -->
+            <dependency>
+                <groupId>org.objenesis</groupId>
+                <artifactId>objenesis</artifactId>
+                <version>3.4</version>
+            </dependency>
         </dependencies>
     </dependencyManagement>
 
