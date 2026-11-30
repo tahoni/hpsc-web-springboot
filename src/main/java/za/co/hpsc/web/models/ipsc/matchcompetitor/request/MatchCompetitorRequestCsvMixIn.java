@@ -22,6 +22,14 @@ import java.math.BigDecimal;
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public abstract class MatchCompetitorRequestCsvMixIn {
+    // MatchCompetitorRequest's own fields carry JSON names ("name", "competitorNumber"). Jackson 3 links the creator
+    // parameters to the fields by name, so the CSV headers must be restated here: two explicit names for one property
+    // is a conflict.
+    @JsonProperty("Name")
+    private String competitorName;
+    @JsonProperty("Mem #")
+    private String competitorNumber;
+
     /**
      * The JSON constructor, which takes a {@code matchCompetitorId}, is not used to read CSV.
      *

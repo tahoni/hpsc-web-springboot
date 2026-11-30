@@ -28,6 +28,16 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 
 ### 🧪 [Unreleased]
 
+#### 🐛 Fixed
+
+##### Models
+
+- `AwardRequestForCSV`'s three-argument `@JsonCreator` named its third parameter `firstNamePlace` instead of
+  `firstPlaceName`. Jackson 3 treats that as a separate required CSV column, so the typo is corrected.
+- `MatchCompetitorRequestCsvMixIn` restates the `Name` and `Mem #` headers on the `competitorName` and
+  `competitorNumber` fields, because Jackson 3 links creator parameters to fields by name and would otherwise see two
+  explicit names for one property.
+
 ---
 
 ### 🧾 [19.0.0] - 2026-11-29

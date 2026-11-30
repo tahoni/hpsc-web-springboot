@@ -78,7 +78,7 @@ public abstract class AwardRequestForCSV {
     @JsonCreator
     public AwardRequestForCSV(@JsonProperty(value = "title", required = true) String title,
                               @JsonProperty(value = "ceremonyTitle", required = true) String ceremonyTitle,
-                              @JsonProperty(value = "firstNamePlace", required = true) String firstPlaceName) {
+                              @JsonProperty(value = "firstPlaceName", required = true) String firstPlaceName) {
         this.title = title;
         this.ceremonyTitle = ceremonyTitle;
         this.firstPlaceName = firstPlaceName;
