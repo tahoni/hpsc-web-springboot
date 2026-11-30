@@ -1,13 +1,11 @@
 package za.co.hpsc.web.models.ipsc.match.request;
 
-import com.fasterxml.jackson.databind.MappingIterator;
-import com.fasterxml.jackson.databind.exc.MismatchedInputException;
-import com.fasterxml.jackson.dataformat.csv.CsvMapper;
-import com.fasterxml.jackson.dataformat.csv.CsvSchema;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.databind.MappingIterator;
+import tools.jackson.databind.exc.MismatchedInputException;
+import tools.jackson.dataformat.csv.CsvMapper;
+import tools.jackson.dataformat.csv.CsvSchema;
 import org.junit.jupiter.api.Test;
 
-import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -168,10 +166,10 @@ class MatchRequestCsvMixInTest {
     }
 
     // Helpers
-    private List<MatchRequest> readRows(String csvData) throws IOException {
-        CsvMapper csvMapper = new CsvMapper();
-        csvMapper.registerModule(new JavaTimeModule());
-        csvMapper.addMixIn(MatchRequest.class, MatchRequestCsvMixIn.class);
+    private List<MatchRequest> readRows(String csvData) {
+        CsvMapper csvMapper = CsvMapper.builder()
+                .addMixIn(MatchRequest.class, MatchRequestCsvMixIn.class)
+                .build();
         CsvSchema csvSchema = CsvSchema.emptySchema().withHeader();
 
         try (MappingIterator<MatchRequest> it =

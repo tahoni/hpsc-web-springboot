@@ -1,16 +1,16 @@
 package za.co.hpsc.web.services.impl;
 
-import com.fasterxml.jackson.databind.MappingIterator;
-import com.fasterxml.jackson.databind.exc.MismatchedInputException;
-import com.fasterxml.jackson.dataformat.csv.CsvMapper;
-import com.fasterxml.jackson.dataformat.csv.CsvReadException;
-import com.fasterxml.jackson.dataformat.csv.CsvSchema;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import jakarta.validation.constraints.NotBlank;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.MappingIterator;
+import tools.jackson.databind.exc.MismatchedInputException;
+import tools.jackson.dataformat.csv.CsvMapper;
+import tools.jackson.dataformat.csv.CsvReadException;
+import tools.jackson.dataformat.csv.CsvSchema;
 import za.co.hpsc.web.constants.SystemConstants;
 import za.co.hpsc.web.domain.IpscMatch;
 import za.co.hpsc.web.domain.ShooterLogPeriod;
@@ -33,7 +33,6 @@ import za.co.hpsc.web.repositories.ShooterLogPeriodRepository;
 import za.co.hpsc.web.services.IpscShooterLogPeriodService;
 import za.co.hpsc.web.services.TransactionService;
 
-import java.io.IOException;
 import java.util.*;
 import java.util.function.BiFunction;
 
@@ -48,6 +47,19 @@ import static za.co.hpsc.web.utils.StringUtil.hasText;
 @Slf4j
 @Service
 public class IpscShooterLogPeriodServiceImpl implements IpscShooterLogPeriodService {
+    /** Reads shooter log period rows. Jackson 3 mappers are immutable and thread-safe, so one is shared. */
+    private static final CsvMapper CSV_MAPPER = CsvMapper.builder()
+            .addMixIn(ShooterLogPeriodRequest.class, ShooterLogPeriodRequestCsvMixIn.class)
+            .build();
+    /** Reads bulk shooter log period rows. */
+    private static final CsvMapper BULK_CSV_MAPPER = CsvMapper.builder()
+            .addMixIn(ShooterLogPeriodBulkRequest.class, ShooterLogPeriodBulkRequestCsvMixIn.class)
+            .build();
+    /** The schema for the CSV rows: the columns come from the header row, so the UpperCamelCase names bound by the mix-in are matched directly. */
+    private static final CsvSchema CSV_SCHEMA = CsvSchema.emptySchema()
+            .withArrayElementSeparator(SystemConstants.ARRAY_SEPARATOR)
+            .withHeader();
+
     private final ShooterLogPeriodRepository shooterLogPeriodRepository;
     private final CompetitorLogRepository competitorLogRepository;
     private final IpscMatchRepository ipscMatchRepository;
@@ -272,7 +284,7 @@ public class IpscShooterLogPeriodServiceImpl implements IpscShooterLogPeriodServ
         List<ShooterLogPeriodBulkResponse> shooterLogPeriodBulkResponses = new ArrayList<>();
         int rowNumber = 0;
         for (ShooterLogPeriodBulkRequest row : readRows(csvData, ShooterLogPeriodBulkRequest.class,
-                ShooterLogPeriodBulkRequestCsvMixIn.class)) {
+                BULK_CSV_MAPPER)) {
             rowNumber++;
             try {
                 if (row.getShooterLogPeriodId() == null) {
@@ -320,39 +332,31 @@ public class IpscShooterLogPeriodServiceImpl implements IpscShooterLogPeriodServ
      * @throws FatalException      if an I/O error occurs while reading the CSV data.
      */
     protected List<ShooterLogPeriodRequest> readShooterLogPeriods(@NonNull @NotBlank String csvData) throws FatalException {
-        return readRows(csvData, ShooterLogPeriodRequest.class, ShooterLogPeriodRequestCsvMixIn.class);
+        return readRows(csvData, ShooterLogPeriodRequest.class, CSV_MAPPER);
     }
 
     /**
      * Reads rows from a CSV-formatted string, binding the CSV column headers onto each through a mix-in.
      *
-     * @param csvData the CSV data, one row per shooter log period, with a header row. Must not be null or blank.
-     * @param type    the type to read each row as.
-     * @param mixIn   the mix-in binding {@code type}'s constructor to the column headers.
-     * @param <T>     the row type.
+     * @param csvData   the CSV data, one row per shooter log period, with a header row. Must not be null or blank.
+     * @param type      the type to read each row as.
+     * @param csvMapper the shared mapper that binds {@code type}'s constructor to the column headers.
+     * @param <T>       the row type.
      * @return the rows parsed from the CSV data, in row order.
      * @throws ValidationException if the CSV data cannot be parsed, such as a date that is not {@code yyyy-MM-dd}.
      * @throws FatalException      if an I/O error occurs while reading the CSV data.
      */
-    private <T extends ShooterLogPeriodRequest> List<T> readRows(String csvData, Class<T> type, Class<?> mixIn)
+    private <T extends ShooterLogPeriodRequest> List<T> readRows(String csvData, Class<T> type, CsvMapper csvMapper)
             throws FatalException {
-        CsvMapper csvMapper = new CsvMapper();
-        csvMapper.registerModule(new JavaTimeModule());
-        // The columns come from the header row, so the UpperCamelCase names bound by the mix-in are matched directly
-        CsvSchema csvSchema = CsvSchema.emptySchema()
-                .withArrayElementSeparator(SystemConstants.ARRAY_SEPARATOR)
-                .withHeader();
-        csvMapper.addMixIn(type, mixIn);
-
         try (MappingIterator<T> requestMappingIterator = csvMapper.readerFor(type)
-                .with(csvSchema)
+                .with(CSV_SCHEMA)
                 .readValues(csvData)) {
             return requestMappingIterator.readAll();
 
         } catch (MismatchedInputException | IllegalArgumentException | CsvReadException e) {
             log.error("Error parsing CSV data: {}", e.getMessage(), e);
             throw new ValidationException("Invalid CSV data format: " + e.getMessage(), e);
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             log.error("Error reading CSV data: {}", e.getMessage(), e);
             throw new FatalException("Error reading CSV data: " + e.getMessage(), e);
         }

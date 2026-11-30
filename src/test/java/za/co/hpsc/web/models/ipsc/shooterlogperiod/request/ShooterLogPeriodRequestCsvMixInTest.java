@@ -1,14 +1,12 @@
 package za.co.hpsc.web.models.ipsc.shooterlogperiod.request;
 
-import com.fasterxml.jackson.databind.MappingIterator;
-import com.fasterxml.jackson.databind.exc.MismatchedInputException;
-import com.fasterxml.jackson.dataformat.csv.CsvMapper;
-import com.fasterxml.jackson.dataformat.csv.CsvSchema;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.databind.MappingIterator;
+import tools.jackson.databind.exc.MismatchedInputException;
+import tools.jackson.dataformat.csv.CsvMapper;
+import tools.jackson.dataformat.csv.CsvSchema;
 import org.junit.jupiter.api.Test;
 import za.co.hpsc.web.constants.SystemConstants;
 
-import java.io.IOException;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -112,13 +110,13 @@ class ShooterLogPeriodRequestCsvMixInTest {
     }
 
     // Helpers
-    private List<ShooterLogPeriodRequest> readRows(String csvData) throws IOException {
-        CsvMapper csvMapper = new CsvMapper();
-        csvMapper.registerModule(new JavaTimeModule());
+    private List<ShooterLogPeriodRequest> readRows(String csvData) {
+        CsvMapper csvMapper = CsvMapper.builder()
+                .addMixIn(ShooterLogPeriodRequest.class, ShooterLogPeriodRequestCsvMixIn.class)
+                .build();
         CsvSchema csvSchema = CsvSchema.emptySchema()
                 .withArrayElementSeparator(SystemConstants.ARRAY_SEPARATOR)
                 .withHeader();
-        csvMapper.addMixIn(ShooterLogPeriodRequest.class, ShooterLogPeriodRequestCsvMixIn.class);
         try (MappingIterator<ShooterLogPeriodRequest> iterator =
                      csvMapper.readerFor(ShooterLogPeriodRequest.class).with(csvSchema).readValues(csvData)) {
             return iterator.readAll();

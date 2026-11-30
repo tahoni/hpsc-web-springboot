@@ -1,13 +1,10 @@
 package za.co.hpsc.web.services.impl;
 
-import za.co.hpsc.web.models.award.request.AwardRequestForCSV;
-import com.fasterxml.jackson.dataformat.csv.CsvSchema;
 import java.io.IOException;
 import za.co.hpsc.web.exceptions.FatalException;
 import org.mockito.MockedConstruction;
-import com.fasterxml.jackson.dataformat.csv.CsvMapper;
-import com.fasterxml.jackson.databind.ObjectReader;
-import com.fasterxml.jackson.core.FormatSchema;
+import tools.jackson.databind.MappingIterator;
+import tools.jackson.core.exc.JacksonIOException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -23,9 +20,6 @@ import java.util.List;
 
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.mockConstruction;
-import static org.mockito.Mockito.mock;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.any;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -43,22 +37,18 @@ public class AwardServiceImplTest {
 
     // readAwards()
     @Test
-    void testReadAwards_whenReadingTheCsvFails_thenThrowsFatalExceptionWithTheCause() throws IOException {
+    void testReadAwards_whenReadingTheCsvFails_thenThrowsFatalExceptionWithTheCause() {
         // Arrange
-        IOException cause = new IOException("disk unavailable");
-        ObjectReader reader = mock(ObjectReader.class);
-        when(reader.with(any(FormatSchema.class))).thenReturn(reader);
-        when(reader.readValues(anyString())).thenThrow(cause);
+        JacksonIOException cause = JacksonIOException.construct(new IOException("disk unavailable"));
 
-        try (MockedConstruction<CsvMapper> ignored = mockConstruction(CsvMapper.class,
-                (mapper, context) -> {
-                    when(mapper.schemaFor(AwardRequestForCSV.class)).thenReturn(CsvSchema.emptySchema());
-                    when(mapper.readerFor(AwardRequest.class)).thenReturn(reader);
-                })) {
+        // The mapper is a shared static constant, so make the iterator the real reader returns fail instead
+        try (MockedConstruction<MappingIterator> ignored = mockConstruction(MappingIterator.class,
+                (iterator, context) -> when(iterator.readAll()).thenThrow(cause))) {
 
             // Act & Assert
             FatalException thrown = assertThrows(FatalException.class,
-                    () -> awardService.readAwards("title,category\\nAward,Cat\\n"));
+                    () -> awardService.readAwards(
+                    CSV_HEADER + "Award,,,,,,,Ceremony,,,,,First,,,,,\n"));
             assertSame(cause, thrown.getCause());
             assertTrue(thrown.getMessage().contains("disk unavailable"));
         }

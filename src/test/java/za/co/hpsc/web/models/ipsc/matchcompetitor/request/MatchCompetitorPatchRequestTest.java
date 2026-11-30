@@ -1,6 +1,7 @@
 package za.co.hpsc.web.models.ipsc.matchcompetitor.request;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -12,7 +13,7 @@ class MatchCompetitorPatchRequestTest {
     @Test
     void testJsonDeserialization_whenEmptyObject_thenEveryFieldIsNull() throws Exception {
         // Act
-        MatchCompetitorPatchRequest request = new ObjectMapper().readValue("{}", MatchCompetitorPatchRequest.class);
+        MatchCompetitorPatchRequest request = JsonMapper.builder().build().readValue("{}", MatchCompetitorPatchRequest.class);
 
         // Assert
         assertNull(request.getCompetitorId());
@@ -38,7 +39,7 @@ class MatchCompetitorPatchRequestTest {
                 """;
 
         // Act
-        MatchCompetitorPatchRequest request = new ObjectMapper().readValue(json, MatchCompetitorPatchRequest.class);
+        MatchCompetitorPatchRequest request = JsonMapper.builder().build().readValue(json, MatchCompetitorPatchRequest.class);
 
         // Assert
         assertEquals(1L, request.getCompetitorId());

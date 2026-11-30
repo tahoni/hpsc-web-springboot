@@ -1,9 +1,9 @@
 package za.co.hpsc.web.models.ipsc.competitor.request;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.exc.MismatchedInputException;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.exc.MismatchedInputException;
 import org.junit.jupiter.api.Test;
 import za.co.hpsc.web.exceptions.ValidationException;
 
@@ -18,7 +18,7 @@ class CompetitorRequestTest {
     @Test
     void testJsonSerialization_whenFullyPopulated_thenSerializesRepresentativeFields() throws Exception {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule());
+        ObjectMapper mapper = JsonMapper.builder().build();
         CompetitorRequest request = new CompetitorRequest(
                 1L, "Jane", "Doe", "Ann", "Janie", LocalDate.of(1990, 1, 1), "Female", "Test Club",
                 12345, "7001", "HPSC-001", "9001015800083", "0821234567", List.of("jane.doe@example.com"), true, true, false,
@@ -44,7 +44,7 @@ class CompetitorRequestTest {
     @Test
     void testJsonSerialization_whenMultipleEmailAddresses_thenSerializesAllOfThem() throws Exception {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule());
+        ObjectMapper mapper = JsonMapper.builder().build();
         CompetitorRequest request = new CompetitorRequest(
                 1L, "Jane", "Doe", "Ann", "Janie", LocalDate.of(1990, 1, 1), "Female", "Test Club",
                 12345, "7001", "HPSC-001", "9001015800083", "0821234567", List.of("jane.doe@example.com", "jane2.doe@example.com"), true, null, false,
@@ -63,7 +63,7 @@ class CompetitorRequestTest {
     @Test
     void testJsonSerialization_whenOnlyRequiredFieldsSet_thenSerializesWithNullOptionals() throws Exception {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule());
+        ObjectMapper mapper = JsonMapper.builder().build();
         CompetitorRequest request = new CompetitorRequest(
                 null, "Jane", "Doe", null, null, null, null, null, null, null, "HPSC-001", null, null, null, null, null,
                 null, null);
@@ -90,7 +90,7 @@ class CompetitorRequestTest {
     @Test
     void testJsonDeserialization_whenAllFieldsProvided_thenMapsOntoFields() throws Exception {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule());
+        ObjectMapper mapper = JsonMapper.builder().build();
         String json = """
                 {
                   "competitorId": 1,
@@ -133,7 +133,7 @@ class CompetitorRequestTest {
     @Test
     void testJsonDeserialization_whenMultipleEmailAddressesProvided_thenMapsAllOfThem() throws Exception {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule());
+        ObjectMapper mapper = JsonMapper.builder().build();
         String json = """
                 {
                   "firstName": "Jane",
@@ -153,7 +153,7 @@ class CompetitorRequestTest {
     @Test
     void testJsonDeserialization_whenOnlyRequiredFieldsProvided_thenLeavesOptionalFieldsNull() throws Exception {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper();
+        ObjectMapper mapper = JsonMapper.builder().build();
         String json = """
                 {
                   "firstName": "Jane",
@@ -178,7 +178,7 @@ class CompetitorRequestTest {
     @Test
     void testJsonDeserialization_whenFirstNameMissing_thenThrowsMismatchedInputException() {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper();
+        ObjectMapper mapper = JsonMapper.builder().build();
         String json = """
                 {
                   "lastName": "Doe",
@@ -193,7 +193,7 @@ class CompetitorRequestTest {
     @Test
     void testJsonDeserialization_whenLastNameMissing_thenThrowsMismatchedInputException() {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper();
+        ObjectMapper mapper = JsonMapper.builder().build();
         String json = """
                 {
                   "firstName": "Jane",
@@ -209,7 +209,7 @@ class CompetitorRequestTest {
     void testJsonDeserialization_whenClubNumberMissing_thenClubNumberIsNull() throws Exception {
         // Arrange - clubNumber isn't a Jackson-required property; IpscCompetitorServiceImpl enforces
         // it conditionally, based on the resolved home club
-        ObjectMapper mapper = new ObjectMapper();
+        ObjectMapper mapper = JsonMapper.builder().build();
         String json = """
                 {
                   "firstName": "Jane",
@@ -227,7 +227,7 @@ class CompetitorRequestTest {
     @Test
     void testJsonDeserialization_whenEmptyObject_thenThrowsMismatchedInputException() {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper();
+        ObjectMapper mapper = JsonMapper.builder().build();
 
         // Act & Assert
         assertThrows(MismatchedInputException.class, () -> mapper.readValue("{}", CompetitorRequest.class));

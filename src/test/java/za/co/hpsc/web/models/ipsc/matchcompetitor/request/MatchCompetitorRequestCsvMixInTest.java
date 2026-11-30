@@ -1,13 +1,12 @@
 package za.co.hpsc.web.models.ipsc.matchcompetitor.request;
 
-import com.fasterxml.jackson.databind.MappingIterator;
-import com.fasterxml.jackson.databind.exc.MismatchedInputException;
-import com.fasterxml.jackson.dataformat.csv.CsvMapper;
-import com.fasterxml.jackson.dataformat.csv.CsvSchema;
+import tools.jackson.databind.MappingIterator;
+import tools.jackson.databind.exc.MismatchedInputException;
+import tools.jackson.dataformat.csv.CsvMapper;
+import tools.jackson.dataformat.csv.CsvSchema;
 import org.junit.jupiter.api.Test;
 import za.co.hpsc.web.constants.SystemConstants;
 
-import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -168,9 +167,10 @@ class MatchCompetitorRequestCsvMixInTest {
     }
 
     // Helpers
-    private List<MatchCompetitorRequest> readRows(String csvData) throws IOException {
-        CsvMapper csvMapper = new CsvMapper();
-        csvMapper.addMixIn(MatchCompetitorRequest.class, MatchCompetitorRequestCsvMixIn.class);
+    private List<MatchCompetitorRequest> readRows(String csvData) {
+        CsvMapper csvMapper = CsvMapper.builder()
+                .addMixIn(MatchCompetitorRequest.class, MatchCompetitorRequestCsvMixIn.class)
+                .build();
         CsvSchema csvSchema = CsvSchema.emptySchema()
                 .withArrayElementSeparator(SystemConstants.ARRAY_SEPARATOR)
                 .withHeader();

@@ -48,7 +48,8 @@
              manages a fixed release. -->
         <tomcat.version>11.0.29</tomcat.version>
         <!-- Spring Boot imports the Jackson BOMs through these properties; override them rather than importing a
-             Jackson POM, whose parent chain would also re-pin junit-bom. -->
+             Jackson POM, whose parent chain would also re-pin junit-bom. The Jackson 2 BOM is still needed: Jackson 3
+             keeps using jackson-annotations (com.fasterxml.jackson.annotation), and 3.2.x needs 2.22 or later of it. -->
         <jackson-2-bom.version>2.22.4</jackson-2-bom.version>
         <jackson-bom.version>3.2.4</jackson-bom.version>
     </properties>
@@ -153,9 +154,9 @@
             <groupId>org.jspecify</groupId>
             <artifactId>jspecify</artifactId>
         </dependency>
-        <!-- Data -->
+        <!-- Data (Jackson 3; version managed by the jackson-bom import) -->
         <dependency>
-            <groupId>com.fasterxml.jackson.dataformat</groupId>
+            <groupId>tools.jackson.dataformat</groupId>
             <artifactId>jackson-dataformat-csv</artifactId>
         </dependency>
 

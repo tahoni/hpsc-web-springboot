@@ -28,6 +28,23 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 
 ### 🧪 [Unreleased]
 
+#### 🔄 Changed
+
+##### Services
+
+- The CSV import in `AwardServiceImpl`, `ImageServiceImpl`, `IpscCompetitorServiceImpl`, `IpscMatchServiceImpl`,
+  `IpscMatchCompetitorServiceImpl` and `IpscShooterLogPeriodServiceImpl` now reads through Jackson 3
+  (`tools.jackson.dataformat.csv`) instead of Jackson 2, matching the Jackson 3 that Spring Boot 4 uses for the web
+  layer. The immutable, thread-safe `CsvMapper` is built once per service as a `static final` constant (two in
+  `IpscShooterLogPeriodServiceImpl`) with `CsvMapper.builder().addMixIn(...)` instead of on every call; the `JavaTimeModule`
+  registration is gone (java.time support is built in), and I/O failures now surface as `JacksonException`.
+
+##### Dependencies
+
+- `jackson-dataformat-csv` moves to `tools.jackson.dataformat`, so Jackson 2's databind and CSV modules are no longer on
+  the classpath. Only `jackson-annotations` stays under `com.fasterxml`, and the `jackson-2-bom.version` override in
+  `pom.xml` is kept to hold it at 2.22 or later, which Jackson 3.2.x needs.
+
 #### 🐛 Fixed
 
 ##### Models

@@ -1,9 +1,9 @@
 package za.co.hpsc.web.models.ipsc.match.request;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.exc.MismatchedInputException;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.exc.MismatchedInputException;
 import org.junit.jupiter.api.Test;
 import za.co.hpsc.web.exceptions.ValidationException;
 
@@ -18,7 +18,7 @@ class MatchRequestTest {
     @Test
     void testJsonSerialization_whenFullyPopulated_thenSerializesRepresentativeFields() throws Exception {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule());
+        ObjectMapper mapper = JsonMapper.builder().build();
         MatchRequest request = new MatchRequest(1L, LocalDate.of(2026, 4, 10), "Club Championship",
                 "Test Club", "Pistol", "Level 1", LocalTime.of(8, 0), LocalTime.of(17, 0),
                 "https://example.com/matches/1"
@@ -39,7 +39,7 @@ class MatchRequestTest {
     @Test
     void testJsonSerialization_whenOptionalFieldsAreNull_thenSerializesNulls() throws Exception {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule());
+        ObjectMapper mapper = JsonMapper.builder().build();
         MatchRequest request = new MatchRequest(
                 null, LocalDate.of(2026, 4, 10), "Club Championship", null, null, null, null, null, null);
 
@@ -63,7 +63,7 @@ class MatchRequestTest {
     @Test
     void testJsonDeserialization_whenAllFieldsProvided_thenMapsOntoFields() throws Exception {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule());
+        ObjectMapper mapper = JsonMapper.builder().build();
         String json = """
                 {
                   "matchId": 1,
@@ -92,7 +92,7 @@ class MatchRequestTest {
     @Test
     void testJsonDeserialization_whenOnlyRequiredFieldsProvided_thenLeavesOptionalFieldsNull() throws Exception {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule());
+        ObjectMapper mapper = JsonMapper.builder().build();
         String json = """
                 {
                   "matchDate": "2026-04-10",
@@ -121,7 +121,7 @@ class MatchRequestTest {
     void testJsonDeserialization_whenMatchDateMissing_thenThrowsMismatchedInputException() {
         // Arrange - the @JsonCreator constructor's matchDate/matchName params are marked
         // @JsonProperty(required = true), so Jackson enforces them as required creator properties
-        ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule());
+        ObjectMapper mapper = JsonMapper.builder().build();
         String json = """
                 {
                   "matchName": "Club Championship"
@@ -135,7 +135,7 @@ class MatchRequestTest {
     @Test
     void testJsonDeserialization_whenMatchNameMissing_thenThrowsMismatchedInputException() {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule());
+        ObjectMapper mapper = JsonMapper.builder().build();
         String json = """
                 {
                   "matchDate": "2026-04-10"
@@ -149,7 +149,7 @@ class MatchRequestTest {
     @Test
     void testJsonDeserialization_whenMatchFirearmTypeMissing_thenMatchFirearmTypeIsNull() throws Exception {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule());
+        ObjectMapper mapper = JsonMapper.builder().build();
         String json = """
                 {
                   "matchDate": "2026-04-10",
@@ -168,7 +168,7 @@ class MatchRequestTest {
     @Test
     void testJsonDeserialization_whenMatchCategoryMissing_thenMatchCategoryIsNull() throws Exception {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule());
+        ObjectMapper mapper = JsonMapper.builder().build();
         String json = """
                 {
                   "matchDate": "2026-04-10",
@@ -187,7 +187,7 @@ class MatchRequestTest {
     @Test
     void testJsonDeserialization_whenEmptyObject_thenThrowsMismatchedInputException() {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule());
+        ObjectMapper mapper = JsonMapper.builder().build();
 
         // Act & Assert
         assertThrows(MismatchedInputException.class, () -> mapper.readValue("{}", MatchRequest.class));

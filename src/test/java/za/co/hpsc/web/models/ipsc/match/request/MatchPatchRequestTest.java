@@ -1,7 +1,7 @@
 package za.co.hpsc.web.models.ipsc.match.request;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
@@ -15,7 +15,7 @@ class MatchPatchRequestTest {
     @Test
     void testJsonDeserialization_whenEmptyObject_thenLeavesEveryFieldNull() throws Exception {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule());
+        ObjectMapper mapper = JsonMapper.builder().build();
 
         // Act
         MatchPatchRequest request = mapper.readValue("{}", MatchPatchRequest.class);
@@ -34,7 +34,7 @@ class MatchPatchRequestTest {
     @Test
     void testJsonDeserialization_whenOnlyOneFieldProvided_thenLeavesTheRestNull() throws Exception {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule());
+        ObjectMapper mapper = JsonMapper.builder().build();
         String json = """
                 {
                   "matchName": "Renamed Championship"
@@ -54,7 +54,7 @@ class MatchPatchRequestTest {
     @Test
     void testJsonDeserialization_whenAllFieldsProvided_thenMapsOntoFields() throws Exception {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule());
+        ObjectMapper mapper = JsonMapper.builder().build();
         String json = """
                 {
                   "matchDate": "2026-04-10",

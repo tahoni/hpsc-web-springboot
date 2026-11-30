@@ -2,11 +2,11 @@ package za.co.hpsc.web.models.award.request;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.exc.MismatchedInputException;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.exc.MismatchedInputException;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
@@ -58,8 +58,7 @@ public class AwardRequestForCSVTest {
     @Test
     void testJsonSerialization_whenFullyPopulated_thenSerializesAllFields() throws Exception {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper();
-        mapper.registerModule(new JavaTimeModule());
+        ObjectMapper mapper = JsonMapper.builder().build();
         TestAwardRequestForCSV request =
                 new TestAwardRequestForCSV("Top Shooter", "Annual Awards", "Jane Doe", "John Roe", "Sam Poe");
         request.setSummary("Award summary");
@@ -96,7 +95,7 @@ public class AwardRequestForCSVTest {
     @Test
     void testJsonSerialization_whenOnlyRequiredFieldsSet_thenSerializesWithEmptyTagListsAndNullOptionals() throws Exception {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper();
+        ObjectMapper mapper = JsonMapper.builder().build();
         TestAwardRequestForCSV request =
                 new TestAwardRequestForCSV("Top Shooter", "Annual Awards", "Jane Doe", null, null);
 
@@ -123,8 +122,7 @@ public class AwardRequestForCSVTest {
     @Test
     void testJsonSerialization_whenDateSet_thenSerializesInIsoDateFormat() throws Exception {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper();
-        mapper.registerModule(new JavaTimeModule());
+        ObjectMapper mapper = JsonMapper.builder().build();
         TestAwardRequestForCSV request =
                 new TestAwardRequestForCSV("Top Shooter", "Annual Awards", "Jane Doe", null, null);
         request.setDate(LocalDate.of(2026, 4, 24));
@@ -141,8 +139,9 @@ public class AwardRequestForCSVTest {
     @Test
     void testJsonDeserialization_whenTitleMissing_thenThrowsMismatchedInputException() {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper()
-                .configure(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES, true);
+        ObjectMapper mapper = JsonMapper.builder()
+                .configure(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES, true)
+                .build();
         String json = """
                 {
                   "ceremonyTitle": "Annual Awards",
@@ -158,8 +157,9 @@ public class AwardRequestForCSVTest {
     @Test
     void testJsonDeserialization_whenCeremonyTitleMissing_thenThrowsMismatchedInputException() {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper()
-                .configure(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES, true);
+        ObjectMapper mapper = JsonMapper.builder()
+                .configure(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES, true)
+                .build();
         String json = """
                 {
                   "title": "Top Shooter",
@@ -175,8 +175,9 @@ public class AwardRequestForCSVTest {
     @Test
     void testJsonDeserialization_whenFirstPlaceNameMissing_thenThrowsMismatchedInputException() {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper()
-                .configure(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES, true);
+        ObjectMapper mapper = JsonMapper.builder()
+                .configure(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES, true)
+                .build();
         String json = """
                 {
                   "title": "Top Shooter",
@@ -192,8 +193,9 @@ public class AwardRequestForCSVTest {
     @Test
     void testJsonDeserialization_whenAllRequiredFieldsMissing_thenThrowsMismatchedInputException() {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper()
-                .configure(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES, true);
+        ObjectMapper mapper = JsonMapper.builder()
+                .configure(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES, true)
+                .build();
         String json = """
                 {
                   "category": "Overall",
@@ -209,8 +211,9 @@ public class AwardRequestForCSVTest {
     @Test
     void testJsonDeserialization_whenEmptyObject_thenThrowsMismatchedInputException() {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper()
-                .configure(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES, true);
+        ObjectMapper mapper = JsonMapper.builder()
+                .configure(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES, true)
+                .build();
         String json = "{}";
 
         // Act & Assert
@@ -221,8 +224,9 @@ public class AwardRequestForCSVTest {
     @Test
     void testJsonDeserialization_whenUnknownProperty_thenThrowsMismatchedInputException() {
         // Arrange
-        ObjectMapper objectMapper = new ObjectMapper()
-                .configure(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES, true);
+        ObjectMapper objectMapper = JsonMapper.builder()
+                .configure(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES, true)
+                .build();
         String jsonUnknownProperty = """
                 {
                   "title": "Podium Shot",
@@ -238,7 +242,7 @@ public class AwardRequestForCSVTest {
     @Test
     void testJsonDeserialization_whenTagsAndCeremonyTagsInPayload_thenDeserializesTagLists() throws Exception {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper();
+        ObjectMapper mapper = JsonMapper.builder().build();
         String json = """
                 {
                   "title": "Top Shooter",
@@ -260,8 +264,7 @@ public class AwardRequestForCSVTest {
     @Test
     void testJsonDeserialization_whenValidPayloadProvided_thenCreatesInstanceUsingJsonCreatorAndParsesDate() throws Exception {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper();
-        mapper.registerModule(new JavaTimeModule());
+        ObjectMapper mapper = JsonMapper.builder().build();
         String json = """
                 {
                   "title":"Top Shooter",
@@ -291,7 +294,7 @@ public class AwardRequestForCSVTest {
         @JsonCreator
         MinimalAwardRequestForCSV(@JsonProperty(value = "title", required = true) String title,
                                   @JsonProperty(value = "ceremonyTitle", required = true) String ceremonyTitle,
-                                  @JsonProperty(value = "firstNamePlace", required = true) String firstPlaceName) {
+                                  @JsonProperty(value = "firstPlaceName", required = true) String firstPlaceName) {
             super(title, ceremonyTitle, firstPlaceName);
         }
     }

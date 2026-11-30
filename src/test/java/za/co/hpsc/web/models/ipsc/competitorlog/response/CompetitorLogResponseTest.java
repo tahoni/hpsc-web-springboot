@@ -1,7 +1,8 @@
 package za.co.hpsc.web.models.ipsc.competitorlog.response;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.Test;
 import za.co.hpsc.web.domain.Competitor;
 import za.co.hpsc.web.domain.IpscMatch;
@@ -82,7 +83,7 @@ class CompetitorLogResponseTest {
         response.setMatchIds(List.of(10L, 11L));
 
         // Act
-        JsonNode json = new ObjectMapper().findAndRegisterModules().valueToTree(response);
+        JsonNode json = JsonMapper.builder().findAndAddModules().build().valueToTree(response);
 
         // Assert
         JsonNode matchIds = json.get("matchIds");

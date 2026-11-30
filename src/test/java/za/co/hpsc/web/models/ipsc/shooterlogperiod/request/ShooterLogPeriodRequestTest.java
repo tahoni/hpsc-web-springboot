@@ -1,8 +1,8 @@
 package za.co.hpsc.web.models.ipsc.shooterlogperiod.request;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.exc.MismatchedInputException;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.exc.MismatchedInputException;
 import org.junit.jupiter.api.Test;
 import za.co.hpsc.web.exceptions.ValidationException;
 
@@ -17,7 +17,7 @@ class ShooterLogPeriodRequestTest {
     @Test
     void testJsonDeserialization_whenAllFieldsProvided_thenMapsOntoFields() throws Exception {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule());
+        ObjectMapper mapper = JsonMapper.builder().build();
         String json = """
                 {
                   "startDate": "2026-09-01",
@@ -38,7 +38,7 @@ class ShooterLogPeriodRequestTest {
     @Test
     void testJsonDeserialization_whenMatchIdsOmitted_thenDefaultsToAnEmptyList() throws Exception {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule());
+        ObjectMapper mapper = JsonMapper.builder().build();
         String json = """
                 {
                   "startDate": "2026-09-01",
@@ -57,7 +57,7 @@ class ShooterLogPeriodRequestTest {
     @Test
     void testJsonDeserialization_whenStartDateOmitted_thenThrowsMismatchedInputException() {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule());
+        ObjectMapper mapper = JsonMapper.builder().build();
         String json = """
                 {
                   "endDate": "2026-09-30"

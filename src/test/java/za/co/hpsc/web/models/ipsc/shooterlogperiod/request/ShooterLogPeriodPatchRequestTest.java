@@ -1,7 +1,7 @@
 package za.co.hpsc.web.models.ipsc.shooterlogperiod.request;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.Test;
 import za.co.hpsc.web.exceptions.ValidationException;
 
@@ -15,7 +15,7 @@ class ShooterLogPeriodPatchRequestTest {
     @Test
     void testJsonDeserialization_whenEmptyObject_thenLeavesEveryFieldNull() throws Exception {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule());
+        ObjectMapper mapper = JsonMapper.builder().build();
 
         // Act
         ShooterLogPeriodPatchRequest request = mapper.readValue("{}", ShooterLogPeriodPatchRequest.class);
@@ -29,7 +29,7 @@ class ShooterLogPeriodPatchRequestTest {
     @Test
     void testJsonDeserialization_whenAddAndRemoveMatchIdsAreGiven_thenMapsThem() throws Exception {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule());
+        ObjectMapper mapper = JsonMapper.builder().build();
 
         // Act
         ShooterLogPeriodPatchRequest request =
@@ -85,7 +85,7 @@ class ShooterLogPeriodPatchRequestTest {
     @Test
     void testJsonDeserialization_whenMatchIdsIsAnEmptyList_thenKeepsItEmptyRatherThanNull() throws Exception {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule());
+        ObjectMapper mapper = JsonMapper.builder().build();
 
         // Act
         ShooterLogPeriodPatchRequest request = mapper.readValue("{\"matchIds\": []}", ShooterLogPeriodPatchRequest.class);

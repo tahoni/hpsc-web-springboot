@@ -1,7 +1,7 @@
 package za.co.hpsc.web.models.ipsc.competitor.request;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
@@ -15,7 +15,7 @@ class CompetitorPatchRequestTest {
     @Test
     void testJsonDeserialization_whenEmptyObject_thenLeavesEveryFieldNull() throws Exception {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule());
+        ObjectMapper mapper = JsonMapper.builder().build();
 
         // Act
         CompetitorPatchRequest request = mapper.readValue("{}", CompetitorPatchRequest.class);
@@ -35,7 +35,7 @@ class CompetitorPatchRequestTest {
     @Test
     void testJsonDeserialization_whenEmailAddressesAreOmitted_thenEmailAddressesIsNull() throws Exception {
         // Arrange - null, not an empty list, is what tells the patch to leave the addresses alone
-        ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule());
+        ObjectMapper mapper = JsonMapper.builder().build();
         String json = """
                 {
                   "nickName": "Janie"
@@ -53,7 +53,7 @@ class CompetitorPatchRequestTest {
     @Test
     void testJsonDeserialization_whenPaidUpNgpsaProvided_thenMapsItIndependentlyOfTheOtherFlags() throws Exception {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule());
+        ObjectMapper mapper = JsonMapper.builder().build();
         String json = """
                 {
                   "paidUpNgpsa": true
@@ -72,7 +72,7 @@ class CompetitorPatchRequestTest {
     @Test
     void testJsonDeserialization_whenAllFieldsProvided_thenMapsOntoFields() throws Exception {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule());
+        ObjectMapper mapper = JsonMapper.builder().build();
         String json = """
                 {
                   "firstName": "Jane",

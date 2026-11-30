@@ -2,10 +2,11 @@ package za.co.hpsc.web.models.image.request;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.exc.MismatchedInputException;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.exc.MismatchedInputException;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -18,7 +19,7 @@ public class ImageRequestForCSVTest {
     @Test
     void testJsonSerialization_whenFullyPopulated_thenSerializesAllFields() throws Exception {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper();
+        ObjectMapper mapper = JsonMapper.builder().build();
         TestImageRequestForCsv request = new TestImageRequestForCsv("Range Photo", "/images/2026/04", "range-photo.jpg");
         request.setSummary("A photo from the range");
         request.setDescription("Taken during the club shoot on 24 April 2026");
@@ -40,7 +41,7 @@ public class ImageRequestForCSVTest {
     @Test
     void testJsonSerialization_whenOnlyRequiredFieldsSet_thenSerializesWithNullOptionals() throws Exception {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper();
+        ObjectMapper mapper = JsonMapper.builder().build();
         TestImageRequestForCsv request = new TestImageRequestForCsv("Range Photo", "/images/2026/04", "range-photo.jpg");
 
         // Act
@@ -61,8 +62,9 @@ public class ImageRequestForCSVTest {
     @Test
     void testJsonDeserialization_whenTitleMissing_thenThrowsMismatchedInputException() {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper()
-                .configure(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES, true);
+        ObjectMapper mapper = JsonMapper.builder()
+                .configure(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES, true)
+                .build();
         String json = """
                 {
                   "filePath": "/images/2026/04",
@@ -78,8 +80,9 @@ public class ImageRequestForCSVTest {
     @Test
     void testJsonDeserialization_whenFilePathMissing_thenThrowsMismatchedInputException() {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper()
-                .configure(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES, true);
+        ObjectMapper mapper = JsonMapper.builder()
+                .configure(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES, true)
+                .build();
         String json = """
                 {
                   "title": "Range Photo",
@@ -95,8 +98,9 @@ public class ImageRequestForCSVTest {
     @Test
     void testJsonDeserialization_whenFileNameMissing_thenThrowsMismatchedInputException() {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper()
-                .configure(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES, true);
+        ObjectMapper mapper = JsonMapper.builder()
+                .configure(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES, true)
+                .build();
         String json = """
                 {
                   "title": "Range Photo",
@@ -112,8 +116,9 @@ public class ImageRequestForCSVTest {
     @Test
     void testJsonDeserialization_whenAllRequiredFieldsMissing_thenThrowsMismatchedInputException() {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper()
-                .configure(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES, true);
+        ObjectMapper mapper = JsonMapper.builder()
+                .configure(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES, true)
+                .build();
         String json = """
                 {
                   "summary": "A photo from the range",
@@ -129,8 +134,9 @@ public class ImageRequestForCSVTest {
     @Test
     void testJsonDeserialization_whenEmptyObject_thenThrowsMismatchedInputException() {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper()
-                .configure(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES, true);
+        ObjectMapper mapper = JsonMapper.builder()
+                .configure(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES, true)
+                .build();
         String json = "{}";
 
         // Act & Assert
@@ -141,8 +147,9 @@ public class ImageRequestForCSVTest {
     @Test
     void testJsonDeserialization_whenUnknownProperty_thenThrowsMismatchedInputException() {
         // Arrange
-        ObjectMapper objectMapper = new ObjectMapper()
-                .configure(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES, true);
+        ObjectMapper objectMapper = JsonMapper.builder()
+                .configure(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES, true)
+                .build();
         String jsonUnknownProperty = """
                 {
                   "title": "Podium Shot",
@@ -158,7 +165,7 @@ public class ImageRequestForCSVTest {
     @Test
     void testJsonDeserialization_whenValidPayloadProvided_thenCreatesInstanceWithAllFields() throws Exception {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper();
+        ObjectMapper mapper = JsonMapper.builder().build();
         String json = """
                 {
                   "title": "Range Photo",

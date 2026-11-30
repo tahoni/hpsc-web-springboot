@@ -1,8 +1,9 @@
 package za.co.hpsc.web.models.ipsc.matchcompetitor.request;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.exc.MismatchedInputException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.exc.MismatchedInputException;
 import org.junit.jupiter.api.Test;
 import za.co.hpsc.web.exceptions.ValidationException;
 
@@ -16,7 +17,7 @@ class MatchCompetitorRequestTest {
     @Test
     void testJsonSerialization_whenFullyPopulated_thenSerializesRepresentativeFields() throws Exception {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper();
+        ObjectMapper mapper = JsonMapper.builder().build();
         MatchCompetitorRequest request = new MatchCompetitorRequest(7L, 1L, "Jane Doe", "123", 2L, "HPSC", "Junior",
                 "Handgun", "Open", "Major", new BigDecimal("95.5"), new BigDecimal("98.25"),
                 new BigDecimal("41.5"), new BigDecimal("93.75"), 30, 4, 1, 2, 1, 0, 3, 0,
@@ -39,7 +40,7 @@ class MatchCompetitorRequestTest {
     @Test
     void testJsonSerialization_whenOnlyRequiredFieldsSet_thenSerializesWithNullOptionals() throws Exception {
         // Arrange
-        ObjectMapper mapper = new ObjectMapper();
+        ObjectMapper mapper = JsonMapper.builder().build();
         MatchCompetitorRequest request = new MatchCompetitorRequest(null, 1L, null, null, 2L, null, "Junior", null,
                 "Open", null, null, null, null, null, null, null, null, null, null, null, null, null,
                 null);
@@ -80,7 +81,7 @@ class MatchCompetitorRequestTest {
                 """;
 
         // Act
-        MatchCompetitorRequest request = new ObjectMapper().readValue(json, MatchCompetitorRequest.class);
+        MatchCompetitorRequest request = JsonMapper.builder().build().readValue(json, MatchCompetitorRequest.class);
 
         // Assert
         assertEquals(7L, request.getMatchCompetitorId());
@@ -105,7 +106,7 @@ class MatchCompetitorRequestTest {
                 """;
 
         // Act
-        MatchCompetitorRequest request = new ObjectMapper().readValue(json, MatchCompetitorRequest.class);
+        MatchCompetitorRequest request = JsonMapper.builder().build().readValue(json, MatchCompetitorRequest.class);
 
         // Assert
         assertNull(request.getMatchCompetitorId());
@@ -128,7 +129,7 @@ class MatchCompetitorRequestTest {
                 """;
 
         // Act
-        MatchCompetitorRequest request = new ObjectMapper().readValue(json, MatchCompetitorRequest.class);
+        MatchCompetitorRequest request = JsonMapper.builder().build().readValue(json, MatchCompetitorRequest.class);
 
         // Assert
         assertNull(request.getFirearmType());
@@ -147,7 +148,7 @@ class MatchCompetitorRequestTest {
                 """;
 
         // Act
-        MatchCompetitorRequest request = new ObjectMapper().readValue(json, MatchCompetitorRequest.class);
+        MatchCompetitorRequest request = JsonMapper.builder().build().readValue(json, MatchCompetitorRequest.class);
 
         // Assert
         assertNull(request.getCompetitorId());
@@ -167,7 +168,7 @@ class MatchCompetitorRequestTest {
 
         // Act & Assert
         assertThrows(MismatchedInputException.class,
-                () -> new ObjectMapper().readValue(json, MatchCompetitorRequest.class));
+                () -> JsonMapper.builder().build().readValue(json, MatchCompetitorRequest.class));
     }
 
     @Test
@@ -183,7 +184,7 @@ class MatchCompetitorRequestTest {
 
         // Act & Assert
         assertThrows(MismatchedInputException.class,
-                () -> new ObjectMapper().readValue(json, MatchCompetitorRequest.class));
+                () -> JsonMapper.builder().build().readValue(json, MatchCompetitorRequest.class));
     }
 
     @Test
@@ -199,14 +200,14 @@ class MatchCompetitorRequestTest {
 
         // Act & Assert
         assertThrows(MismatchedInputException.class,
-                () -> new ObjectMapper().readValue(json, MatchCompetitorRequest.class));
+                () -> JsonMapper.builder().build().readValue(json, MatchCompetitorRequest.class));
     }
 
     @Test
     void testJsonDeserialization_whenEmptyObject_thenThrowsMismatchedInputException() {
         // Act & Assert
         assertThrows(MismatchedInputException.class,
-                () -> new ObjectMapper().readValue("{}", MatchCompetitorRequest.class));
+                () -> JsonMapper.builder().build().readValue("{}", MatchCompetitorRequest.class));
     }
 
     // validate()

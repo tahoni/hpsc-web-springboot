@@ -1,16 +1,16 @@
 package za.co.hpsc.web.services.impl;
 
-import com.fasterxml.jackson.databind.MappingIterator;
-import com.fasterxml.jackson.databind.exc.MismatchedInputException;
-import com.fasterxml.jackson.dataformat.csv.CsvMapper;
-import com.fasterxml.jackson.dataformat.csv.CsvReadException;
-import com.fasterxml.jackson.dataformat.csv.CsvSchema;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import jakarta.validation.constraints.NotBlank;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.MappingIterator;
+import tools.jackson.databind.exc.MismatchedInputException;
+import tools.jackson.dataformat.csv.CsvMapper;
+import tools.jackson.dataformat.csv.CsvReadException;
+import tools.jackson.dataformat.csv.CsvSchema;
 import za.co.hpsc.web.constants.SystemConstants;
 import za.co.hpsc.web.domain.Competitor;
 import za.co.hpsc.web.exceptions.FatalException;
@@ -34,7 +34,6 @@ import za.co.hpsc.web.repositories.CompetitorLogRepository;
 import za.co.hpsc.web.services.IpscCompetitorService;
 import za.co.hpsc.web.services.TransactionService;
 
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -49,6 +48,15 @@ import static za.co.hpsc.web.utils.StringUtil.toProperCase;
 @Slf4j
 @Service
 public class IpscCompetitorServiceImpl implements IpscCompetitorService {
+    /** Reads the CSV rows. Jackson 3 mappers are immutable and thread-safe, so one is shared. */
+    private static final CsvMapper CSV_MAPPER = CsvMapper.builder()
+            .addMixIn(CompetitorRequest.class, CompetitorRequestCsvMixIn.class)
+            .build();
+    /** The schema for the CSV rows: the columns come from the header row, so the UpperCamelCase names bound by the mix-in are matched directly. */
+    private static final CsvSchema CSV_SCHEMA = CsvSchema.emptySchema()
+            .withArrayElementSeparator(SystemConstants.ARRAY_SEPARATOR)
+            .withHeader();
+
     private final CompetitorRepository competitorRepository;
     private final MatchCompetitorRepository matchCompetitorRepository;
     private final CompetitorLogRepository competitorLogRepository;
@@ -288,24 +296,16 @@ public class IpscCompetitorServiceImpl implements IpscCompetitorService {
      */
     protected List<CompetitorRequest> readCompetitors(@NonNull @NotBlank String csvData)
             throws FatalException {
-        CsvMapper csvMapper = new CsvMapper();
-        csvMapper.registerModule(new JavaTimeModule());
-        // The columns come from the header row, so the UpperCamelCase names bound by the mix-in are matched directly
-        CsvSchema csvSchema = CsvSchema.emptySchema()
-                .withArrayElementSeparator(SystemConstants.ARRAY_SEPARATOR)
-                .withHeader();
-        csvMapper.addMixIn(CompetitorRequest.class, CompetitorRequestCsvMixIn.class);
-
         try (MappingIterator<CompetitorRequest> requestMappingIterator =
-                     csvMapper.readerFor(CompetitorRequest.class)
-                             .with(csvSchema)
+                     CSV_MAPPER.readerFor(CompetitorRequest.class)
+                             .with(CSV_SCHEMA)
                              .readValues(csvData)) {
             return requestMappingIterator.readAll();
 
         } catch (MismatchedInputException | IllegalArgumentException | CsvReadException e) {
             log.error("Error parsing CSV data: {}", e.getMessage(), e);
             throw new ValidationException("Invalid CSV data format: " + e.getMessage(), e);
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             log.error("Error reading CSV data: {}", e.getMessage(), e);
             throw new FatalException("Error reading CSV data: " + e.getMessage(), e);
         }
