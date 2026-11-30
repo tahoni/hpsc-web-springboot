@@ -175,7 +175,9 @@ All controllers:
 - Are annotated with full OpenAPI (`@Tag`, `@Operation`, `@ApiResponse`) metadata
 
 `ControllerAdvice` in `za.co.hpsc.web.configs` catches all `FatalException`, `NonFatalException` and
-`ValidationException` instances and maps them to standard JSON error responses with structured logging.
+`ValidationException` instances and maps them to RFC 9457 `ProblemDetail` responses (`application/problem+json`) with structured logging. It extends
+`ResponseEntityExceptionHandler`, so errors Spring raises itself (a 405, 415, an unreadable body and so on) use the same
+format and their own status; any other exception is a 500 with a generic `detail`.
 
 ---
 
@@ -360,7 +362,7 @@ Custom exception hierarchy enforces a consistent error-handling contract:
 | `NonFatalException`   | `400 Bad Request`           | Recoverable business-rule violations |
 | `ValidationException` | `400 Bad Request`           | Input validation failures            |
 
-`ControllerAdvice` (in `configs/`) intercepts all three exception types and translates them to a standardised JSON error
+`ControllerAdvice` (in `configs/`) intercepts all three exception types and translates them to an RFC 9457 `ProblemDetail`
 response. Structured logging is applied in every handler — do not catch and re-throw as `RuntimeException`.
 
 ---

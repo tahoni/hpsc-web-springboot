@@ -113,7 +113,7 @@ diagrams.
 ### Exception handling
 
 All exceptions should extend `FatalException`, `NonFatalException` or `ValidationException`. The `ControllerAdvice`
-automatically maps these to the correct HTTP status and JSON response shape — do not catch and re-throw as generic
+automatically maps these to the correct HTTP status and an RFC 9457 `ProblemDetail` response — do not catch and re-throw as generic
 `RuntimeException`.
 
 ### REST conventions
