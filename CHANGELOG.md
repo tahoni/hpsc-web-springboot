@@ -44,6 +44,27 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
   internals are never echoed.
 - The OpenAPI document declares a `bearerAuth` scheme, so Swagger UI can send a token.
 
+##### Tests
+
+- `SecurityConfigIntegrationTest` covers the public and protected endpoints, the 401 and 403 problem bodies, the
+  deny-by-default rule and the roles-claim mapping, authenticating with Spring Security's `jwt()` post-processor.
+
+#### ➕ Added
+
+##### Configs
+
+- `SecurityConfig` secures the API as an OAuth2 resource server that validates JWT bearer tokens from an external
+  identity provider (signature, issuer, audience, expiry and `RS256`); the application issues no tokens. Access is
+  deny-by-default: `GET` and `HEAD` under `/ipsc/**`, `/actuator/health` and `/error` are public (the OpenAPI document
+  and Swagger UI too, when switched on), and everything else, including every create, update, delete and CSV import,
+  needs the `ADMIN` role. The API is stateless, so CSRF protection, form login, HTTP Basic and logout are off.
+- `SecurityProperties` binds `hpsc.security.roles-claim` (default `roles`), the token claim whose entries become
+  `ROLE_*` authorities.
+- `SecurityProblemHandler` writes the filter chain's 401 and 403 answers as RFC 9457 `application/problem+json`, in the
+  same shape as `ControllerAdvice`, with the `WWW-Authenticate: Bearer` challenge. The detail is fixed text, so token
+  internals are never echoed.
+- The OpenAPI document declares a `bearerAuth` scheme, so Swagger UI can send a token.
+
 #### 🔄 Changed
 
 ##### Controllers
@@ -89,6 +110,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 - The OAuth2 resource-server starter, `spring-boot-starter-security-oauth2-resource-server`, and its test starter are added, in place of the commented-out `spring-boot-starter-security` block. The application reads `JWT_ISSUER_URI` and
   `JWT_AUDIENCE` in every profile except `test`, with no defaults, and will not start without them; `docker-compose.yml`
   and `.env.example` pass them through.
+- The OAuth2 resource-server starter, `spring-boot-starter-security-oauth2-resource-server`, and its test starter are added, in place of the commented-out `spring-boot-starter-security` block. The application reads `JWT_ISSUER_URI` and
+  `JWT_AUDIENCE` in every profile except `test`, with no defaults, and will not start without them; `docker-compose.yml`
+  and `.env.example` pass them through.
 
 #### 🐛 Fixed
 
@@ -106,6 +130,12 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 
 - `ControllerResponse` and its test: the error envelope had no remaining users once `ControllerAdvice` moved to
   `ProblemDetail`.
+
+#### 🔐 Security
+
+- **Breaking:** every request that is not a public read now needs a bearer token, so clients that write data must send
+  one whose roles claim contains `ADMIN`. The application validates tokens from an external identity provider, so it needs
+  `JWT_ISSUER_URI` and `JWT_AUDIENCE` (see Dependencies).
 
 #### 🔐 Security
 
