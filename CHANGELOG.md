@@ -67,6 +67,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
   `pom.xml` is kept to hold it at 2.22 or later, which Jackson 3.2.x needs.
 - `objenesis` is pinned to 3.6 in `dependencyManagement`: Mockito pulls in 3.3 transitively, which is flagged as
   vulnerable, and Spring Boot does not manage it.
+- The OAuth2 resource-server starter, `spring-boot-starter-security-oauth2-resource-server`, and its test starter are added, in place of the commented-out `spring-boot-starter-security` block. The application reads `JWT_ISSUER_URI` and
+  `JWT_AUDIENCE` in every profile except `test`, with no defaults, and will not start without them; `docker-compose.yml`
+  and `.env.example` pass them through.
 
 #### 🐛 Fixed
 
