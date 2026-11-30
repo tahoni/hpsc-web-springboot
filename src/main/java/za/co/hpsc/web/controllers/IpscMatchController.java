@@ -12,13 +12,13 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 import za.co.hpsc.web.exceptions.FatalException;
 import za.co.hpsc.web.exceptions.NonFatalException;
 import za.co.hpsc.web.exceptions.ValidationException;
-import za.co.hpsc.web.models.ControllerResponse;
 import za.co.hpsc.web.models.ipsc.match.request.MatchPatchRequest;
 import za.co.hpsc.web.models.ipsc.match.request.MatchRequest;
 import za.co.hpsc.web.models.ipsc.match.response.MatchResponse;
@@ -63,14 +63,14 @@ public class IpscMatchController {
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = MatchResponse.class))),
             @ApiResponse(responseCode = "400", description = "A required field is missing, or the firearm type/category is unrecognised.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class))),
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "404", description = "The named club could not be found.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class))),
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "500", description = "Internal server error occurred while resolving the default match club.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class)))
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class)))
     })
     ResponseEntity<MatchResponse> createMatch(@Valid @RequestBody MatchRequest request)
             throws ValidationException, NonFatalException {
@@ -101,11 +101,11 @@ public class IpscMatchController {
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = MatchBulkResponseHolder.class))),
             @ApiResponse(responseCode = "400", description = "Invalid CSV data provided.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class))),
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "500", description = "Internal server error occurred while processing the CSV data.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class)))
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class)))
     })
     ResponseEntity<MatchBulkResponseHolder> createMatches(
             @io.swagger.v3.oas.annotations.parameters.RequestBody(
@@ -141,14 +141,14 @@ public class IpscMatchController {
             @ApiResponse(responseCode = "400", description = "A required field is missing, the firearm "
                     + "type/category is unrecognised, or the new date is outside the dates of a shooter log period that "
                     + "covers the match.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class))),
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "404", description = "No match with this ID, or the named club, could be found.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class))),
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "500", description = "Internal server error occurred while resolving the default match club.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class)))
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class)))
     })
     ResponseEntity<MatchResponse> updateMatch(
             @Parameter(description = "Identifier of the match to replace.") @PathVariable Long matchId,
@@ -179,14 +179,14 @@ public class IpscMatchController {
             @ApiResponse(responseCode = "400", description = "The named club is blank, the firearm "
                     + "type/category is unrecognised, or the new date is outside the dates of a shooter log period that "
                     + "covers the match.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class))),
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "404", description = "No match with this ID, or the named club, could be found.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class))),
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "500", description = "Internal server error occurred while resolving the default match club.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class)))
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class)))
     })
     ResponseEntity<MatchResponse> patchMatch(
             @Parameter(description = "Identifier of the match to update.") @PathVariable Long matchId,
@@ -210,8 +210,8 @@ public class IpscMatchController {
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = MatchResponse.class))),
             @ApiResponse(responseCode = "404", description = "No match with this ID could be found.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class)))
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class)))
     })
     ResponseEntity<MatchResponse> getMatch(
             @Parameter(description = "Identifier of the match to retrieve.") @PathVariable Long matchId)
@@ -254,11 +254,11 @@ public class IpscMatchController {
             @ApiResponse(responseCode = "204", description = "Match deleted."),
             @ApiResponse(responseCode = "400", description = "The match has recorded competitor results or "
                     + "shooter-log-period entries.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class))),
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "404", description = "No match with this ID could be found.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class)))
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class)))
     })
     ResponseEntity<Void> deleteMatch(
             @Parameter(description = "Identifier of the match to delete.") @PathVariable Long matchId)

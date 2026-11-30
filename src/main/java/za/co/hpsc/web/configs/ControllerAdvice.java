@@ -2,20 +2,22 @@ package za.co.hpsc.web.configs;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageConversionException;
 import org.springframework.validation.ObjectError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
 import za.co.hpsc.web.exceptions.FatalException;
 import za.co.hpsc.web.exceptions.NonFatalException;
 import za.co.hpsc.web.exceptions.RecalculationInProgressException;
 import za.co.hpsc.web.exceptions.ValidationException;
-import za.co.hpsc.web.models.ControllerResponse;
 import za.co.hpsc.web.utils.ValueUtil;
 
+import java.net.URI;
 import java.time.LocalDateTime;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -27,8 +29,8 @@ import java.util.stream.Collectors;
  *
  * <p>
  * Each handler method captures a specific type of exception or a broader category
- * of exceptions and constructs an appropriate error response as a {@link ResponseEntity},
- * containing an error description, timestamp and any additional relevant details.
+ * of exceptions and constructs an appropriate error response as a {@link ResponseEntity} of an
+ * RFC 9457 {@link ProblemDetail}, containing an error description, timestamp and any additional relevant details.
  * The responses generated are intended to provide structured feedback to clients
  * regarding errors arising during API interactions, ensuring consistent error formats.
  * The {@code @RestControllerAdvice} annotation specifies that this class applies
@@ -47,16 +49,16 @@ public class ControllerAdvice {
      *
      * @param ex      the fatal exception that was thrown.
      * @param request the current web request, used to log the request URL.
-     * @return a {@link ResponseEntity} carrying a {@link ControllerResponse} that describes the error.
+     * @return a {@link ResponseEntity} carrying a {@link ProblemDetail} (RFC 9457) that describes the error.
      * @since 1.0.0
      */
     @ExceptionHandler(FatalException.class)
-    public ResponseEntity<ControllerResponse> handleGeneralException(FatalException ex,
+    public ResponseEntity<ProblemDetail> handleGeneralException(FatalException ex,
                                                                      WebRequest request) {
         logError(ex, request);
         HttpStatus status = HttpStatus.INTERNAL_SERVER_ERROR;
-        ControllerResponse errorResponse = buildErrorResponse(ex.getMessage(), status);
-        return new ResponseEntity<>(errorResponse, status);
+        ProblemDetail problem = buildProblemDetail(ex.getMessage(), status, request);
+        return new ResponseEntity<>(problem, status);
     }
 
     /**
@@ -65,16 +67,16 @@ public class ControllerAdvice {
      *
      * @param ex      the validation exception that was thrown.
      * @param request the current web request, used to log the request URL.
-     * @return a {@link ResponseEntity} carrying a {@link ControllerResponse} that describes the error.
+     * @return a {@link ResponseEntity} carrying a {@link ProblemDetail} (RFC 9457) that describes the error.
      * @since 5.4.0
      */
     @ExceptionHandler(ValidationException.class)
-    public ResponseEntity<ControllerResponse> handleValidationException(ValidationException ex,
+    public ResponseEntity<ProblemDetail> handleValidationException(ValidationException ex,
                                                                         WebRequest request) {
         logError(ex, request);
         HttpStatus status = HttpStatus.BAD_REQUEST;
-        ControllerResponse errorResponse = buildErrorResponse(ex.getMessage(), status);
-        return new ResponseEntity<>(errorResponse, status);
+        ProblemDetail problem = buildProblemDetail(ex.getMessage(), status, request);
+        return new ResponseEntity<>(problem, status);
     }
 
     /**
@@ -84,16 +86,16 @@ public class ControllerAdvice {
      *
      * @param ex      the recalculation-in-progress exception that was thrown.
      * @param request the current web request, used to log the request URL.
-     * @return a {@link ResponseEntity} carrying a {@link ControllerResponse} that describes the error.
+     * @return a {@link ResponseEntity} carrying a {@link ProblemDetail} (RFC 9457) that describes the error.
      * @since 18.2.0
      */
     @ExceptionHandler(RecalculationInProgressException.class)
-    public ResponseEntity<ControllerResponse> handleRecalculationInProgressException(
+    public ResponseEntity<ProblemDetail> handleRecalculationInProgressException(
             RecalculationInProgressException ex, WebRequest request) {
         logError(ex, request);
         HttpStatus status = HttpStatus.CONFLICT;
-        ControllerResponse errorResponse = buildErrorResponse(ex.getMessage(), status);
-        return new ResponseEntity<>(errorResponse, status);
+        ProblemDetail problem = buildProblemDetail(ex.getMessage(), status, request);
+        return new ResponseEntity<>(problem, status);
     }
 
     /**
@@ -102,16 +104,16 @@ public class ControllerAdvice {
      *
      * @param ex      the non-fatal exception that was thrown.
      * @param request the current web request, used to log the request URL.
-     * @return a {@link ResponseEntity} carrying a {@link ControllerResponse} that describes the error.
+     * @return a {@link ResponseEntity} carrying a {@link ProblemDetail} (RFC 9457) that describes the error.
      * @since 5.4.0
      */
     @ExceptionHandler(NonFatalException.class)
-    public ResponseEntity<ControllerResponse> handleNonFatalException(NonFatalException ex,
+    public ResponseEntity<ProblemDetail> handleNonFatalException(NonFatalException ex,
                                                                       WebRequest request) {
         logError(ex, request);
         HttpStatus status = HttpStatus.NOT_FOUND;
-        ControllerResponse errorResponse = buildErrorResponse(ex.getMessage(), status);
-        return new ResponseEntity<>(errorResponse, status);
+        ProblemDetail problem = buildProblemDetail(ex.getMessage(), status, request);
+        return new ResponseEntity<>(problem, status);
     }
 
     /**
@@ -121,16 +123,16 @@ public class ControllerAdvice {
      *
      * @param ex      the message conversion exception that was thrown.
      * @param request the current web request, used to log the request URL.
-     * @return a {@link ResponseEntity} carrying a {@link ControllerResponse} that describes the error.
+     * @return a {@link ResponseEntity} carrying a {@link ProblemDetail} (RFC 9457) that describes the error.
      * @since 7.0.0
      */
     @ExceptionHandler(HttpMessageConversionException.class)
-    public ResponseEntity<ControllerResponse> handleHttpMessageConversionException(HttpMessageConversionException ex,
+    public ResponseEntity<ProblemDetail> handleHttpMessageConversionException(HttpMessageConversionException ex,
                                                                                    WebRequest request) {
         logError(ex, request);
         HttpStatus status = HttpStatus.BAD_REQUEST;
-        ControllerResponse errorResponse = buildErrorResponse(ex.getMessage(), status);
-        return new ResponseEntity<>(errorResponse, status);
+        ProblemDetail problem = buildProblemDetail(ex.getMessage(), status, request);
+        return new ResponseEntity<>(problem, status);
     }
 
     /**
@@ -144,11 +146,11 @@ public class ControllerAdvice {
      *
      * @param ex      the exception carrying the validation errors.
      * @param request the current web request, used to log the request URL.
-     * @return a {@link ResponseEntity} carrying a {@link ControllerResponse} that describes the error.
+     * @return a {@link ResponseEntity} carrying a {@link ProblemDetail} (RFC 9457) that describes the error.
      * @since 13.1.0
      */
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ControllerResponse> handleMethodArgumentNotValidException(
+    public ResponseEntity<ProblemDetail> handleMethodArgumentNotValidException(
             MethodArgumentNotValidException ex, WebRequest request) {
         logError(ex, request);
         HttpStatus status = HttpStatus.BAD_REQUEST;
@@ -160,8 +162,8 @@ public class ControllerAdvice {
         if (message.isBlank()) {
             message = "Request validation failed";
         }
-        ControllerResponse errorResponse = buildErrorResponse(message, status);
-        return new ResponseEntity<>(errorResponse, status);
+        ProblemDetail problem = buildProblemDetail(message, status, request);
+        return new ResponseEntity<>(problem, status);
     }
 
     /**
@@ -175,31 +177,46 @@ public class ControllerAdvice {
      *
      * @param ex      the exception that was thrown.
      * @param request the current web request, used to log the request URL.
-     * @return a {@link ResponseEntity} carrying a {@link ControllerResponse} that describes the error.
+     * @return a {@link ResponseEntity} carrying a {@link ProblemDetail} (RFC 9457) that describes the error.
      * @since 7.0.0
      */
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<ControllerResponse> handleUnhandledException(Exception ex,
+    public ResponseEntity<ProblemDetail> handleUnhandledException(Exception ex,
                                                                        WebRequest request) {
         logError(ex, request);
         HttpStatus status = HttpStatus.INTERNAL_SERVER_ERROR;
         String message = ValueUtil.nullAsDefaultString(ex.getMessage(), "Unexpected error occurred");
-        ControllerResponse errorResponse = buildErrorResponse(message, status);
-        return new ResponseEntity<>(errorResponse, status);
+        ProblemDetail problem = buildProblemDetail(message, status, request);
+        return new ResponseEntity<>(problem, status);
     }
 
     /**
-     * Builds a {@link ControllerResponse} describing an error, timestamped at the moment of
-     * the call.
+     * Builds an RFC 9457 {@link ProblemDetail} describing an error, timestamped at the moment of the call.
      *
-     * @param message the error message to include in the response.
-     * @param status  the HTTP status the error corresponds to; its reason phrase is used as
-     *                the response's status description.
-     * @return a {@link ControllerResponse} describing the error.
+     * <p>
+     * The status is carried in {@code status}, its reason phrase in {@code title} and the error message in
+     * {@code detail}. The timestamp is an extension member named {@code timestamp}. The {@code type} stays at its
+     * {@code about:blank} default, and {@code instance} is the request path when the request is a servlet request.
+     * </p>
+     *
+     * @param message the error message, used as the problem's detail; may be null.
+     * @param status  the HTTP status the error corresponds to; its reason phrase is used as the problem's title.
+     * @param request the current web request, used for the problem's instance; may be {@code null}.
+     * @return a {@link ProblemDetail} describing the error.
      * @since 7.0.0
      */
-    protected ControllerResponse buildErrorResponse(String message, HttpStatus status) {
-        return new ControllerResponse(LocalDateTime.now(), false, message, status.getReasonPhrase());
+    protected ProblemDetail buildProblemDetail(String message, HttpStatus status, WebRequest request) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, message);
+        problem.setTitle(status.getReasonPhrase());
+        problem.setProperty("timestamp", LocalDateTime.now());
+        if (request instanceof ServletWebRequest servletRequest) {
+            try {
+                problem.setInstance(URI.create(servletRequest.getRequest().getRequestURI()));
+            } catch (IllegalArgumentException e) {
+                log.warn("The request URI is not a valid problem instance: {}", e.getMessage());
+            }
+        }
+        return problem;
     }
 
     /**

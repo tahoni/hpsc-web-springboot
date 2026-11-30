@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,7 +17,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import za.co.hpsc.web.exceptions.NonFatalException;
-import za.co.hpsc.web.models.ControllerResponse;
 import za.co.hpsc.web.models.ipsc.competitorresult.response.CompetitorResponseHolder;
 import za.co.hpsc.web.services.IpscCompetitorResultService;
 
@@ -66,12 +66,12 @@ public class IpscCompetitorResultController {
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = CompetitorResponseHolder.class))),
             @ApiResponse(responseCode = "404", description = "No match with this ID could be found.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class))),
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "409", description = "The application is still recalculating results after "
                     + "it started; try again shortly.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class)))
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class)))
     })
     ResponseEntity<CompetitorResponseHolder> createCompetitorResults(
             @Parameter(description = "Identifier of the match to calculate results for.")
@@ -96,12 +96,12 @@ public class IpscCompetitorResultController {
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = CompetitorResponseHolder.class))),
             @ApiResponse(responseCode = "404", description = "No match with this ID could be found.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class))),
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "409", description = "The application is still recalculating results after "
                     + "it started; try again shortly.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class)))
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class)))
     })
     ResponseEntity<CompetitorResponseHolder> getCompetitorResults(
             @Parameter(description = "Identifier of the match to retrieve results for.")
@@ -126,8 +126,8 @@ public class IpscCompetitorResultController {
                             array = @ArraySchema(schema = @Schema(implementation = CompetitorResponseHolder.class)))),
             @ApiResponse(responseCode = "409", description = "The application is still recalculating results after "
                     + "it started; try again shortly.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class)))
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class)))
     })
     ResponseEntity<List<CompetitorResponseHolder>> getAllCompetitorResults() throws NonFatalException {
         return ResponseEntity.ok(ipscCompetitorResultService.getAllCompetitorResults());

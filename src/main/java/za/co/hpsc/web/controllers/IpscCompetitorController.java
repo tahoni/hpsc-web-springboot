@@ -12,13 +12,13 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 import za.co.hpsc.web.exceptions.FatalException;
 import za.co.hpsc.web.exceptions.NonFatalException;
 import za.co.hpsc.web.exceptions.ValidationException;
-import za.co.hpsc.web.models.ControllerResponse;
 import za.co.hpsc.web.models.ipsc.competitor.request.CompetitorPatchRequest;
 import za.co.hpsc.web.models.ipsc.competitor.request.CompetitorRequest;
 import za.co.hpsc.web.models.ipsc.competitor.request.CompetitorVerifyRequest;
@@ -70,11 +70,11 @@ public class IpscCompetitorController {
                             schema = @Schema(implementation = CompetitorResponse.class))),
             @ApiResponse(responseCode = "400", description = "A required field is missing, the gender is "
                     + "unrecognised, or the home club is HPSC without a club number.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class))),
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "404", description = "The named home club could not be found.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class)))
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class)))
     })
     ResponseEntity<CompetitorResponse> createCompetitor(@Valid @RequestBody CompetitorRequest request)
             throws ValidationException, NonFatalException {
@@ -108,11 +108,11 @@ public class IpscCompetitorController {
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = CompetitorBulkResponseHolder.class))),
             @ApiResponse(responseCode = "400", description = "Invalid CSV data provided.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class))),
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "500", description = "Internal server error occurred while processing the CSV data.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class)))
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class)))
     })
     ResponseEntity<CompetitorBulkResponseHolder> createCompetitors(
             @io.swagger.v3.oas.annotations.parameters.RequestBody(
@@ -148,8 +148,8 @@ public class IpscCompetitorController {
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = CompetitorVerifyResponseHolder.class))),
             @ApiResponse(responseCode = "400", description = "No competitor ID was given, or one of them is null.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class)))
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class)))
     })
     ResponseEntity<CompetitorVerifyResponseHolder> verifyCompetitors(
             @Valid @RequestBody CompetitorVerifyRequest request) throws ValidationException {
@@ -178,11 +178,11 @@ public class IpscCompetitorController {
                             schema = @Schema(implementation = CompetitorResponse.class))),
             @ApiResponse(responseCode = "400", description = "A required field is missing, the gender is "
                     + "unrecognised, or the home club is HPSC without a club number.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class))),
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "404", description = "No competitor with this ID, or the named home club, could be found.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class)))
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class)))
     })
     ResponseEntity<CompetitorResponse> updateCompetitor(
             @Parameter(description = "Identifier of the competitor to replace.") @PathVariable Long competitorId,
@@ -216,11 +216,11 @@ public class IpscCompetitorController {
                             schema = @Schema(implementation = CompetitorResponse.class))),
             @ApiResponse(responseCode = "400", description = "The resulting home club is HPSC without a club "
                     + "number, or the gender is unrecognised.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class))),
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "404", description = "No competitor with this ID, or the named home club, could be found.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class)))
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class)))
     })
     ResponseEntity<CompetitorResponse> patchCompetitor(
             @Parameter(description = "Identifier of the competitor to update.") @PathVariable Long competitorId,
@@ -243,8 +243,8 @@ public class IpscCompetitorController {
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = CompetitorResponse.class))),
             @ApiResponse(responseCode = "404", description = "No competitor with this ID could be found.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class)))
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class)))
     })
     ResponseEntity<CompetitorResponse> getCompetitor(
             @Parameter(description = "Identifier of the competitor to retrieve.") @PathVariable Long competitorId)
@@ -284,11 +284,11 @@ public class IpscCompetitorController {
             @ApiResponse(responseCode = "204", description = "Competitor deleted."),
             @ApiResponse(responseCode = "400", description = "The competitor has recorded match results or "
                     + "shooter log periods.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class))),
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "404", description = "No competitor with this ID could be found.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class)))
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class)))
     })
     ResponseEntity<Void> deleteCompetitor(
             @Parameter(description = "Identifier of the competitor to delete.") @PathVariable Long competitorId)

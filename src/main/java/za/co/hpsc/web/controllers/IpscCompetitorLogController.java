@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,7 +17,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import za.co.hpsc.web.exceptions.NonFatalException;
-import za.co.hpsc.web.models.ControllerResponse;
 import za.co.hpsc.web.models.ipsc.competitorlog.response.CompetitorLogResponseHolder;
 import za.co.hpsc.web.services.IpscCompetitorLogService;
 
@@ -68,15 +68,15 @@ public class IpscCompetitorLogController {
                             schema = @Schema(implementation = CompetitorLogResponseHolder.class))),
             @ApiResponse(responseCode = "400", description = "A match the log covers is scheduled outside the log's "
                     + "dates.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class))),
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "404", description = "No shooter log period with this ID could be found.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class))),
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "409", description = "The application is still recalculating results after "
                     + "it started; try again shortly.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class)))
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class)))
     })
     ResponseEntity<CompetitorLogResponseHolder> createCompetitorLogResults(
             @Parameter(description = "Identifier of the shooter log period to calculate overall results for.")
@@ -101,12 +101,12 @@ public class IpscCompetitorLogController {
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = CompetitorLogResponseHolder.class))),
             @ApiResponse(responseCode = "404", description = "No shooter log period with this ID could be found.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class))),
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "409", description = "The application is still recalculating results after "
                     + "it started; try again shortly.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class)))
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class)))
     })
     ResponseEntity<CompetitorLogResponseHolder> getCompetitorLogResults(
             @Parameter(description = "Identifier of the shooter log period to retrieve overall results for.")
@@ -132,8 +132,8 @@ public class IpscCompetitorLogController {
                                     implementation = CompetitorLogResponseHolder.class)))),
             @ApiResponse(responseCode = "409", description = "The application is still recalculating results after "
                     + "it started; try again shortly.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class)))
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class)))
     })
     ResponseEntity<List<CompetitorLogResponseHolder>> getAllCompetitorLogResults() throws NonFatalException {
         return ResponseEntity.ok(ipscCompetitorLogService.getAllCompetitorLogResults());

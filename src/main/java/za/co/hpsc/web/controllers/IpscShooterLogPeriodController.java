@@ -12,13 +12,13 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 import za.co.hpsc.web.exceptions.FatalException;
 import za.co.hpsc.web.exceptions.NonFatalException;
 import za.co.hpsc.web.exceptions.ValidationException;
-import za.co.hpsc.web.models.ControllerResponse;
 import za.co.hpsc.web.models.ipsc.shooterlogperiod.request.ShooterLogPeriodPatchRequest;
 import za.co.hpsc.web.models.ipsc.shooterlogperiod.request.ShooterLogPeriodRequest;
 import za.co.hpsc.web.models.ipsc.shooterlogperiod.response.ShooterLogPeriodBulkResponse;
@@ -67,11 +67,11 @@ public class IpscShooterLogPeriodController {
                             schema = @Schema(implementation = ShooterLogPeriodResponse.class))),
             @ApiResponse(responseCode = "400", description = "A date is missing, the end date is before the "
                     + "start date, or a match is scheduled outside the log's dates.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class))),
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "404", description = "A match could not be found.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class)))
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class)))
     })
     ResponseEntity<ShooterLogPeriodResponse> createShooterLogPeriod(@Valid @RequestBody ShooterLogPeriodRequest request)
             throws ValidationException, NonFatalException {
@@ -101,16 +101,16 @@ public class IpscShooterLogPeriodController {
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = ShooterLogPeriodBulkResponseHolder.class))),
             @ApiResponse(responseCode = "400", description = "The CSV data is blank or cannot be parsed.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class))),
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "422", description = "The CSV was readable but no row could be created. "
                     + "The body lists each row's result and the reason it failed.",
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = ShooterLogPeriodBulkResponseHolder.class))),
             @ApiResponse(responseCode = "500", description = "Internal server error occurred while reading the "
                     + "CSV data.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class)))
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class)))
     })
     ResponseEntity<ShooterLogPeriodBulkResponseHolder> createShooterLogPeriods(
             @io.swagger.v3.oas.annotations.parameters.RequestBody(
@@ -153,16 +153,16 @@ public class IpscShooterLogPeriodController {
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = ShooterLogPeriodBulkResponseHolder.class))),
             @ApiResponse(responseCode = "400", description = "The CSV data is blank or cannot be parsed.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class))),
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "422", description = "The CSV was readable but no row could be replaced. "
                     + "The body lists each row's result and the reason it failed.",
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = ShooterLogPeriodBulkResponseHolder.class))),
             @ApiResponse(responseCode = "500", description = "Internal server error occurred while reading the "
                     + "CSV data.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class)))
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class)))
     })
     ResponseEntity<ShooterLogPeriodBulkResponseHolder> updateShooterLogPeriods(
             @io.swagger.v3.oas.annotations.parameters.RequestBody(
@@ -208,16 +208,16 @@ public class IpscShooterLogPeriodController {
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = ShooterLogPeriodBulkResponseHolder.class))),
             @ApiResponse(responseCode = "400", description = "The CSV data is blank or cannot be parsed.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class))),
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "422", description = "The CSV was readable but no row could be updated. "
                     + "The body lists each row's result and the reason it failed.",
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = ShooterLogPeriodBulkResponseHolder.class))),
             @ApiResponse(responseCode = "500", description = "Internal server error occurred while reading the "
                     + "CSV data.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class)))
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class)))
     })
     ResponseEntity<ShooterLogPeriodBulkResponseHolder> patchShooterLogPeriods(
             @io.swagger.v3.oas.annotations.parameters.RequestBody(
@@ -256,12 +256,12 @@ public class IpscShooterLogPeriodController {
                             schema = @Schema(implementation = ShooterLogPeriodResponse.class))),
             @ApiResponse(responseCode = "400", description = "A date is missing, the end date is before the "
                     + "start date, or a match is scheduled outside the log's dates.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class))),
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "404", description = "No shooter log period with this ID, or a match, could be "
                     + "found.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class)))
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class)))
     })
     ResponseEntity<ShooterLogPeriodResponse> updateShooterLogPeriod(
             @Parameter(description = "Identifier of the shooter log period to replace.") @PathVariable Long shooterLogPeriodId,
@@ -293,12 +293,12 @@ public class IpscShooterLogPeriodController {
                             schema = @Schema(implementation = ShooterLogPeriodResponse.class))),
             @ApiResponse(responseCode = "400", description = "The end date would be before the start date, a "
                     + "match would be scheduled outside the log's dates, or a match is both added and removed.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class))),
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "404", description = "No shooter log period with this ID, or a match, could be "
                     + "found.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class)))
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class)))
     })
     ResponseEntity<ShooterLogPeriodResponse> patchShooterLogPeriod(
             @Parameter(description = "Identifier of the shooter log period to update.") @PathVariable Long shooterLogPeriodId,
@@ -321,8 +321,8 @@ public class IpscShooterLogPeriodController {
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = ShooterLogPeriodResponse.class))),
             @ApiResponse(responseCode = "404", description = "No shooter log period with this ID could be found.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class)))
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class)))
     })
     ResponseEntity<ShooterLogPeriodResponse> getShooterLogPeriod(
             @Parameter(description = "Identifier of the shooter log period to retrieve.") @PathVariable Long shooterLogPeriodId)
@@ -362,11 +362,11 @@ public class IpscShooterLogPeriodController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "204", description = "Shooter log period deleted."),
             @ApiResponse(responseCode = "400", description = "The shooter log period has overall results.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class))),
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "404", description = "No shooter log period with this ID could be found.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ControllerResponse.class)))
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetail.class)))
     })
     ResponseEntity<Void> deleteShooterLogPeriod(
             @Parameter(description = "Identifier of the shooter log period to delete.") @PathVariable Long shooterLogPeriodId)

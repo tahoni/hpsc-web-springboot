@@ -277,8 +277,8 @@ Request/response models for the award and image CSV pipelines. `models/award/sha
 
 #### Package root (`za.co.hpsc.web.models`)
 
-`Request` and `Response` base wrappers provide common metadata fields. `ControllerResponse` is the standard JSON
-envelope.
+`Request` and `Response` base wrappers provide common metadata fields. Errors are not wrapped in a model of their
+own: `ControllerAdvice` returns Spring's RFC 9457 `ProblemDetail` (`application/problem+json`).
 
 #### `models/ipsc/match/`, `models/ipsc/competitor/`, `models/ipsc/matchcompetitor/` and `models/ipsc/shared/`
 

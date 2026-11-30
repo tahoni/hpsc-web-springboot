@@ -30,6 +30,15 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 
 #### 🔄 Changed
 
+##### Controllers
+
+- **Breaking:** `ControllerAdvice` now returns RFC 9457 `ProblemDetail` bodies (`application/problem+json`) for every
+  error instead of `ControllerResponse`. The body carries `status`, `title` (the HTTP reason phrase, formerly `error`),
+  `detail` (the message, formerly `message`), `instance` (the request path) and a `timestamp` extension member. The
+  `success` flag is gone, and `type` stays at its `about:blank` default. Clients that read `message`, `error` or
+  `success` from an error body need to read `detail` and `title`, or the status code, instead.
+- The OpenAPI annotations on the controllers document the 400, 404, 409 and 500 responses as `ProblemDetail`.
+
 ##### Services
 
 - The CSV import in `AwardServiceImpl`, `ImageServiceImpl`, `IpscCompetitorServiceImpl`, `IpscMatchServiceImpl`,
@@ -54,6 +63,13 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 - `MatchCompetitorRequestCsvMixIn` restates the `Name` and `Mem #` headers on the `competitorName` and
   `competitorNumber` fields, because Jackson 3 links creator parameters to fields by name and would otherwise see two
   explicit names for one property.
+
+#### 🗑️ Removed
+
+##### Models
+
+- `ControllerResponse` and its test: the error envelope had no remaining users once `ControllerAdvice` moved to
+  `ProblemDetail`.
 
 ---
 

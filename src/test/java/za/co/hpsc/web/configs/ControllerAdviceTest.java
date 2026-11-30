@@ -6,6 +6,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageConversionException;
 import org.springframework.validation.BeanPropertyBindingResult;
@@ -16,7 +17,8 @@ import za.co.hpsc.web.exceptions.FatalException;
 import za.co.hpsc.web.exceptions.NonFatalException;
 import za.co.hpsc.web.exceptions.RecalculationInProgressException;
 import za.co.hpsc.web.exceptions.ValidationException;
-import za.co.hpsc.web.models.ControllerResponse;
+
+import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
@@ -38,7 +40,7 @@ public class ControllerAdviceTest {
         FatalException ex = new FatalException("A fatal error occurred");
 
         // Act
-        ResponseEntity<ControllerResponse> response = controllerAdvice.handleGeneralException(ex, webRequest);
+        ResponseEntity<ProblemDetail> response = controllerAdvice.handleGeneralException(ex, webRequest);
 
         // Assert
         assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.getStatusCode());
@@ -50,13 +52,15 @@ public class ControllerAdviceTest {
         FatalException ex = new FatalException("Database connection failed");
 
         // Act
-        ResponseEntity<ControllerResponse> response = controllerAdvice.handleGeneralException(ex, webRequest);
+        ResponseEntity<ProblemDetail> response = controllerAdvice.handleGeneralException(ex, webRequest);
 
         // Assert
         assertNotNull(response.getBody());
-        assertEquals("Database connection failed", response.getBody().getMessage());
-        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR.getReasonPhrase(), response.getBody().getError());
-        assertFalse(response.getBody().isSuccess());
+        assertEquals("Database connection failed", response.getBody().getDetail());
+        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR.getReasonPhrase(), response.getBody().getTitle());
+        assertEquals(response.getStatusCode().value(), response.getBody().getStatus());
+        assertNotNull(response.getBody().getProperties());
+        assertInstanceOf(LocalDateTime.class, response.getBody().getProperties().get("timestamp"));
     }
 
     @Test
@@ -65,11 +69,11 @@ public class ControllerAdviceTest {
         FatalException ex = new FatalException((String) null);
 
         // Act
-        ResponseEntity<ControllerResponse> response = controllerAdvice.handleGeneralException(ex, webRequest);
+        ResponseEntity<ProblemDetail> response = controllerAdvice.handleGeneralException(ex, webRequest);
 
         // Assert
         assertNotNull(response.getBody());
-        assertNull(response.getBody().getMessage());
+        assertNull(response.getBody().getDetail());
         assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.getStatusCode());
     }
 
@@ -80,7 +84,7 @@ public class ControllerAdviceTest {
         ValidationException ex = new ValidationException("Invalid input data");
 
         // Act
-        ResponseEntity<ControllerResponse> response = controllerAdvice.handleValidationException(ex, webRequest);
+        ResponseEntity<ProblemDetail> response = controllerAdvice.handleValidationException(ex, webRequest);
 
         // Assert
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
@@ -92,13 +96,15 @@ public class ControllerAdviceTest {
         ValidationException ex = new ValidationException("Field 'name' must not be blank");
 
         // Act
-        ResponseEntity<ControllerResponse> response = controllerAdvice.handleValidationException(ex, webRequest);
+        ResponseEntity<ProblemDetail> response = controllerAdvice.handleValidationException(ex, webRequest);
 
         // Assert
         assertNotNull(response.getBody());
-        assertEquals("Field 'name' must not be blank", response.getBody().getMessage());
-        assertEquals(HttpStatus.BAD_REQUEST.getReasonPhrase(), response.getBody().getError());
-        assertFalse(response.getBody().isSuccess());
+        assertEquals("Field 'name' must not be blank", response.getBody().getDetail());
+        assertEquals(HttpStatus.BAD_REQUEST.getReasonPhrase(), response.getBody().getTitle());
+        assertEquals(response.getStatusCode().value(), response.getBody().getStatus());
+        assertNotNull(response.getBody().getProperties());
+        assertInstanceOf(LocalDateTime.class, response.getBody().getProperties().get("timestamp"));
     }
 
     @Test
@@ -107,11 +113,11 @@ public class ControllerAdviceTest {
         ValidationException ex = new ValidationException((String) null);
 
         // Act
-        ResponseEntity<ControllerResponse> response = controllerAdvice.handleValidationException(ex, webRequest);
+        ResponseEntity<ProblemDetail> response = controllerAdvice.handleValidationException(ex, webRequest);
 
         // Assert
         assertNotNull(response.getBody());
-        assertNull(response.getBody().getMessage());
+        assertNull(response.getBody().getDetail());
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
     }
 
@@ -122,12 +128,12 @@ public class ControllerAdviceTest {
         RecalculationInProgressException ex = new RecalculationInProgressException("try again shortly");
 
         // Act
-        ResponseEntity<ControllerResponse> response = controllerAdvice.handleRecalculationInProgressException(ex,
+        ResponseEntity<ProblemDetail> response = controllerAdvice.handleRecalculationInProgressException(ex,
                 webRequest);
 
         // Assert
         assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
-        assertEquals("try again shortly", response.getBody().getMessage());
+        assertEquals("try again shortly", response.getBody().getDetail());
     }
 
     // handleNonFatalException()
@@ -137,7 +143,7 @@ public class ControllerAdviceTest {
         NonFatalException ex = new NonFatalException("Match not found");
 
         // Act
-        ResponseEntity<ControllerResponse> response = controllerAdvice.handleNonFatalException(ex,
+        ResponseEntity<ProblemDetail> response = controllerAdvice.handleNonFatalException(ex,
                 webRequest);
 
         // Assert
@@ -150,14 +156,16 @@ public class ControllerAdviceTest {
         NonFatalException ex = new NonFatalException("Competitor already enrolled");
 
         // Act
-        ResponseEntity<ControllerResponse> response = controllerAdvice.handleNonFatalException(ex,
+        ResponseEntity<ProblemDetail> response = controllerAdvice.handleNonFatalException(ex,
                 webRequest);
 
         // Assert
         assertNotNull(response.getBody());
-        assertEquals("Competitor already enrolled", response.getBody().getMessage());
-        assertEquals(HttpStatus.NOT_FOUND.getReasonPhrase(), response.getBody().getError());
-        assertFalse(response.getBody().isSuccess());
+        assertEquals("Competitor already enrolled", response.getBody().getDetail());
+        assertEquals(HttpStatus.NOT_FOUND.getReasonPhrase(), response.getBody().getTitle());
+        assertEquals(response.getStatusCode().value(), response.getBody().getStatus());
+        assertNotNull(response.getBody().getProperties());
+        assertInstanceOf(LocalDateTime.class, response.getBody().getProperties().get("timestamp"));
     }
 
     @Test
@@ -166,12 +174,12 @@ public class ControllerAdviceTest {
         NonFatalException ex = new NonFatalException((String) null);
 
         // Act
-        ResponseEntity<ControllerResponse> response = controllerAdvice.handleNonFatalException(ex,
+        ResponseEntity<ProblemDetail> response = controllerAdvice.handleNonFatalException(ex,
                 webRequest);
 
         // Assert
         assertNotNull(response.getBody());
-        assertNull(response.getBody().getMessage());
+        assertNull(response.getBody().getDetail());
         assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
     }
 
@@ -182,7 +190,7 @@ public class ControllerAdviceTest {
         HttpMessageConversionException ex = new HttpMessageConversionException("Invalid JSON input");
 
         // Act
-        ResponseEntity<ControllerResponse> response =
+        ResponseEntity<ProblemDetail> response =
                 controllerAdvice.handleHttpMessageConversionException(ex, webRequest);
 
         // Assert
@@ -195,14 +203,16 @@ public class ControllerAdviceTest {
         HttpMessageConversionException ex = new HttpMessageConversionException("Cannot deserialize value");
 
         // Act
-        ResponseEntity<ControllerResponse> response =
+        ResponseEntity<ProblemDetail> response =
                 controllerAdvice.handleHttpMessageConversionException(ex, webRequest);
 
         // Assert
         assertNotNull(response.getBody());
-        assertEquals("Cannot deserialize value", response.getBody().getMessage());
-        assertEquals(HttpStatus.BAD_REQUEST.getReasonPhrase(), response.getBody().getError());
-        assertFalse(response.getBody().isSuccess());
+        assertEquals("Cannot deserialize value", response.getBody().getDetail());
+        assertEquals(HttpStatus.BAD_REQUEST.getReasonPhrase(), response.getBody().getTitle());
+        assertEquals(response.getStatusCode().value(), response.getBody().getStatus());
+        assertNotNull(response.getBody().getProperties());
+        assertInstanceOf(LocalDateTime.class, response.getBody().getProperties().get("timestamp"));
     }
 
     // handleUnhandledException()
@@ -212,7 +222,7 @@ public class ControllerAdviceTest {
         Exception ex = new Exception("Something went wrong");
 
         // Act
-        ResponseEntity<ControllerResponse> response =
+        ResponseEntity<ProblemDetail> response =
                 controllerAdvice.handleUnhandledException(ex, webRequest);
 
         // Assert
@@ -225,14 +235,16 @@ public class ControllerAdviceTest {
         Exception ex = new Exception("Uncaught processing error");
 
         // Act
-        ResponseEntity<ControllerResponse> response =
+        ResponseEntity<ProblemDetail> response =
                 controllerAdvice.handleUnhandledException(ex, webRequest);
 
         // Assert
         assertNotNull(response.getBody());
-        assertEquals("Uncaught processing error", response.getBody().getMessage());
-        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR.getReasonPhrase(), response.getBody().getError());
-        assertFalse(response.getBody().isSuccess());
+        assertEquals("Uncaught processing error", response.getBody().getDetail());
+        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR.getReasonPhrase(), response.getBody().getTitle());
+        assertEquals(response.getStatusCode().value(), response.getBody().getStatus());
+        assertNotNull(response.getBody().getProperties());
+        assertInstanceOf(LocalDateTime.class, response.getBody().getProperties().get("timestamp"));
     }
 
     @Test
@@ -241,12 +253,12 @@ public class ControllerAdviceTest {
         Exception ex = new Exception((String) null);
 
         // Act
-        ResponseEntity<ControllerResponse> response =
+        ResponseEntity<ProblemDetail> response =
                 controllerAdvice.handleUnhandledException(ex, webRequest);
 
         // Assert
         assertNotNull(response.getBody());
-        assertFalse(response.getBody().getMessage().isBlank());
+        assertFalse(response.getBody().getDetail().isBlank());
         assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.getStatusCode());
     }
 
@@ -290,7 +302,7 @@ public class ControllerAdviceTest {
     @Test
     void testHandleMethodArgumentNotValidException_whenThrown_thenReturns400() {
         // Act
-        ResponseEntity<ControllerResponse> response = controllerAdvice
+        ResponseEntity<ProblemDetail> response = controllerAdvice
                 .handleMethodArgumentNotValidException(notValidException("First name is required."), webRequest);
 
         // Assert
@@ -300,12 +312,12 @@ public class ControllerAdviceTest {
     @Test
     void testHandleMethodArgumentNotValidException_whenSeveralErrors_thenMessageListsAllSorted() {
         // Act
-        ResponseEntity<ControllerResponse> response = controllerAdvice.handleMethodArgumentNotValidException(
+        ResponseEntity<ProblemDetail> response = controllerAdvice.handleMethodArgumentNotValidException(
                 notValidException("Last name is required.", "First name is required."), webRequest);
 
         // Assert
         assertNotNull(response.getBody());
-        String message = response.getBody().getMessage();
+        String message = response.getBody().getDetail();
         assertTrue(message.contains("First name is required."));
         assertTrue(message.contains("Last name is required."));
         assertTrue(message.indexOf("First name is required.") < message.indexOf("Last name is required."));
@@ -314,11 +326,11 @@ public class ControllerAdviceTest {
     @Test
     void testHandleMethodArgumentNotValidException_whenNoMessages_thenUsesDefaultMessage() {
         // Act
-        ResponseEntity<ControllerResponse> response =
+        ResponseEntity<ProblemDetail> response =
                 controllerAdvice.handleMethodArgumentNotValidException(notValidException(), webRequest);
 
         // Assert
         assertNotNull(response.getBody());
-        assertFalse(response.getBody().getMessage().isBlank());
+        assertFalse(response.getBody().getDetail().isBlank());
     }
 }
