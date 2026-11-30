@@ -51,6 +51,14 @@ ever contradicts it, `AGENTS.md` wins — fix the drift there first, then update
    export MYSQL_USER=your_username
    export MYSQL_PASSWORD=your_password
    ```
+   The API also validates JWTs from an identity provider, so every profile except `test` needs the provider's issuer
+   URL and the audience its tokens carry. There are no defaults, so the application will not start without them:
+   ```bash
+   export JWT_ISSUER_URI=https://idp.example.com/realms/hpsc
+   export JWT_AUDIENCE=hpsc-web
+   ```
+   Reads under `/ipsc/**` are public; everything that changes data needs a token whose `roles` claim contains `ADMIN`
+   (see [`ARCHITECTURE.md`](ARCHITECTURE.md)'s Security section).
 
 4. **Build the project**:
    ```bash

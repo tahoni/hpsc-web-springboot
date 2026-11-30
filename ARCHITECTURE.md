@@ -15,6 +15,7 @@ Practical Shooting Club (HPSC) Spring Boot backend.
     - [🧬 Model Layer](#-4-model-layer-zacohpscwebmodels)
     - [🔧 Support Layers](#-5-support-layers)
     - [🛡️ Exception and Error Handling](#-6-exception-and-error-handling-zacohpscwebexceptions)
+    - [🔐 Security](#-7-security-zacohpscwebconfigs)
 - [🧭 Key Design Patterns](#-key-design-patterns)
 - [🔃 Data Flow](#-data-flow)
     - [📈 Typical Request-Response Flow](#-typical-request-response-flow)
@@ -36,6 +37,7 @@ Practical Shooting Club (HPSC) Spring Boot backend.
 | Framework         | Spring Boot (see `pom.xml` for the pinned version)                                                       |
 | Language          | Java (see `<java.version>` in `pom.xml`)                                                                 |
 | Build             | Maven, via the provided `./mvnw` wrapper                                                                 |
+| Security          | Spring Security OAuth2 resource server: JWT bearer tokens (env vars `JWT_ISSUER_URI` / `JWT_AUDIENCE`)   |
 | Database (prod)   | MySQL (profile `prod`; env vars `MYSQL_USER` / `MYSQL_PASSWORD`)                                         |
 | Database (test)   | H2 in-memory (`create-drop`, profile `test`)                                                             |
 | ORM               | Spring Data JPA, Hibernate                                                                               |
@@ -365,6 +367,29 @@ Custom exception hierarchy enforces a consistent error-handling contract:
 `ControllerAdvice` (in `configs/`) intercepts all three exception types and translates them to an RFC 9457 `ProblemDetail`
 response. Structured logging is applied in every handler — do not catch and re-throw as `RuntimeException`.
 
+### 🔐 7. Security (`za.co.hpsc.web.configs`)
+
+The API is an OAuth2 resource server. It never issues tokens or stores credentials: an external identity provider does
+that, and `SecurityConfig` only validates the bearer JWT on each request — signature, issuer
+(`JWT_ISSUER_URI`), audience (`JWT_AUDIENCE`), expiry and the `RS256` algorithm. Both variables are required, so the
+application will not start without them.
+
+Access is deny-by-default:
+
+| Request                                                              | Needs                                 |
+|----------------------------------------------------------------------|---------------------------------------|
+| `GET` / `HEAD` under `/ipsc/**` (the published club results)         | Nothing (public)                      |
+| `/actuator/health` and `/error`                                      | Nothing (public)                      |
+| `/v3/api-docs` and Swagger UI                                        | Nothing, but only when switched on (`dev`) |
+| Everything else: every create, update, delete and CSV import         | A token whose roles claim has `ADMIN` |
+
+The roles claim is named by `hpsc.security.roles-claim` (default `roles`); each entry becomes a `ROLE_*` authority.
+Scopes are not mapped to authorities. The API is stateless and cookie-free, so CSRF protection is off, and form login,
+HTTP Basic and logout are disabled. A missing or invalid token is a `401` and a token without `ADMIN` is a `403`, both
+written by `SecurityProblemHandler` as the same RFC 9457 problem details as `ControllerAdvice` (with the
+`WWW-Authenticate` challenge). Tests authenticate with Spring Security's `jwt()` post-processor, so no identity provider
+is needed, and the `test` profile sets placeholder issuer and audience values.
+
 ---
 
 ## 🧭 Key Design Patterns
@@ -378,6 +403,7 @@ response. Structured logging is applied in every handler — do not catch and re
 | **Transaction Boundary**  | `TransactionService` alone commits competitor/match/match competitor writes, each in an explicit transaction |
 | **Custom JPA Converters** | `AttributeConverter` implementations replace `@Enumerated` for type-safe, testable enum persistence          |
 | **Global Error Handling** | `ControllerAdvice` translates domain exceptions to HTTP responses with structured logging                    |
+| **Resource Server**       | `SecurityConfig` validates JWTs from an external identity provider; the application issues no tokens         |
 
 ---
 
