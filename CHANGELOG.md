@@ -38,6 +38,18 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
   `success` flag is gone, and `type` stays at its `about:blank` default. Clients that read `message`, `error` or
   `success` from an error body need to read `detail` and `title`, or the status code, instead.
 - The OpenAPI annotations on the controllers document the 400, 404, 409 and 500 responses as `ProblemDetail`.
+- `ControllerAdvice` extends `ResponseEntityExceptionHandler`, so Spring MVC's own errors are written as the same
+  `ProblemDetail` with the status Spring chose. An unsupported method (405), media type (415) or `Accept` header
+  (406), a missing or mistyped parameter, an unreadable body and an unmapped path were all caught by the catch-all
+  handler and returned as a 500 before. Client errors are now logged as a warning instead of an error with a stack
+  trace.
+- A request body that fails Bean Validation is now handled by overriding `handleMethodArgumentNotValid`, keeping the
+  sorted, space-separated constraint messages as the `detail`.
+- The catch-all handler no longer sends the exception's message to the client: a 500 from an unexpected exception
+  has the `detail` "An unexpected error occurred.", and the message stays in the log, as it can carry SQL, class names
+  or paths.
+- An unreadable request body now has Spring's generic `detail`, not the raw Jackson parser message. The
+  `HttpMessageConversionException` handler is removed, as the base class handles it.
 
 ##### Services
 

@@ -5,10 +5,11 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.core.MethodParameter;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
-import org.springframework.http.converter.HttpMessageConversionException;
 import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.ObjectError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -21,8 +22,6 @@ import za.co.hpsc.web.exceptions.ValidationException;
 import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 public class ControllerAdviceTest {
@@ -183,38 +182,6 @@ public class ControllerAdviceTest {
         assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
     }
 
-    // handleHttpMessageConversionException()
-    @Test
-    void testHandleHttpMessageConversionException_whenThrown_thenReturns400() {
-        // Arrange
-        HttpMessageConversionException ex = new HttpMessageConversionException("Invalid JSON input");
-
-        // Act
-        ResponseEntity<ProblemDetail> response =
-                controllerAdvice.handleHttpMessageConversionException(ex, webRequest);
-
-        // Assert
-        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
-    }
-
-    @Test
-    void testHandleHttpMessageConversionException_whenThrown_thenResponseBodyDescribesTheError() {
-        // Arrange
-        HttpMessageConversionException ex = new HttpMessageConversionException("Cannot deserialize value");
-
-        // Act
-        ResponseEntity<ProblemDetail> response =
-                controllerAdvice.handleHttpMessageConversionException(ex, webRequest);
-
-        // Assert
-        assertNotNull(response.getBody());
-        assertEquals("Cannot deserialize value", response.getBody().getDetail());
-        assertEquals(HttpStatus.BAD_REQUEST.getReasonPhrase(), response.getBody().getTitle());
-        assertEquals(response.getStatusCode().value(), response.getBody().getStatus());
-        assertNotNull(response.getBody().getProperties());
-        assertInstanceOf(LocalDateTime.class, response.getBody().getProperties().get("timestamp"));
-    }
-
     // handleUnhandledException()
     @Test
     void testHandleUnhandledException_whenThrown_thenReturns500() {
@@ -240,7 +207,9 @@ public class ControllerAdviceTest {
 
         // Assert
         assertNotNull(response.getBody());
-        assertEquals("Uncaught processing error", response.getBody().getDetail());
+        // The exception's own message stays in the log rather than going to the client
+        assertEquals("An unexpected error occurred.", response.getBody().getDetail());
+        assertFalse(response.getBody().getDetail().contains("Uncaught processing error"));
         assertEquals(HttpStatus.INTERNAL_SERVER_ERROR.getReasonPhrase(), response.getBody().getTitle());
         assertEquals(response.getStatusCode().value(), response.getBody().getStatus());
         assertNotNull(response.getBody().getProperties());
@@ -288,49 +257,81 @@ public class ControllerAdviceTest {
         assertDoesNotThrow(() -> controllerAdvice.logError(ex, null));
     }
 
-    // handleMethodArgumentNotValidException()
-    private MethodArgumentNotValidException notValidException(String... messages) {
+    // handleMethodArgumentNotValid()
+    private MethodArgumentNotValidException notValidException(String... messages) throws NoSuchMethodException {
         BeanPropertyBindingResult bindingResult = new BeanPropertyBindingResult(new Object(), "request");
         for (String message : messages) {
             bindingResult.addError(new ObjectError("request", message));
         }
-        MethodArgumentNotValidException ex = mock(MethodArgumentNotValidException.class);
-        when(ex.getBindingResult()).thenReturn(bindingResult);
-        return ex;
+        MethodParameter parameter = new MethodParameter(
+                ControllerAdviceTest.class.getDeclaredMethod("handlerMethod", Object.class), 0);
+        return new MethodArgumentNotValidException(parameter, bindingResult);
+    }
+
+    @SuppressWarnings("unused")
+    private void handlerMethod(Object request) {
+    }
+
+    private ResponseEntity<Object> handleNotValid(String... messages) throws NoSuchMethodException {
+        return controllerAdvice.handleMethodArgumentNotValid(notValidException(messages), new HttpHeaders(),
+                HttpStatus.BAD_REQUEST, webRequest);
     }
 
     @Test
-    void testHandleMethodArgumentNotValidException_whenThrown_thenReturns400() {
+    void testHandleMethodArgumentNotValid_whenThrown_thenReturns400() throws Exception {
         // Act
-        ResponseEntity<ProblemDetail> response = controllerAdvice
-                .handleMethodArgumentNotValidException(notValidException("First name is required."), webRequest);
+        ResponseEntity<Object> response = handleNotValid("First name is required.");
 
         // Assert
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        ProblemDetail problem = assertInstanceOf(ProblemDetail.class, response.getBody());
+        assertEquals(400, problem.getStatus());
     }
 
     @Test
-    void testHandleMethodArgumentNotValidException_whenSeveralErrors_thenMessageListsAllSorted() {
+    void testHandleMethodArgumentNotValid_whenSeveralErrors_thenDetailListsAllSorted() throws Exception {
         // Act
-        ResponseEntity<ProblemDetail> response = controllerAdvice.handleMethodArgumentNotValidException(
-                notValidException("Last name is required.", "First name is required."), webRequest);
+        ResponseEntity<Object> response = handleNotValid("Last name is required.", "First name is required.");
 
         // Assert
-        assertNotNull(response.getBody());
-        String message = response.getBody().getDetail();
-        assertTrue(message.contains("First name is required."));
-        assertTrue(message.contains("Last name is required."));
-        assertTrue(message.indexOf("First name is required.") < message.indexOf("Last name is required."));
+        ProblemDetail problem = assertInstanceOf(ProblemDetail.class, response.getBody());
+        assertEquals("First name is required. Last name is required.", problem.getDetail());
     }
 
     @Test
-    void testHandleMethodArgumentNotValidException_whenNoMessages_thenUsesDefaultMessage() {
+    void testHandleMethodArgumentNotValid_whenNoMessages_thenUsesDefaultMessage() throws Exception {
         // Act
-        ResponseEntity<ProblemDetail> response =
-                controllerAdvice.handleMethodArgumentNotValidException(notValidException(), webRequest);
+        ResponseEntity<Object> response = handleNotValid();
 
         // Assert
-        assertNotNull(response.getBody());
-        assertFalse(response.getBody().getDetail().isBlank());
+        ProblemDetail problem = assertInstanceOf(ProblemDetail.class, response.getBody());
+        assertEquals("Request validation failed", problem.getDetail());
+    }
+
+    // handleExceptionInternal()
+    @Test
+    void testHandleExceptionInternal_whenClientError_thenAddsTimestampToTheProblem() {
+        // Act
+        ResponseEntity<Object> response = controllerAdvice.handleExceptionInternal(
+                new IllegalArgumentException("Bad"), ProblemDetail.forStatus(HttpStatus.METHOD_NOT_ALLOWED),
+                new HttpHeaders(), HttpStatus.METHOD_NOT_ALLOWED, webRequest);
+
+        // Assert
+        ProblemDetail problem = assertInstanceOf(ProblemDetail.class, response.getBody());
+        assertEquals(HttpStatus.METHOD_NOT_ALLOWED, response.getStatusCode());
+        assertNotNull(problem.getProperties());
+        assertInstanceOf(LocalDateTime.class, problem.getProperties().get("timestamp"));
+    }
+
+    @Test
+    void testHandleExceptionInternal_whenServerError_thenReturnsTheProblem() {
+        // Act
+        ResponseEntity<Object> response = controllerAdvice.handleExceptionInternal(
+                new IllegalStateException("Broken"), ProblemDetail.forStatus(HttpStatus.SERVICE_UNAVAILABLE),
+                new HttpHeaders(), HttpStatus.SERVICE_UNAVAILABLE, webRequest);
+
+        // Assert
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, response.getStatusCode());
+        assertInstanceOf(ProblemDetail.class, response.getBody());
     }
 }

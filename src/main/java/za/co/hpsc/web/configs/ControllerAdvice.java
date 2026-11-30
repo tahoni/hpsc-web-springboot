@@ -1,21 +1,23 @@
 package za.co.hpsc.web.configs;
 
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
-import org.springframework.http.converter.HttpMessageConversionException;
 import org.springframework.validation.ObjectError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import za.co.hpsc.web.exceptions.FatalException;
 import za.co.hpsc.web.exceptions.NonFatalException;
 import za.co.hpsc.web.exceptions.RecalculationInProgressException;
 import za.co.hpsc.web.exceptions.ValidationException;
-import za.co.hpsc.web.utils.ValueUtil;
 
 import java.net.URI;
 import java.time.LocalDateTime;
@@ -41,7 +43,7 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 @RestControllerAdvice
-public class ControllerAdvice {
+public class ControllerAdvice extends ResponseEntityExceptionHandler {
 
     /**
      * Handles a {@link FatalException} raised by a controller, mapping it to an HTTP
@@ -117,43 +119,25 @@ public class ControllerAdvice {
     }
 
     /**
-     * Handles an {@link HttpMessageConversionException} raised while reading or writing an HTTP
-     * message body (e.g. malformed request JSON), mapping it to an HTTP {@code 400 Bad Request}
-     * response.
-     *
-     * @param ex      the message conversion exception that was thrown.
-     * @param request the current web request, used to log the request URL.
-     * @return a {@link ResponseEntity} carrying a {@link ProblemDetail} (RFC 9457) that describes the error.
-     * @since 7.0.0
-     */
-    @ExceptionHandler(HttpMessageConversionException.class)
-    public ResponseEntity<ProblemDetail> handleHttpMessageConversionException(HttpMessageConversionException ex,
-                                                                                   WebRequest request) {
-        logError(ex, request);
-        HttpStatus status = HttpStatus.BAD_REQUEST;
-        ProblemDetail problem = buildProblemDetail(ex.getMessage(), status, request);
-        return new ResponseEntity<>(problem, status);
-    }
-
-    /**
      * Handles a request body that failed Bean Validation (a {@code @Valid} request parameter), mapping it to an
      * HTTP {@code 400 Bad Request} response.
      *
      * <p>
-     * The response message lists every violated constraint's message, sorted and separated by a space, so that the
+     * The problem's detail lists every violated constraint's message, sorted and separated by a space, so that the
      * caller sees all the problems with the request at once.
      * </p>
      *
      * @param ex      the exception carrying the validation errors.
-     * @param request the current web request, used to log the request URL.
-     * @return a {@link ResponseEntity} carrying a {@link ProblemDetail} (RFC 9457) that describes the error.
+     * @param headers the headers to write to the response.
+     * @param status  the status to write to the response.
+     * @param request the current web request.
+     * @return a {@link ResponseEntity} carrying a {@link ProblemDetail} that describes the error.
      * @since 13.1.0
      */
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ProblemDetail> handleMethodArgumentNotValidException(
-            MethodArgumentNotValidException ex, WebRequest request) {
-        logError(ex, request);
-        HttpStatus status = HttpStatus.BAD_REQUEST;
+    @Override
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex,
+                                                                  HttpHeaders headers, HttpStatusCode status,
+                                                                  WebRequest request) {
         String message = ex.getBindingResult().getAllErrors().stream()
                 .map(ObjectError::getDefaultMessage)
                 .filter(Objects::nonNull)
@@ -162,8 +146,43 @@ public class ControllerAdvice {
         if (message.isBlank()) {
             message = "Request validation failed";
         }
-        ProblemDetail problem = buildProblemDetail(message, status, request);
-        return new ResponseEntity<>(problem, status);
+        ex.getBody().setDetail(message);
+        return handleExceptionInternal(ex, null, headers, status, request);
+    }
+
+    /**
+     * Writes every exception that {@link ResponseEntityExceptionHandler} handles (an unsupported method or media
+     * type, a missing parameter, an unreadable body, an unmapped path and so on) as a {@link ProblemDetail}, with
+     * the status Spring picked, so that these errors look like the application's own.
+     *
+     * <p>
+     * A server error (5xx) is logged with its stack trace. A client error (4xx) is only a warning, as the caller
+     * caused it.
+     * </p>
+     *
+     * @param ex         the exception to handle.
+     * @param body       the body to write, or {@code null} to use the exception's own problem detail.
+     * @param headers    the headers to write to the response.
+     * @param statusCode the status to write to the response.
+     * @param request    the current web request.
+     * @return a {@link ResponseEntity} carrying a {@link ProblemDetail} that describes the error.
+     * @since 20.0.0
+     */
+    @Override
+    protected ResponseEntity<Object> handleExceptionInternal(Exception ex, @Nullable Object body,
+                                                             HttpHeaders headers, HttpStatusCode statusCode,
+                                                             WebRequest request) {
+        if (statusCode.is5xxServerError()) {
+            logError(ex, request);
+        } else {
+            log.warn("Request URL: {}. {}: {}", request.getDescription(false), ex.getClass().getSimpleName(),
+                    ex.getMessage());
+        }
+        ResponseEntity<Object> response = super.handleExceptionInternal(ex, body, headers, statusCode, request);
+        if (response != null && response.getBody() instanceof ProblemDetail problem) {
+            decorate(problem, request);
+        }
+        return response;
     }
 
     /**
@@ -185,8 +204,8 @@ public class ControllerAdvice {
                                                                        WebRequest request) {
         logError(ex, request);
         HttpStatus status = HttpStatus.INTERNAL_SERVER_ERROR;
-        String message = ValueUtil.nullAsDefaultString(ex.getMessage(), "Unexpected error occurred");
-        ProblemDetail problem = buildProblemDetail(message, status, request);
+        // The exception message stays in the log: it can carry SQL, class names or paths
+        ProblemDetail problem = buildProblemDetail("An unexpected error occurred.", status, request);
         return new ResponseEntity<>(problem, status);
     }
 
@@ -208,15 +227,27 @@ public class ControllerAdvice {
     protected ProblemDetail buildProblemDetail(String message, HttpStatus status, WebRequest request) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, message);
         problem.setTitle(status.getReasonPhrase());
+        decorate(problem, request);
+        return problem;
+    }
+
+    /**
+     * Adds the {@code timestamp} extension member to a {@link ProblemDetail}, and its {@code instance} (the request
+     * path) when that is not already set and the request is a servlet request.
+     *
+     * @param problem the problem to add to.
+     * @param request the current web request; may be {@code null}.
+     * @since 20.0.0
+     */
+    protected void decorate(ProblemDetail problem, WebRequest request) {
         problem.setProperty("timestamp", LocalDateTime.now());
-        if (request instanceof ServletWebRequest servletRequest) {
+        if (problem.getInstance() == null && request instanceof ServletWebRequest servletRequest) {
             try {
                 problem.setInstance(URI.create(servletRequest.getRequest().getRequestURI()));
             } catch (IllegalArgumentException e) {
                 log.warn("The request URI is not a valid problem instance: {}", e.getMessage());
             }
         }
-        return problem;
     }
 
     /**
