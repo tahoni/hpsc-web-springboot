@@ -65,7 +65,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as of version 5.0.
 - `jackson-dataformat-csv` moves to `tools.jackson.dataformat`, so Jackson 2's databind and CSV modules are no longer on
   the classpath. Only `jackson-annotations` stays under `com.fasterxml`, and the `jackson-2-bom.version` override in
   `pom.xml` is kept to hold it at 2.22 or later, which Jackson 3.2.x needs.
-- `objenesis` is pinned to 3.4 in `dependencyManagement`: Mockito pulls in 3.3 transitively, which is flagged as
+- `objenesis` is pinned to 3.6 in `dependencyManagement`: Mockito pulls in 3.3 transitively, which is flagged as
   vulnerable, and Spring Boot does not manage it.
 
 #### 🐛 Fixed
