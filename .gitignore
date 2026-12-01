@@ -381,3 +381,7 @@ logs/
 .run/
 
 .claude/*.local.*
+
+# Agent skills installed via `npx skills` (the .claude symlink holds an absolute local path)
+.agents/
+.claude/skills/auth0
